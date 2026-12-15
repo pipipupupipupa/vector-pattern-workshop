@@ -156,14 +156,20 @@
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
+      /* White lines in difference blend mode invert whatever is
+         underneath, pixel by pixel: a segment over a dark area
+         turns light, a segment over a light area turns dark, so
+         one line crossing both stays visible along its whole
+         length, over the pattern and placed images alike. */
       .guide-grid {
         position: absolute;
         inset: 0;
         z-index: 2;
         pointer-events: none;
+        mix-blend-mode: difference;
         background-image:
-          linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(120, 120, 120, 0.6) calc(33.333% - 0.5px), rgba(120, 120, 120, 0.6) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(120, 120, 120, 0.6) calc(66.666% - 0.5px), rgba(120, 120, 120, 0.6) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
-          linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(120, 120, 120, 0.6) calc(33.333% - 0.5px), rgba(120, 120, 120, 0.6) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(120, 120, 120, 0.6) calc(66.666% - 0.5px), rgba(120, 120, 120, 0.6) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
+          linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.85) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.85) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.85) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.85) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+          linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.85) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.85) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.85) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.85) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
       }
       .guide-grid[hidden] { display: none; }
 
@@ -2318,15 +2324,241 @@
         def += "</filter>";
         return def;
       }
-      // A pattern-filled rect covering the w × h design canvas,
-      // grown by the filter margin while 模糊 is on so the blur
-      // samples pattern beyond the edge instead of fading.
-      function patternRect(id, w, h) {
+      // The pattern drawing shared by the preview and the SVG
+      // export (and, rasterised from that SVG, the filtered JPG /
+      // PNG export): a solid background backdrop when includeBg,
+      // with the pattern shapes over it, both inside the one
+      // 模糊 / 噪點 filter group and grown by the filter margin
+      // while 模糊 is on so the blur samples pattern beyond the
+      // edge instead of fading.
+      //
+      // The background is deliberately NOT part of the repeating
+      // pattern tile, and the shapes are drawn explicitly across
+      // the whole canvas (the same geometry the canvas export
+      // draws) instead of through a <pattern> tile whenever the
+      // shape count stays reasonable. A rotated tile's boundary
+      // runs diagonally across the canvas — with 節點亂數 the
+      // tile is twenty stars square, so its top edge crosses the
+      // whole preview from the top-left corner — and browsers
+      // anti-alias that tile edge against whatever is underneath,
+      // leaving a hairline seam: the page colour showing through
+      // the background, and a notch cut through any outline the
+      // boundary crosses. Explicit shapes have no tile edge, and
+      // the solid backdrop means even the fallback tile below can
+      // only ever reveal the background colour itself. The tile
+      // remains as the fallback for very dense patterns (tiny
+      // pitch, or a very long export aspect ratio), where
+      // thousands of explicit shapes would bloat the preview DOM
+      // and the SVG file and any seam notch is sub-pixel anyway;
+      // the 數值隨機 ranges always stay well under the limit.
+      var EXPLICIT_SHAPE_LIMIT = 3000;
+      function explicitPatternGroup(w, h) {
         var m = filterMargin();
+        var rad = (Number(angle.value) * Math.PI) / 180;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        var gridDiamond = isGrid() && gridDiamondToggle.checked;
+        var diamondCellW = Number(gridCellWidth.value);
+        var diamondCellH = Number(gridCellHeight.value);
+        var gridShear = isGrid() && !gridDiamond
+          ? Math.tan((Number(gridSkew.value) * Math.PI) / 180)
+          : 0;
+        // The rotated (u, v) extent the canvas corners cover,
+        // un-sheared / un-diamonded for the grid exactly as in
+        // drawPatternCanvas, so the explicit shapes cover the
+        // same area the canvas export draws.
+        var corners = [
+          [-m, -m], [w + m, -m], [-m, h + m], [w + m, h + m]
+        ];
+        var unrotated = corners.map(function (pt) {
+          return [pt[0] * cos + pt[1] * sin, -pt[0] * sin + pt[1] * cos];
+        });
+        var vs = unrotated.map(function (q) {
+          return gridDiamond ? q[1] - (diamondCellH / diamondCellW) * q[0] : q[1];
+        });
+        var us = unrotated.map(function (q) {
+          return gridDiamond
+            ? q[0] + (diamondCellW / diamondCellH) * q[1]
+            : q[0] - gridShear * q[1];
+        });
+        var minU = Math.min.apply(null, us);
+        var maxU = Math.max.apply(null, us);
+        var minV = Math.min.apply(null, vs);
+        var maxV = Math.max.apply(null, vs);
+        function fmt(v) { return Math.round(v * 100) / 100; }
+        var shapes = "";
+        if (isStars()) {
+          var starGeo = starGeometry();
+          var starPitch = starGeo.colPitch;
+          var starRowPitch = starGeo.rowPitch;
+          var starMarginX = Math.ceil(starGeo.extentX / starPitch) + 1;
+          var starMarginY = Math.ceil(starGeo.extentY / starRowPitch) + 1;
+          var snStart = Math.floor(minU / starPitch) - starMarginX;
+          var smStart = Math.floor(minV / starRowPitch) - starMarginY;
+          var starCols = Math.ceil((maxU + starMarginX * starPitch) / starPitch) - snStart;
+          var starRows = Math.ceil((maxV + starMarginY * starRowPitch) / starRowPitch) - smStart;
+          if (starCols * starRows > EXPLICIT_SHAPE_LIMIT) return null;
+          for (var sn = snStart; sn * starPitch < maxU + starMarginX * starPitch; sn++) {
+            for (var sm = smStart; sm * starRowPitch < maxV + starMarginY * starRowPitch; sm++) {
+              var scx = sn * starPitch + starPitch / 2 + (((sm % 2) + 2) % 2) * starGeo.shift;
+              var scy = sm * starRowPitch + starRowPitch / 2;
+              var starParity = (((sn + sm) % 2) + 2) % 2;
+              var seedCol =
+                ((sn % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
+                STAR_NODE_JITTER_REPEAT;
+              var seedRow =
+                ((sm % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
+                STAR_NODE_JITTER_REPEAT;
+              var starColor = patternColor(starParity);
+              var starAttrs = starGeo.line
+                ? 'fill="none" stroke="' + starColor + '" stroke-width="' +
+                  starGeo.lineWidth + '" stroke-miterlimit="4"'
+                : 'fill="' + starColor + '"';
+              shapes +=
+                '<path d="' + starPathData(scx, scy, starGeo, seedCol, seedRow) +
+                '" ' + starAttrs + "/>";
+            }
+          }
+        } else if (isDots()) {
+          var dotGeo = dotGeometry();
+          var dotD = dotGeo.d;
+          var dotPitch = dotGeo.pitch;
+          var dotRowPitch = dotGeo.rowPitch;
+          var dotLine = dotLineToggle.checked;
+          var dotLineW = Math.min(Number(dotLineWidth.value), dotD / 2);
+          var dotRx = Math.max(0.1, dotGeo.extentX - (dotLine ? dotLineW / 2 : 0));
+          var dotRy = Math.max(0.1, dotGeo.extentY - (dotLine ? dotLineW / 2 : 0));
+          var dotMarginX = Math.ceil(dotGeo.extentX / dotPitch) + 1;
+          var dotMarginY = Math.ceil(dotGeo.extentY / dotRowPitch) + 1;
+          var dnStart = Math.floor(minU / dotPitch) - dotMarginX;
+          var dmStart = Math.floor(minV / dotRowPitch) - dotMarginY;
+          var dotCols = Math.ceil((maxU + dotMarginX * dotPitch) / dotPitch) - dnStart;
+          var dotRows = Math.ceil((maxV + dotMarginY * dotRowPitch) / dotRowPitch) - dmStart;
+          if (dotCols * dotRows > EXPLICIT_SHAPE_LIMIT) return null;
+          for (var dn = dnStart; dn * dotPitch < maxU + dotMarginX * dotPitch; dn++) {
+            for (var dm = dmStart; dm * dotRowPitch < maxV + dotMarginY * dotRowPitch; dm++) {
+              var dcx = dn * dotPitch + dotPitch / 2 + (((dm % 2) + 2) % 2) * dotGeo.shift;
+              var dcy = dm * dotRowPitch + dotRowPitch / 2;
+              var dotColor = patternColor(dn + dm);
+              var dotAttrs = dotLine
+                ? 'fill="none" stroke="' + dotColor + '" stroke-width="' + dotLineW + '"'
+                : 'fill="' + dotColor + '"';
+              shapes +=
+                '<ellipse cx="' + fmt(dcx) + '" cy="' + fmt(dcy) + '" rx="' +
+                fmt(dotRx) + '" ry="' + fmt(dotRy) + '" ' + dotAttrs + "/>";
+            }
+          }
+        } else if (isGrid()) {
+          var cellW = diamondCellW;
+          var cellH = diamondCellH;
+          if (checkerToggle.checked) {
+            var gnStart = Math.floor(minU / cellW);
+            var gmStart = Math.floor(minV / cellH);
+            var gridCols = Math.ceil(maxU / cellW) - gnStart;
+            var gridRows = Math.ceil(maxV / cellH) - gmStart;
+            if (gridCols * gridRows > EXPLICIT_SHAPE_LIMIT) return null;
+            for (var gn = gnStart; gn * cellW < maxU; gn++) {
+              for (var gm = gmStart; gm * cellH < maxV; gm++) {
+                var cellColor = checkerCellColor(gn, gm);
+                if (cellColor) {
+                  shapes +=
+                    '<rect x="' + gn * cellW + '" y="' + gm * cellH +
+                    '" width="' + cellW + '" height="' + cellH +
+                    '" fill="' + cellColor + '"/>';
+                }
+              }
+            }
+          } else {
+            var glw = gridLineWidths(cellW, cellH);
+            var gvStart = Math.floor(minU / cellW);
+            var ghStart = Math.floor(minV / cellH);
+            var lineCount =
+              Math.ceil(maxU / cellW) - gvStart +
+              Math.ceil(maxV / cellH) - ghStart;
+            if (lineCount > EXPLICIT_SHAPE_LIMIT) return null;
+            for (var gv = gvStart; gv * cellW < maxU; gv++) {
+              shapes +=
+                '<rect x="' + gv * cellW + '" y="' + fmt(minV) +
+                '" width="' + fmt(glw.u) + '" height="' + fmt(maxV - minV) +
+                '" fill="' + patternColor(gv) + '"/>';
+            }
+            for (var gh = ghStart; gh * cellH < maxV; gh++) {
+              shapes +=
+                '<rect x="' + fmt(minU) + '" y="' + gh * cellH +
+                '" width="' + fmt(maxU - minU) + '" height="' + fmt(glw.v) +
+                '" fill="' + patternColor(gh) + '"/>';
+            }
+          }
+        } else {
+          var t = Number(thickness.value);
+          var pitch = t + Number(gap.value);
+          var dashed = dashToggle.checked;
+          var dashLen = Number(dashLength.value);
+          var dashPitch = dashLen + Number(dashGap.value);
+          var offsetPct = dashOffsetPct();
+          var nStart = Math.floor((minU - t) / pitch);
+          var stripeCount = Math.ceil(maxU / pitch) - nStart;
+          var dashCount = dashed
+            ? Math.ceil((maxV - minV) / dashPitch) + 1
+            : 1;
+          if (stripeCount * dashCount > EXPLICIT_SHAPE_LIMIT) return null;
+          for (var n = nStart; n * pitch < maxU; n++) {
+            var u = n * pitch;
+            var stripeColor = patternColor(n);
+            if (!dashed) {
+              shapes +=
+                '<rect x="' + u + '" y="' + fmt(minV) + '" width="' + t +
+                '" height="' + fmt(maxV - minV) + '" fill="' + stripeColor + '"/>';
+            } else {
+              var shift = (((n % 2) + 2) % 2) * offsetPct * dashPitch / 100;
+              var dashStart = Math.floor((minV - shift) / dashPitch) * dashPitch + shift;
+              for (var v = dashStart; v < maxV; v += dashPitch) {
+                shapes +=
+                  '<rect x="' + u + '" y="' + fmt(v) + '" width="' + t +
+                  '" height="' + dashLen + '" fill="' + stripeColor + '"/>';
+              }
+            }
+          }
+        }
+        var cellTransform = "";
+        if (isGrid()) {
+          cellTransform = gridDiamond
+            ? " matrix(0.5 " + diamondCellH / (2 * diamondCellW) + " " +
+              -diamondCellW / (2 * diamondCellH) + " 0.5 0 0)"
+            : " skewX(" + gridSkew.value + ")";
+        }
         return (
-          '<rect x="' + (-m) + '" y="' + (-m) + '" width="' + (w + 2 * m) +
-          '" height="' + (h + 2 * m) + '" fill="url(#' + id + ')"' +
-          patternFilterAttr() + "/>"
+          '<g transform="rotate(' + angle.value + ")" + cellTransform + '">' +
+          shapes + "</g>"
+        );
+      }
+      // Defs plus drawing for one pattern surface: the explicit
+      // shapes when they fit the limit, otherwise the repeating
+      // tile (tilePattern builds its <pattern> def, shapes only —
+      // never the background) filled into a rect over the same
+      // backdrop.
+      function patternDrawing(id, tilePattern, w, h, includeBg) {
+        var m = filterMargin();
+        var backdrop = includeBg
+          ? '<rect x="' + (-m) + '" y="' + (-m) + '" width="' + (w + 2 * m) +
+            '" height="' + (h + 2 * m) + '" fill="' + bgColor.value + '"/>'
+          : "";
+        var explicit = explicitPatternGroup(w, h);
+        var defs;
+        var body;
+        if (explicit !== null) {
+          defs = patternFilterDef(w, h);
+          body = backdrop + explicit;
+        } else {
+          defs = tilePattern() + patternFilterDef(w, h);
+          body =
+            backdrop +
+            '<rect x="' + (-m) + '" y="' + (-m) + '" width="' + (w + 2 * m) +
+            '" height="' + (h + 2 * m) + '" fill="url(#' + id + ')"/>';
+        }
+        return (
+          "<defs>" + defs + "</defs>" +
+          "<g" + patternFilterAttr() + ">" + body + "</g>"
         );
       }
 
@@ -3228,7 +3460,7 @@
       // Line dots keep the same outer ellipse: only the outline is
       // stroked, inside it, with the line width (down to 1px)
       // capped at half the nominal diameter.
-      function dotPattern(includeBg) {
+      function dotPattern() {
         var geo = dotGeometry();
         var d = geo.d;
         var pitch = geo.pitch;
@@ -3243,9 +3475,7 @@
         var lineWidth = Math.min(Number(dotLineWidth.value), d / 2);
         var rx = Math.max(0.1, geo.extentX - (line ? lineWidth / 2 : 0));
         var ry = Math.max(0.1, geo.extentY - (line ? lineWidth / 2 : 0));
-        var inner = includeBg
-          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
-          : "";
+        var inner = "";
         for (var col = 0; col < cols; col++) {
           for (var row = 0; row < rows; row++) {
             var cx = half + col * pitch + row * shift;
@@ -3281,9 +3511,7 @@
         var line = dotLineToggle.checked;
         preview.innerHTML =
           previewSvgOpen() +
-          "<defs>" + dotPattern(true) +
-          patternFilterDef(DESIGN_SIZE, DESIGN_SIZE) + "</defs>" +
-          patternRect("dots", DESIGN_SIZE, DESIGN_SIZE) +
+          patternDrawing("dots", dotPattern, DESIGN_SIZE, DESIGN_SIZE, true) +
           "</svg>";
         document.getElementById("dotSizeValue").textContent = dotSize.value + "px";
         document.getElementById("dotGapValue").textContent = dotGap.value + "px";
@@ -3608,7 +3836,7 @@
       // gap is negative, stretched by 變形， or burst wider by
       // 節點亂數）; a wrap copy keeps its star's column / row, so
       // it is the identical shape, not a re-roll.
-      function starPattern(includeBg) {
+      function starPattern() {
         var geo = starGeometry();
         var rotSymmetric = geo.rotationSymmetric;
         var dual = dualToggle.checked;
@@ -3619,9 +3847,7 @@
           ? STAR_NODE_JITTER_REPEAT
           : geo.offsetPct > 0 || rotSymmetric || dual ? 2 : 1;
         var tileH = geo.rowPitch * rows;
-        var inner = includeBg
-          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
-          : "";
+        var inner = "";
         for (var col = 0; col < cols; col++) {
           for (var row = 0; row < rows; row++) {
             var cx = geo.colPitch / 2 + col * geo.colPitch + (row % 2) * geo.shift;
@@ -3657,9 +3883,7 @@
         var line = starLineToggle.checked;
         preview.innerHTML =
           previewSvgOpen() +
-          "<defs>" + starPattern(true) +
-          patternFilterDef(DESIGN_SIZE, DESIGN_SIZE) + "</defs>" +
-          patternRect("stars", DESIGN_SIZE, DESIGN_SIZE) +
+          patternDrawing("stars", starPattern, DESIGN_SIZE, DESIGN_SIZE, true) +
           "</svg>";
         document.getElementById("starSizeValue").textContent = starSize.value + "px";
         document.getElementById("starGapXValue").textContent = starGapX.value + "px";
@@ -3764,7 +3988,7 @@
         };
       }
 
-      function gridPattern(includeBg) {
+      function gridPattern() {
         var cellW = Number(gridCellWidth.value);
         var cellH = Number(gridCellHeight.value);
         var checker = checkerToggle.checked;
@@ -3773,9 +3997,7 @@
         var tileCells = checker && dual ? 3 : checker || dual ? 2 : 1;
         var tileW = cellW * tileCells;
         var tileH = cellH * tileCells;
-        var inner = includeBg
-          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
-          : "";
+        var inner = "";
         if (checker) {
           for (var gy = 0; gy < tileCells; gy++) {
             for (var gx = 0; gx < tileCells; gx++) {
@@ -3821,9 +4043,7 @@
         var checker = checkerToggle.checked;
         preview.innerHTML =
           previewSvgOpen() +
-          "<defs>" + gridPattern(true) +
-          patternFilterDef(DESIGN_SIZE, DESIGN_SIZE) + "</defs>" +
-          patternRect("grid", DESIGN_SIZE, DESIGN_SIZE) +
+          patternDrawing("grid", gridPattern, DESIGN_SIZE, DESIGN_SIZE, true) +
           "</svg>";
         document.getElementById("gridCellWidthValue").textContent = gridCellWidth.value + "px";
         document.getElementById("gridCellHeightValue").textContent = gridCellHeight.value + "px";
@@ -3891,6 +4111,61 @@
 
       function waveU(centerU, shift, v, amp, wavelength) {
         return centerU + amp * Math.sin((2 * Math.PI * (v - shift)) / wavelength);
+      }
+
+      // The straight-line tile, kept as patternDrawing's dense
+      // fallback: one stripe wide, and when dashed its height is
+      // one dash plus one gap, so the line rect only fills the
+      // dash part. The stagger offset alternates stripe by
+      // stripe: even stripes stay put, odd stripes shift along
+      // the line by offsetPct% of the dash cycle, so neighbouring
+      // lines sit one down, one up, one down... The tile therefore
+      // holds two stripes whenever the offset or 雙色交替
+      // (stripes alternating theme / second colour) is on. Shapes
+      // only, like the other tiles — the background is
+      // patternDrawing's backdrop, never part of the tile.
+      function linePattern() {
+        var t = Number(thickness.value);
+        var pitch = t + Number(gap.value);
+        var dashed = dashToggle.checked;
+        var dashLen = Number(dashLength.value);
+        var dashPitch = dashLen + Number(dashGap.value);
+        var offsetPct = dashOffsetPct();
+        var tileH = dashed ? dashPitch : pitch;
+        var cols = (dashed && offsetPct > 0) || dualToggle.checked ? 2 : 1;
+        var tileW = pitch * cols;
+        var rects = "";
+        for (var i = 0; i < cols; i++) {
+          // With a negative gap a stripe is wider than the pitch, so
+          // the previous tile's stripe bleeds into this one: draw a
+          // wrap-around copy one tile to the left as well (culled
+          // whenever it cannot reach into the tile).
+          [-tileW, 0].forEach(function (wrap) {
+            var x = i * pitch + wrap;
+            if (x + t <= 0 || x >= tileW) return;
+            if (!dashed) {
+              rects +=
+                '<rect x="' + x + '" width="' + t + '" height="' + tileH +
+                '" fill="' + patternColor(i) + '"/>';
+            } else {
+              var sh = (((i % 2) * offsetPct) % 100 * dashPitch) / 100;
+              rects +=
+                '<rect x="' + x + '" y="' + sh + '" width="' + t + '" height="' + dashLen +
+                '" fill="' + patternColor(i) + '"/>';
+              if (sh + dashLen > dashPitch) {
+                rects +=
+                  '<rect x="' + x + '" y="' + (sh - dashPitch) + '" width="' + t +
+                  '" height="' + dashLen + '" fill="' + patternColor(i) + '"/>';
+              }
+            }
+          });
+        }
+        return (
+          '<pattern id="lines" width="' + tileW + '" height="' + tileH +
+          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+          rects +
+          "</pattern>"
+        );
       }
 
       function render() {
@@ -3970,52 +4245,9 @@
         var wavelength = Number(waveLength.value);
         var waveOffsetPct = Number(waveOffset.value);
         if (!wave) {
-          // One pattern tile is one stripe wide; when dashed its height is
-          // one dash plus one gap, so the line rect only fills the dash part.
-          // The stagger offset alternates stripe by stripe: even stripes stay
-          // put, odd stripes shift along the line by offsetPct% of the dash
-          // cycle, so neighbouring lines sit one down, one up, one down...
-          // The tile therefore holds two stripes whenever the offset
-          // or 雙色交替 (stripes alternating theme / second colour)
-          // is on.
-          var tileH = dashed ? dashPitch : pitch;
-          var cols = (dashed && offsetPct > 0) || dualToggle.checked ? 2 : 1;
-          var tileW = pitch * cols;
-          var rects =
-            '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>';
-          for (var i = 0; i < cols; i++) {
-            // With a negative gap a stripe is wider than the pitch, so
-            // the previous tile's stripe bleeds into this one: draw a
-            // wrap-around copy one tile to the left as well (culled
-            // whenever it cannot reach into the tile).
-            [-tileW, 0].forEach(function (wrap) {
-              var x = i * pitch + wrap;
-              if (x + t <= 0 || x >= tileW) return;
-              if (!dashed) {
-                rects +=
-                  '<rect x="' + x + '" width="' + t + '" height="' + tileH +
-                  '" fill="' + patternColor(i) + '"/>';
-              } else {
-                var s = (((i % 2) * offsetPct) % 100 * dashPitch) / 100;
-                rects +=
-                  '<rect x="' + x + '" y="' + s + '" width="' + t + '" height="' + dashLen +
-                  '" fill="' + patternColor(i) + '"/>';
-                if (s + dashLen > dashPitch) {
-                  rects +=
-                    '<rect x="' + x + '" y="' + (s - dashPitch) + '" width="' + t +
-                    '" height="' + dashLen + '" fill="' + patternColor(i) + '"/>';
-                }
-              }
-            });
-          }
           preview.innerHTML =
             previewSvgOpen() +
-            "<defs>" +
-            '<pattern id="lines" width="' + tileW + '" height="' + tileH + '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
-            rects +
-            "</pattern>" +
-            patternFilterDef(DESIGN_SIZE, DESIGN_SIZE) + "</defs>" +
-            patternRect("lines", DESIGN_SIZE, DESIGN_SIZE) +
+            patternDrawing("lines", linePattern, DESIGN_SIZE, DESIGN_SIZE, true) +
             "</svg>";
         } else {
           var filterM = filterMargin();
@@ -5956,9 +6188,7 @@
           // rotated as a whole.
           return (
             head +
-            "<defs>" + starPattern(includeBg) +
-            patternFilterDef(dw, dh) + "</defs>" +
-            patternRect("stars", dw, dh) +
+            patternDrawing("stars", starPattern, dw, dh, includeBg) +
             placedImagesSvgGroup() +
             "</svg>"
           );
@@ -5972,9 +6202,7 @@
           // whole.
           return (
             head +
-            "<defs>" + gridPattern(includeBg) +
-            patternFilterDef(dw, dh) + "</defs>" +
-            patternRect("grid", dw, dh) +
+            patternDrawing("grid", gridPattern, dw, dh, includeBg) +
             placedImagesSvgGroup() +
             "</svg>"
           );
@@ -5985,57 +6213,19 @@
           // rotated as a whole.
           return (
             head +
-            "<defs>" + dotPattern(includeBg) +
-            patternFilterDef(dw, dh) + "</defs>" +
-            patternRect("dots", dw, dh) +
+            patternDrawing("dots", dotPattern, dw, dh, includeBg) +
             placedImagesSvgGroup() +
             "</svg>"
           );
         }
         if (!waveToggle.checked) {
-          // Same pattern tile as the preview, minus the background rect:
-          // one stripe per tile (two when the dash stagger or 雙色交替
-          // is on, so odd stripes can sit shifted one up / one down
-          // and alternate theme / second colour), rotated as a whole.
-          var tileH = dashed ? dashPitch : pitch;
-          var cols = (dashed && offsetPct > 0) || dualToggle.checked ? 2 : 1;
-          var tileW = pitch * cols;
-          var rects = includeBg
-            ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
-            : "";
-          for (var i = 0; i < cols; i++) {
-            // Wrap-around copy one tile to the left, as in the preview,
-            // so a stripe wider than the pitch (negative gap) bleeds
-            // into the next tile exactly the same way.
-            [-tileW, 0].forEach(function (wrap) {
-              var x = i * pitch + wrap;
-              if (x + t <= 0 || x >= tileW) return;
-              if (!dashed) {
-                rects +=
-                  '<rect x="' + x + '" width="' + t + '" height="' + tileH +
-                  '" fill="' + patternColor(i) + '"/>';
-              } else {
-                var s = (((i % 2) * offsetPct) % 100 * dashPitch) / 100;
-                rects +=
-                  '<rect x="' + x + '" y="' + s + '" width="' + t + '" height="' + dashLen +
-                  '" fill="' + patternColor(i) + '"/>';
-                if (s + dashLen > dashPitch) {
-                  rects +=
-                    '<rect x="' + x + '" y="' + (s - dashPitch) + '" width="' + t +
-                    '" height="' + dashLen + '" fill="' + patternColor(i) + '"/>';
-                }
-              }
-            });
-          }
+          // Same drawing as the preview (explicit shapes, or the
+          // tile fallback when very dense), with the background
+          // backdrop only when includeBg: the SVG file itself is
+          // transparent, shapes only.
           return (
             head +
-            "<defs>" +
-            '<pattern id="lines" width="' + tileW + '" height="' + tileH +
-            '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
-            rects +
-            "</pattern>" +
-            patternFilterDef(dw, dh) + "</defs>" +
-            patternRect("lines", dw, dh) +
+            patternDrawing("lines", linePattern, dw, dh, includeBg) +
             placedImagesSvgGroup() +
             "</svg>"
           );
