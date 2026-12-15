@@ -1,0 +1,3874 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>向量背景圖樣工坊</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f4f7;
+        --panel: #ffffff;
+        --card: #ffffff;
+        --ink: #21232c;
+        --ink-2: #747887;
+        --line: #e3e5ec;
+        --track: #dde0e9;
+        --accent: #262936;
+        --accent-ink: #ffffff;
+        --soft: #eef0f5;
+        --shadow: 0 10px 28px rgba(28, 30, 44, 0.16);
+        --shadow-sm: 0 2px 10px rgba(28, 30, 44, 0.12);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #13141a;
+          --panel: #1e2029;
+          --card: #1e2029;
+          --ink: #f2f3f8;
+          --ink-2: #a7abb9;
+          --line: #303341;
+          --track: #383c4d;
+          --accent: #f2f3f8;
+          --accent-ink: #1e2029;
+          --soft: #282b37;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+          --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        -webkit-font-smoothing: antialiased;
+      }
+      button { font: inherit; }
+      .app {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      /* The preview is always square: as wide as the screen allows,
+         capped so a scrollable strip of controls stays visible below. */
+      .preview-wrap {
+        position: relative;
+        flex: none;
+        width: min(100%, max(240px, calc(100dvh - 260px)));
+        aspect-ratio: 1 / 1;
+        /* Lets the overlay controls size themselves against the
+           preview's own width (cqw), which is narrower than the
+           viewport whenever the height cap kicks in. */
+        container-type: inline-size;
+      }
+      .preview { position: absolute; inset: 0; }
+      .preview::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .preview svg { display: block; width: 100%; height: 100%; }
+
+      /* ---- Floating actions on the preview ----
+         Bottom-left, no outer panel: the colour-scheme picker
+         (類似色 / 對比色， stacked vertically) sits directly on
+         top of the 顏色隨機 button, with 數值隨機 beside it.
+         Bottom-right: the 輸出 button, same corner inset. */
+      .random-actions {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        width: min(164px, calc(100cqw - 112px));
+      }
+      .scheme-options {
+        grid-column: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        box-shadow: var(--shadow-sm);
+      }
+      .scheme-option {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 26px;
+        white-space: nowrap;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink-2);
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .scheme-option input[type="radio"] {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .scheme-option:has(input:checked) {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .scheme-option:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .random-buttons { display: contents; }
+      #randomColors { grid-column: 1; }
+      #randomValues { grid-column: 2; grid-row: 2; }
+      .random-toggle {
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 34px;
+        padding: 0 4px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--panel);
+        box-shadow: var(--shadow-sm);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 140ms ease, transform 80ms ease;
+      }
+      .random-toggle svg { flex: none; }
+      .random-toggle:active { transform: scale(0.97); }
+      .random-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @container (max-width: 320px) {
+        .random-toggle { font-size: 12.5px; }
+        .random-toggle svg { display: none; }
+      }
+
+      .export-toggle {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 48px;
+        padding: 0 24px;
+        border: 1px solid var(--accent);
+        border-radius: 16px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 80ms ease;
+      }
+      .export-toggle:active { transform: scale(0.97); }
+      .export-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* ---- Export modal ----
+         One centred popup holds everything: the live preview of
+         the file that will be saved on top, then the size / DPI
+         inputs and the JPG / PNG / SVG format choice, and the
+         save / download actions at the bottom. Picking a format
+         or changing the size regenerates the preview in place,
+         so there is no second result popup to swap to. */
+      .export-overlay {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: rgba(18, 19, 26, 0.48);
+        z-index: 20;
+      }
+      .export-overlay[hidden] { display: none; }
+      .export-panel {
+        width: min(380px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        display: grid;
+        gap: 12px;
+      }
+      .export-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .export-title { font-size: 15px; font-weight: 700; }
+      .export-close {
+        flex: none;
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--ink);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .export-close:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .export-panel { animation: pop 140ms ease-out; }
+        @keyframes pop {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      }
+      .export-panel .control {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        min-height: 0;
+      }
+      /* The preview is the generated file itself as an <img>, so
+         what is shown (aspect ratio, pattern scale, background
+         or transparency) is exactly what saving produces, and a
+         long-press on it still saves raster formats. Transparent
+         formats get a checkerboard behind the image box only;
+         the three-colour checkerboard is opaque, so it gets
+         none. The height cap keeps the controls below reachable
+         without scrolling on shorter phones. */
+      .export-preview-wrap {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background: var(--soft);
+        min-height: 120px;
+      }
+      .export-preview-wrap img {
+        display: block;
+        max-width: 100%;
+        max-height: min(280px, 34dvh);
+        -webkit-touch-callout: default;
+      }
+      .export-preview-wrap img.transparent {
+        background:
+          repeating-conic-gradient(#d9d9d9 0% 25%, #ffffff 0% 50%)
+          0 0 / 16px 16px;
+      }
+      .export-preview-wrap img[hidden],
+      .export-preview-empty[hidden] { display: none; }
+      .export-preview-empty {
+        padding: 28px 16px;
+        text-align: center;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--ink-2);
+      }
+      .export-file { display: grid; gap: 2px; min-height: 38px; }
+      .export-filename {
+        font-size: 14px;
+        font-weight: 700;
+        word-break: break-all;
+      }
+      .export-meta {
+        font-size: 13px;
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .export-size {
+        display: grid;
+        grid-template-columns: 1fr 1fr 0.85fr;
+        gap: 10px;
+      }
+      .export-size .control-head label { white-space: nowrap; }
+      input[type="number"] {
+        width: 100%;
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--soft);
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="number"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      input[type="number"]:disabled { cursor: default; }
+      /* Format choice: a segmented radio group like the pattern
+         mode picker. It only selects — the preview above and
+         the actions below follow the selection. */
+      .format-options {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+        padding: 5px;
+        margin-top: 6px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .format-option {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        height: 54px;
+        border-radius: 12px;
+        color: var(--ink-2);
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .format-option input[type="radio"] {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .format-name { font-size: 15px; font-weight: 700; line-height: 1.2; }
+      .format-sub { font-size: 11px; font-weight: 600; line-height: 1.2; opacity: 0.78; white-space: nowrap; }
+      .format-option:has(input:checked) {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .format-option:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .export-status {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink-2);
+      }
+      .export-status:empty { display: none; }
+      .export-warning { color: #b42318; font-weight: 600; }
+      @media (prefers-color-scheme: dark) {
+        .export-warning { color: #ffa294; }
+      }
+      .export-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .export-actions.single { grid-template-columns: 1fr; }
+      .export-actions button,
+      .export-actions a {
+        height: 46px;
+        border-radius: 13px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        text-decoration: none;
+        transition: transform 80ms ease, background 140ms ease, opacity 140ms ease;
+      }
+      .export-actions button:active,
+      .export-actions a:active { transform: scale(0.98); }
+      .export-actions button:focus-visible,
+      .export-actions a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .btn-share {
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .btn-download {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .export-actions.single .btn-download {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .export-actions button[hidden] { display: none; }
+      .export-actions button:disabled,
+      .export-actions a.is-disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .export-hint {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink-2);
+      }
+
+      /* ---- Controls below the preview ----
+         Grouped into sections （基本調整 / 顏色 / 排列與同步 /
+         樣式細節）; every control is the same card: label row with
+         a value chip, then the slider / swatch / switch. */
+      .controls {
+        flex: 1 1 auto;
+        align-self: stretch;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        background: var(--bg);
+      }
+      .controls-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        gap: 22px;
+        padding: 20px 24px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      .control-section { display: grid; gap: 10px; align-content: start; }
+      .control-section[hidden] { display: none; }
+      .section-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 2px;
+      }
+      .section-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .section-head::after {
+        content: "";
+        flex: 1;
+        border-top: 1px solid var(--line);
+      }
+      .section-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      .control {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--card);
+        padding: 13px 16px 10px;
+        min-height: 78px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .control[hidden] { display: none; }
+      .control.is-disabled { opacity: 0.42; }
+      .control-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 22px;
+      }
+      .control-head label { font-size: 13.5px; font-weight: 600; }
+      .value {
+        flex: none;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--soft);
+        font-size: 11.5px;
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, Menlo, monospace;
+        text-transform: uppercase;
+      }
+      .value:empty { display: none; }
+
+      /* Pattern mode switch: 直線 / 圓點 / 星型 / 格子 */
+      .mode-control { border: 0; background: transparent; padding: 0; min-height: 0; }
+      .mode-options {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        padding: 5px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--card);
+      }
+      .mode-option {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 50px;
+        border-radius: 13px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink-2);
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .mode-option svg { flex: none; }
+      .mode-option input[type="radio"] {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .mode-option:has(input:checked) {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .mode-option:has(input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      /* Sliders */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 34px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+        /* Let a vertical swipe over a slider scroll the controls. */
+        touch-action: pan-y;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--fill, var(--track));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: var(--panel);
+        border: 2px solid var(--accent);
+        box-shadow: var(--shadow-sm);
+        margin-top: -8px;
+      }
+      input[type="range"]::-moz-range-track {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--track);
+      }
+      input[type="range"]::-moz-range-progress {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        background: var(--panel);
+        border: 2px solid var(--accent);
+        box-shadow: var(--shadow-sm);
+      }
+      input[type="range"]:disabled { cursor: default; }
+      input[type="range"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 999px;
+      }
+
+      /* Colour swatches */
+      input[type="color"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 42px;
+        margin-top: 6px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
+      input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 9px; }
+      input[type="color"]::-moz-color-swatch { border: 0; border-radius: 9px; }
+      input[type="color"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      input[type="color"]:disabled { cursor: default; }
+
+      /* Checkbox options as switches: label left, switch right,
+         the whole card is the tap target. */
+      .control--toggle { padding: 0; min-height: 58px; }
+      .checkbox-field {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 56px;
+        padding: 10px 14px 10px 16px;
+        border-radius: var(--radius);
+        font-size: 14.5px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .checkbox-field input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: none;
+        position: relative;
+        width: 46px;
+        height: 27px;
+        margin: 0;
+        border: 0;
+        border-radius: 999px;
+        background: var(--track);
+        cursor: pointer;
+        transition: background 150ms ease;
+      }
+      .checkbox-field input[type="checkbox"]::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 4px rgba(18, 19, 26, 0.28);
+        transition: transform 150ms ease;
+      }
+      .checkbox-field input[type="checkbox"]:checked { background: var(--accent); }
+      .checkbox-field input[type="checkbox"]:checked::after { transform: translateX(19px); }
+      .checkbox-field input[type="checkbox"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .checkbox-field:has(input:disabled) { cursor: default; }
+      .checkbox-field input[type="checkbox"]:disabled { cursor: default; }
+
+      /* 虛線 / 波浪 pair inside one wide card */
+      .control--pair { grid-column: span 2; }
+      .style-options {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .style-options .checkbox-field {
+        min-height: 48px;
+        padding: 8px 10px 8px 14px;
+        border-radius: 12px;
+        background: var(--soft);
+        font-size: 14px;
+      }
+      .style-options .checkbox-field:has(input:checked) {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .style-options input[type="checkbox"]:checked { background: var(--soft); }
+      @media (prefers-color-scheme: dark) {
+        .style-options input[type="checkbox"]:checked { background: var(--track); }
+      }
+
+      @media (hover: hover) {
+        .random-toggle:hover, .btn-download:hover {
+          background: var(--soft);
+        }
+        .mode-option:hover, .scheme-option:hover, .format-option:hover { color: var(--ink); }
+        .mode-option:has(input:checked):hover,
+        .scheme-option:has(input:checked):hover,
+        .format-option:has(input:checked):hover { color: var(--accent-ink); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .random-toggle, .export-toggle, .export-actions button,
+        .export-actions a, .mode-option, .scheme-option, .format-option,
+        .checkbox-field input[type="checkbox"],
+        .checkbox-field input[type="checkbox"]::after { transition: none; }
+      }
+
+      @media (max-width: 720px) {
+        .controls-inner {
+          gap: 18px;
+          padding: 16px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        }
+        .section-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .control { padding: 12px 14px 8px; min-height: 74px; }
+        .control--toggle { padding: 0; min-height: 56px; }
+        .control--angle { grid-column: 1 / -1; }
+        .mode-option { height: 48px; font-size: 14px; gap: 5px; }
+        .mode-option svg { width: 17px; height: 17px; }
+        .export-toggle { padding: 0 20px; }
+      }
+
+      /* ---- Desktop layout ----
+         Wide screens split into two columns: the square preview
+         on the left, the controls scrolling on the right. The
+         buttons that float over the preview on phones move into
+         a single action row underneath it (配色方式 / 顏色隨機 /
+         數值隨機 on the left, 輸出 on the right) so nothing covers
+         the pattern. They stay inside .preview-wrap in the DOM
+         and are simply positioned below its square; the bottom
+         margin reserves the row's height and keeps the whole
+         preview-plus-actions block centred. The preview width
+         leaves room for that row vertically and for a usable
+         controls column horizontally. Phones keep the stacked
+         layout above untouched. */
+      @media (min-width: 960px) {
+        .app { flex-direction: row; align-items: stretch; }
+        .preview-wrap {
+          align-self: center;
+          width: min(54vw, calc(100dvh - 156px));
+          margin: 0 clamp(20px, 2.5vw, 36px) 72px clamp(20px, 3vw, 44px);
+        }
+        .preview {
+          border-radius: 20px;
+          overflow: hidden;
+          box-shadow: var(--shadow);
+        }
+        .preview::after { border-radius: inherit; }
+
+        .random-actions {
+          left: 0;
+          bottom: auto;
+          top: calc(100% + 16px);
+          width: auto;
+          display: flex;
+          align-items: stretch;
+          gap: 8px;
+        }
+        .scheme-options {
+          flex-direction: row;
+          padding: 4px;
+          border-radius: 14px;
+        }
+        .scheme-option {
+          height: 40px;
+          padding: 0 clamp(9px, 2.2cqw, 16px);
+          border-radius: 10px;
+          font-size: 13.5px;
+        }
+        .random-toggle {
+          height: 50px;
+          padding: 0 clamp(9px, 2.2cqw, 16px);
+          border-radius: 14px;
+          font-size: 14px;
+        }
+        .export-toggle {
+          right: 0;
+          bottom: auto;
+          top: calc(100% + 16px);
+          height: 50px;
+          padding: 0 clamp(16px, 3.5cqw, 28px);
+          border-radius: 14px;
+        }
+
+        .controls {
+          flex: 1 1 auto;
+          min-width: 0;
+          border-left: 1px solid var(--line);
+          container-type: inline-size;
+        }
+        .controls-inner {
+          max-width: 780px;
+          gap: 24px;
+          padding: 28px 28px 32px;
+        }
+        /* The right column is narrower than the old full-width
+           strip, so cards sit two across; the angle slider takes
+           the full row. Very wide windows (or short ones, where
+           the preview shrinks and the column grows) get three
+           across again via the controls' own width. */
+        .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .control--angle { grid-column: 1 / -1; }
+        .mode-option { height: 52px; }
+        @container (min-width: 640px) {
+          .section-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .control--angle { grid-column: auto; }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="preview-wrap">
+        <div class="preview" id="preview" aria-label="直線背景預覽"></div>
+
+        <div class="random-actions">
+          <div class="scheme-options" role="radiogroup" aria-label="配色方式">
+            <label class="scheme-option">
+              <input type="radio" name="colorScheme" value="analogous" checked />
+              類似色
+            </label>
+            <label class="scheme-option">
+              <input type="radio" name="colorScheme" value="contrast" />
+              對比色
+            </label>
+          </div>
+          <div class="random-buttons">
+            <button
+              type="button"
+              class="random-toggle"
+              id="randomColors"
+              aria-label="顏色隨機：依配色方式更換背景、圖案與第二色"
+            ><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>顏色隨機</button>
+            <button
+              type="button"
+              class="random-toggle"
+              id="randomValues"
+              aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替除外"
+            ><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>數值隨機</button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="export-toggle"
+          id="exportToggle"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="exportPanel"
+        ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>輸出</button>
+      </div>
+
+      <!-- Kept outside .preview-wrap: its container-type
+           containment would trap a fixed overlay inside the
+           preview square instead of centring it on the viewport.
+           One modal for the whole export: live preview on top,
+           size / DPI / format choice below it, save actions last. -->
+      <div class="export-overlay" id="exportOverlay" hidden>
+        <div class="export-panel" id="exportPanel" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+          <div class="export-head">
+            <div class="export-title" id="exportTitle">輸出設定</div>
+            <button type="button" class="export-close" id="exportClose" aria-label="關閉">×</button>
+          </div>
+
+          <div class="export-preview-wrap" id="exportPreviewWrap">
+            <img id="exportPreviewImg" alt="背景預覽" hidden />
+            <div class="export-preview-empty" id="exportPreviewEmpty">預覽產生中</div>
+          </div>
+
+          <div class="export-file">
+            <div class="export-filename" id="exportFilename"></div>
+            <div class="export-meta" id="exportMeta"></div>
+          </div>
+
+          <div class="export-size">
+            <div class="control">
+              <div class="control-head">
+                <label for="exportWidth">輸出寬度</label>
+              </div>
+              <input id="exportWidth" type="number" min="1" max="8000" step="1" value="1000" inputmode="numeric" />
+            </div>
+
+            <div class="control">
+              <div class="control-head">
+                <label for="exportHeight">輸出高度</label>
+              </div>
+              <input id="exportHeight" type="number" min="1" max="8000" step="1" value="1000" inputmode="numeric" />
+            </div>
+
+            <div class="control" id="exportDpiControl">
+              <div class="control-head">
+                <label for="exportDpi">DPI</label>
+              </div>
+              <input id="exportDpi" type="number" min="1" max="2400" step="1" value="72" inputmode="numeric" />
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label id="exportFormatLabel">檔案格式</label>
+            </div>
+            <div class="format-options" role="radiogroup" aria-labelledby="exportFormatLabel">
+              <label class="format-option">
+                <input type="radio" name="exportFormat" value="jpg" checked />
+                <span class="format-name">JPG</span>
+                <span class="format-sub">含背景</span>
+              </label>
+              <label class="format-option">
+                <input type="radio" name="exportFormat" value="png" />
+                <span class="format-name">PNG</span>
+                <span class="format-sub" id="formatSubPng">透明</span>
+              </label>
+              <label class="format-option">
+                <input type="radio" name="exportFormat" value="svg" />
+                <span class="format-name">SVG</span>
+                <span class="format-sub" id="formatSubSvg">向量・透明</span>
+              </label>
+            </div>
+          </div>
+
+          <p class="export-status export-warning" id="exportWarning" aria-live="polite"></p>
+          <p class="export-status" id="exportStatus" aria-live="polite"></p>
+
+          <div class="export-actions" id="exportActions">
+            <button type="button" class="btn-share" id="exportShare" hidden>儲存／分享</button>
+            <a class="btn-download" id="exportDownload" href="#" download>下載檔案</a>
+          </div>
+
+          <p class="export-hint" id="exportHint" aria-live="polite">未開始下載時，請長按圖片儲存，或右鍵圖片另存</p>
+        </div>
+      </div>
+
+      <main class="controls">
+        <div class="controls-inner">
+          <section class="control-section">
+            <div class="section-head"><h2 id="modeLabel">圖案模式</h2></div>
+            <div class="control mode-control">
+              <div class="mode-options" role="radiogroup" aria-labelledby="modeLabel">
+                <label class="mode-option">
+                  <input type="radio" name="patternMode" value="lines" checked />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/></svg>直線
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="patternMode" value="dots" />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="7" r="2.6"/><circle cx="7" cy="17" r="2.6"/><circle cx="17" cy="17" r="2.6"/></svg>圓點
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="patternMode" value="stars" />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.6 5.9 6.4.7-4.7 4.3 1.3 6.3L12 16.9 6.4 20l1.3-6.3L3 9.4l6.4-.7z"/></svg>星型
+                </label>
+                <label class="mode-option">
+                  <input type="radio" name="patternMode" value="grid" />
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16"/></svg>格子
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head"><h2>基本調整</h2></div>
+            <div class="section-grid">
+            <div class="control">
+              <div class="control-head">
+                <label for="thickness">線條粗細</label>
+                <span class="value" id="thicknessValue"></span>
+              </div>
+              <input id="thickness" type="range" min="1" max="50" step="1" value="10" />
+            </div>
+            <div class="control">
+              <div class="control-head">
+                <label for="gap">線條間距</label>
+                <span class="value" id="gapValue"></span>
+              </div>
+              <input id="gap" type="range" min="-100" max="100" step="1" value="34" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="dotSize">圓點大小</label>
+                <span class="value" id="dotSizeValue"></span>
+              </div>
+              <input id="dotSize" type="range" min="1" max="150" step="1" value="28" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="dotGap">圓點間距</label>
+                <span class="value" id="dotGapValue"></span>
+              </div>
+              <input id="dotGap" type="range" min="-100" max="100" step="1" value="24" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="dotDeformX">左右變形</label>
+                <span class="value" id="dotDeformXValue"></span>
+              </div>
+              <input id="dotDeformX" type="range" min="10" max="200" step="5" value="100" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="dotDeformY">上下變形</label>
+                <span class="value" id="dotDeformYValue"></span>
+              </div>
+              <input id="dotDeformY" type="range" min="10" max="200" step="5" value="100" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starSize">星型大小</label>
+                <span class="value" id="starSizeValue"></span>
+              </div>
+              <input id="starSize" type="range" min="1" max="150" step="1" value="42" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starGapX">左右間距</label>
+                <span class="value" id="starGapXValue"></span>
+              </div>
+              <input id="starGapX" type="range" min="-100" max="100" step="1" value="26" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starGapY">上下間距</label>
+                <span class="value" id="starGapYValue"></span>
+              </div>
+              <input id="starGapY" type="range" min="-100" max="100" step="1" value="26" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starDeformX">左右變形</label>
+                <span class="value" id="starDeformXValue"></span>
+              </div>
+              <input id="starDeformX" type="range" min="10" max="200" step="5" value="100" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starDeformY">上下變形</label>
+                <span class="value" id="starDeformYValue"></span>
+              </div>
+              <input id="starDeformY" type="range" min="10" max="200" step="5" value="100" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="gridCellWidth">左右長度</label>
+                <span class="value" id="gridCellWidthValue"></span>
+              </div>
+              <input id="gridCellWidth" type="range" min="1" max="150" step="1" value="64" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="gridCellHeight">上下長度</label>
+                <span class="value" id="gridCellHeightValue"></span>
+              </div>
+              <input id="gridCellHeight" type="range" min="1" max="150" step="1" value="64" />
+            </div>
+            <div class="control control--angle">
+              <div class="control-head">
+                <label for="angle" id="angleLabel">旋轉角度</label>
+                <span class="value" id="angleValue"></span>
+              </div>
+              <input id="angle" type="range" min="0" max="180" step="5" value="0" />
+            </div>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head"><h2>顏色</h2></div>
+            <div class="section-grid section-grid--colors">
+              <div class="control">
+                <div class="control-head">
+                  <label for="lineColor" id="lineColorLabel">線條顏色</label>
+                  <span class="value" id="lineColorValue"></span>
+                </div>
+                <input id="lineColor" type="color" value="#1a1a1a" />
+              </div>
+              <div class="control is-disabled" id="secondColorControl">
+                <div class="control-head">
+                  <label for="secondColor">第二色</label>
+                  <span class="value" id="secondColorValue"></span>
+                </div>
+                <input id="secondColor" type="color" value="#f2b8c6" disabled />
+              </div>
+              <div class="control">
+                <div class="control-head">
+                  <label for="bgColor">背景顏色</label>
+                  <span class="value" id="bgColorValue"></span>
+                </div>
+                <input id="bgColor" type="color" value="#ffffff" />
+              </div>
+              <div class="control control--toggle">
+                <label class="checkbox-field" for="dualToggle">
+                  <span>雙色交替</span>
+                  <input id="dualToggle" type="checkbox" aria-controls="secondColor" />
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="control-section" data-modes="dots stars grid" hidden>
+            <div class="section-head"><h2>排列與同步</h2></div>
+            <div class="section-grid">
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="dotOffset">
+                <span>左右錯開</span>
+                <input id="dotOffset" type="checkbox"  checked />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starGapSync">
+                <span>數值同步</span>
+                <input id="starGapSync" type="checkbox" aria-controls="starGapX starGapY" />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starOffset">
+                <span>左右錯開</span>
+                <input id="starOffset" type="checkbox" aria-controls="starKeepSpacing" checked />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starKeepSpacing">
+                <span>斜鄰等距</span>
+                <input id="starKeepSpacing" type="checkbox"  checked />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starVisualSpacing">
+                <span>視覺同間距</span>
+                <input id="starVisualSpacing" type="checkbox" aria-controls="starGapY starGapSync starKeepSpacing" />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="gridCellSync">
+                <span>數值同步</span>
+                <input id="gridCellSync" type="checkbox" aria-controls="gridCellWidth gridCellHeight" checked />
+              </label>
+            </div>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-head"><h2>樣式細節</h2></div>
+            <div class="section-grid">
+              <div class="control control--pair">
+                <div class="control-head">
+                  <label for="dashToggle">線條樣式</label>
+                </div>
+                <div class="style-options">
+                  <label class="checkbox-field" for="dashToggle">
+                    <span>虛線</span>
+                    <input id="dashToggle" type="checkbox" aria-controls="dashLength dashGap dashOffset" />
+                  </label>
+                  <label class="checkbox-field" for="waveToggle">
+                    <span>波浪</span>
+                    <input id="waveToggle" type="checkbox" aria-controls="waveAmp waveLength waveOffset" />
+                  </label>
+                </div>
+              </div>
+            <div class="control is-disabled" id="dashLengthControl">
+              <div class="control-head">
+                <label for="dashLength">虛線長度</label>
+                <span class="value" id="dashLengthValue"></span>
+              </div>
+              <input id="dashLength" type="range" min="2" max="200" step="1" value="28" disabled />
+            </div>
+            <div class="control is-disabled" id="dashGapControl">
+              <div class="control-head">
+                <label for="dashGap">虛線間隔</label>
+                <span class="value" id="dashGapValue"></span>
+              </div>
+              <input id="dashGap" type="range" min="2" max="200" step="1" value="18" disabled />
+            </div>
+            <div class="control control--toggle is-disabled" id="dashOffsetControl">
+              <label class="checkbox-field" for="dashOffset">
+                <span>上下錯開</span>
+                <input id="dashOffset" type="checkbox"  checked disabled />
+              </label>
+            </div>
+            <div class="control is-disabled" id="waveAmpControl">
+              <div class="control-head">
+                <label for="waveAmp">波浪幅度</label>
+                <span class="value" id="waveAmpValue"></span>
+              </div>
+              <input id="waveAmp" type="range" min="0" max="240" step="1" value="10" disabled />
+            </div>
+            <div class="control is-disabled" id="waveLengthControl">
+              <div class="control-head">
+                <label for="waveLength">波浪長度</label>
+                <span class="value" id="waveLengthValue"></span>
+              </div>
+              <input id="waveLength" type="range" min="24" max="400" step="1" value="140" disabled />
+            </div>
+            <div class="control is-disabled" id="waveOffsetControl">
+              <div class="control-head">
+                <label for="waveOffset">波浪錯開</label>
+                <span class="value" id="waveOffsetValue"></span>
+              </div>
+              <input id="waveOffset" type="range" min="0" max="100" step="1" value="50" disabled />
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="dotLineToggle">
+                <span>線條</span>
+                <input id="dotLineToggle" type="checkbox" aria-controls="dotLineWidth" />
+              </label>
+            </div>
+            <div class="control is-disabled" id="dotLineWidthControl" hidden>
+              <div class="control-head">
+                <label for="dotLineWidth">線條粗細</label>
+                <span class="value" id="dotLineWidthValue"></span>
+              </div>
+              <input id="dotLineWidth" type="range" min="1" max="50" step="1" value="2" disabled />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starPoints">尖角數量</label>
+                <span class="value" id="starPointsValue"></span>
+              </div>
+              <input id="starPoints" type="range" min="3" max="12" step="1" value="4" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starInner">內凹程度</label>
+                <span class="value" id="starInnerValue"></span>
+              </div>
+              <input id="starInner" type="range" min="10" max="90" step="1" value="55" />
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starInnerSmooth">
+                <span>內角平滑</span>
+                <input id="starInnerSmooth" type="checkbox" checked />
+              </label>
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starTipSmooth">尖角平滑</label>
+                <span class="value" id="starTipSmoothValue"></span>
+              </div>
+              <input id="starTipSmooth" type="range" min="0" max="100" step="5" value="0" />
+            </div>
+            <div class="control" hidden>
+              <div class="control-head">
+                <label for="starRotation">星型旋轉</label>
+                <span class="value" id="starRotationValue"></span>
+              </div>
+              <input id="starRotation" type="range" min="0" max="180" step="5" value="0" />
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starRotationSymmetric">
+                <span>旋轉對稱</span>
+                <input id="starRotationSymmetric" type="checkbox" aria-controls="starRotation" />
+              </label>
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="starLineToggle">
+                <span>線條</span>
+                <input id="starLineToggle" type="checkbox" aria-controls="starLineWidth" />
+              </label>
+            </div>
+            <div class="control is-disabled" id="starLineWidthControl" hidden>
+              <div class="control-head">
+                <label for="starLineWidth">線條粗細</label>
+                <span class="value" id="starLineWidthValue"></span>
+              </div>
+              <input id="starLineWidth" type="range" min="1" max="50" step="1" value="2" disabled />
+            </div>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="checkerToggle">
+                <span>棋盤格</span>
+                <input id="checkerToggle" type="checkbox" aria-controls="gridLineWidth" />
+              </label>
+            </div>
+            <div class="control" id="gridLineWidthControl" hidden>
+              <div class="control-head">
+                <label for="gridLineWidth">線條粗細</label>
+                <span class="value" id="gridLineWidthValue"></span>
+              </div>
+              <input id="gridLineWidth" type="range" min="1" max="50" step="1" value="4" />
+            </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      var thickness = document.getElementById("thickness");
+      var gap = document.getElementById("gap");
+      var angle = document.getElementById("angle");
+      var dashToggle = document.getElementById("dashToggle");
+      var dashLength = document.getElementById("dashLength");
+      var dashGap = document.getElementById("dashGap");
+      var dashOffset = document.getElementById("dashOffset");
+      var waveToggle = document.getElementById("waveToggle");
+      var waveAmp = document.getElementById("waveAmp");
+      var waveLength = document.getElementById("waveLength");
+      var waveOffset = document.getElementById("waveOffset");
+      var lineColor = document.getElementById("lineColor");
+      var secondColor = document.getElementById("secondColor");
+      var dualToggle = document.getElementById("dualToggle");
+      var bgColor = document.getElementById("bgColor");
+      var dotSize = document.getElementById("dotSize");
+      var dotGap = document.getElementById("dotGap");
+      var dotDeformX = document.getElementById("dotDeformX");
+      var dotDeformY = document.getElementById("dotDeformY");
+      var dotOffset = document.getElementById("dotOffset");
+      var dotLineToggle = document.getElementById("dotLineToggle");
+      var dotLineWidth = document.getElementById("dotLineWidth");
+      var starSize = document.getElementById("starSize");
+      var starGapX = document.getElementById("starGapX");
+      var starGapY = document.getElementById("starGapY");
+      var starDeformX = document.getElementById("starDeformX");
+      var starDeformY = document.getElementById("starDeformY");
+      var starGapSync = document.getElementById("starGapSync");
+      var starOffset = document.getElementById("starOffset");
+      var starKeepSpacing = document.getElementById("starKeepSpacing");
+      var starVisualSpacing = document.getElementById("starVisualSpacing");
+      var starPoints = document.getElementById("starPoints");
+      var starInner = document.getElementById("starInner");
+      var starInnerSmooth = document.getElementById("starInnerSmooth");
+      var starTipSmooth = document.getElementById("starTipSmooth");
+      var starLineToggle = document.getElementById("starLineToggle");
+      var starLineWidth = document.getElementById("starLineWidth");
+      var starRotation = document.getElementById("starRotation");
+      var starRotationSymmetric = document.getElementById("starRotationSymmetric");
+      var gridCellWidth = document.getElementById("gridCellWidth");
+      var gridCellHeight = document.getElementById("gridCellHeight");
+      var gridCellSync = document.getElementById("gridCellSync");
+      var gridLineWidth = document.getElementById("gridLineWidth");
+      var checkerToggle = document.getElementById("checkerToggle");
+      var modeInputs = document.querySelectorAll('input[name="patternMode"]');
+      var preview = document.getElementById("preview");
+
+      // One fixed design canvas for every surface: the adjusting
+      // preview is always a DESIGN_SIZE square in pattern units
+      // (the slider px), whatever size it happens to be displayed
+      // at, and an export scales that same design up or down so
+      // the pattern keeps the preview's proportions at any output
+      // resolution. The scale follows the shorter output side, so
+      // that side always shows exactly the preview square and a
+      // longer side simply shows more pattern; a square export is
+      // the preview composition exactly. Without this the export
+      // drew the pattern at raw slider px on a much bigger canvas
+      // (1000 by default), so it came out far denser than the
+      // screen it was tuned on.
+      var DESIGN_SIZE = 400;
+      function previewSvgOpen() {
+        return (
+          '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"' +
+          ' viewBox="0 0 ' + DESIGN_SIZE + " " + DESIGN_SIZE + '" aria-hidden="true">'
+        );
+      }
+      function exportDesignSize(w, h) {
+        var scale = Math.min(w, h) / DESIGN_SIZE;
+        return { scale: scale, width: w / scale, height: h / scale };
+      }
+
+      function patternMode() {
+        return document.querySelector('input[name="patternMode"]:checked').value;
+      }
+      function isDots() {
+        return patternMode() === "dots";
+      }
+      function isStars() {
+        return patternMode() === "stars";
+      }
+      function isGrid() {
+        return patternMode() === "grid";
+      }
+      function modeFilePrefix() {
+        return isGrid() ? "格子背景-" : isStars() ? "星型背景-" : isDots() ? "圓點背景-" : "直線背景-";
+      }
+      // 虛線上下錯開 is a checkbox (on by default, like the dot /
+      // star stagger): checked, odd stripes shift along the line by
+      // a fixed 50% of the dash cycle so neighbours sit one up, one
+      // down; unchecked, the shift is 0% and every dash lines up.
+      // Preview, canvas export and SVG export all read this, so
+      // they match; render() greys it out while 虛線 is off.
+      function dashOffsetPct() {
+        return dashOffset.checked ? 50 : 0;
+      }
+
+      // 雙色交替 is one global checkbox shared by all four modes
+      // (off by default, so the pattern starts single-colour; the
+      // 第二色 picker greys out while it is off, like the dash /
+      // wave sub-controls). While it is on, neighbouring pattern
+      // pieces alternate between the theme colour (even parity)
+      // and the second colour (odd parity): lines stripe by
+      // stripe, dots and stars checkerboard-style by column + row,
+      // and grid line cells likewise (the vertical lines alternate
+      // by column and the horizontal ones by row). The
+      // checkerboard is the one exception, coloured through
+      // checkerCellColor() below so it can cycle three colours.
+      // Preview, canvas export and SVG export all colour through
+      // these helpers, so they match.
+      function patternColor(parity) {
+        return dualToggle.checked && ((parity % 2) + 2) % 2 === 1
+          ? secondColor.value
+          : lineColor.value;
+      }
+
+      // Checkerboard cell colour by column + row. With 雙色交替
+      // on, the cells cycle three colours diagonally —
+      // (column + row) mod 3: 0 theme, 1 second colour, 2
+      // background — so every neighbour (up, down, left, right)
+      // differs. All three colours are real cells, drawn in
+      // every output: the background-colour cells stay in the
+      // transparent PNG / SVG too, only the canvas itself gets
+      // no extra backing fill. With 雙色交替 off, the classic
+      // two-colour board: theme on even cells, and odd cells
+      // return null and are not drawn, so the preview and JPG
+      // show the background underneath and PNG / SVG stay
+      // transparent there.
+      function checkerCellColor(col, row) {
+        if (dualToggle.checked) {
+          var idx = (((col + row) % 3) + 3) % 3;
+          return idx === 0 ? lineColor.value : idx === 1 ? secondColor.value : bgColor.value;
+        }
+        return (((col + row) % 2) + 2) % 2 === 0 ? lineColor.value : null;
+      }
+
+      // The three-colour checkerboard is the one pattern with no
+      // transparent area at all — every cell is a real colour,
+      // background-colour cells included — so only there do the
+      // PNG / SVG format options and the file info drop the 透明
+      // wording, and the preview gets no checkerboard behind it.
+      // Every other mode, and the two-colour checkerboard, keeps
+      // it. render() refreshes the sublabels on every change
+      // (mode, 棋盤格, 雙色交替 and the random buttons all end
+      // there).
+      function isCheckerThreeColor() {
+        return isGrid() && checkerToggle.checked && dualToggle.checked;
+      }
+      function selectedFormat() {
+        return document.querySelector('input[name="exportFormat"]:checked').value;
+      }
+      // Whether the chosen format actually has a transparent
+      // area in the current pattern: PNG / SVG normally do, the
+      // three-colour checkerboard never does, JPG never does.
+      function formatIsTransparent(format) {
+        return (format === "png" || format === "svg") && !isCheckerThreeColor();
+      }
+      function updateExportFormatLabels() {
+        var threeColor = isCheckerThreeColor();
+        var pngSub = document.getElementById("formatSubPng");
+        var svgSub = document.getElementById("formatSubSvg");
+        if (pngSub) pngSub.textContent = threeColor ? "三色棋盤" : "透明";
+        if (svgSub) svgSub.textContent = threeColor ? "向量" : "向量・透明";
+        // DPI is raster metadata; vectors have none, so the input
+        // greys out while SVG is selected (its value is kept).
+        var dpi = document.getElementById("exportDpi");
+        var dpiControl = document.getElementById("exportDpiControl");
+        if (dpi && dpiControl) {
+          var svgSelected = selectedFormat() === "svg";
+          dpi.disabled = svgSelected;
+          dpiControl.classList.toggle("is-disabled", svgSelected);
+        }
+      }
+
+      // Spacing sliders span -100 to 100 and may go negative, so
+      // neighbouring lines / dots / stars overlap. The reachable
+      // minimum follows the line thickness / shape size: the pitch
+      // (size + gap) never drops below MIN_PITCH, which keeps the
+      // pattern geometry sane however far the overlap is pushed, so
+      // for small shapes the minimum sits above -100. The cap
+      // preserves the old minimum for very thin lines (gap 2) and
+      // never lets the dot / star gap minimum rise above 0; the
+      // -100 floor stops a big shape (up to 150) from pushing the
+      // minimum below the spacing range. Shrinking the thickness /
+      // size clamps a too-negative gap back up.
+      var MIN_PITCH = 4;
+      function syncGapMin(el, size, cap) {
+        var min = Math.max(-100, Math.min(cap, MIN_PITCH - size));
+        el.min = min;
+        if (Number(el.value) < min) el.value = min;
+      }
+      function syncGapMins() {
+        syncGapMin(gap, Number(thickness.value), 2);
+        syncGapMin(dotGap, Number(dotSize.value), 0);
+        syncGapMin(starGapX, Number(starSize.value), 0);
+        syncGapMin(starGapY, Number(starSize.value), 0);
+      }
+
+      // 視覺同間距 is a checkbox mode, not a one-shot calculation:
+      // while it stays checked, the up-down gap is continuously
+      // derived from the current size, left-right gap and stagger
+      // so the white gaps left between overlapping stars look
+      // balanced up-down as well as left-right, and changing any of
+      // those three inputs recalculates it immediately (render()
+      // runs this before drawing, and the exports run it too, so
+      // preview, JPG, PNG and SVG always agree). That is a
+      // different target from both 數值同步 (equal gap numbers) and
+      // 斜鄰等距 (equal centre distances to the diagonal neighbour):
+      // with a 50% stagger the stars interlock tip-into-notch when
+      // the row spacing is about half the left-right centre
+      // distance, so the rows sit much closer than either of those
+      // would put them. The stagger itself is a checkbox (左右錯開,
+      // on by default): checked means a fixed 50% stagger, unchecked
+      // means 0% and the rows line up. The target row spacing is
+      // therefore the full left-right pitch with the stagger off
+      // (up-down gap equals left-right gap) and half of it with the
+      // stagger on: row spacing = left-right pitch minus the
+      // sideways distance to the nearest star in the next row,
+      // floored at MIN_PITCH so the rows never collapse. While the
+      // checkbox is on, both conflicting checkboxes are unchecked
+      // and greyed out disabled, and so is the up-down gap slider,
+      // since the mode owns that value; unchecking it re-enables
+      // them (subject to the 左右錯開 rule below) and leaves the
+      // last calculated up-down gap in place for manual fine-tuning.
+      // 斜鄰等距 only means anything with the stagger on — without
+      // it there is no diagonal neighbour to keep equidistant — so
+      // it can only be checked while 左右錯開 is checked:
+      // unchecking 左右錯開 unchecks 斜鄰等距 and greys it out
+      // disabled, and re-checking 左右錯開 makes it checkable
+      // again (it stays unchecked until checked by hand). The two
+      // greying rules combine: 斜鄰等距 is disabled whenever
+      // either 視覺同間距 is on or 左右錯開 is off, so turning
+      // one of those back does not re-enable it while the other
+      // still applies.
+      function syncVisualSpacing() {
+        if (!starOffset.checked) starKeepSpacing.checked = false;
+        if (!starVisualSpacing.checked) return;
+        starGapSync.checked = false;
+        starKeepSpacing.checked = false;
+        var d = Number(starSize.value);
+        var pitchX = d + Number(starGapX.value);
+        var shift = starOffset.checked ? pitchX / 2 : 0;
+        var nearestDx = Math.min(shift, pitchX - shift);
+        var rowPitch = Math.max(MIN_PITCH, pitchX - nearestDx);
+        // Clamped to the spacing range: with a very big star the
+        // derived gap could otherwise drop below -100.
+        starGapY.value = Math.max(-100, Math.min(100, Math.round(rowPitch - d)));
+      }
+      function syncVisualSpacingControls() {
+        var on = starVisualSpacing.checked;
+        [starGapY, starGapSync].forEach(function (el) {
+          el.disabled = on;
+          el.closest(".control").classList.toggle("is-disabled", on);
+        });
+        var keepDisabled = on || !starOffset.checked;
+        starKeepSpacing.disabled = keepDisabled;
+        starKeepSpacing.closest(".control").classList.toggle("is-disabled", keepDisabled);
+      }
+
+      // Switch between the line, dot, star and grid controls; rotation
+      // and the colours (theme, second colour, background and the
+      // 雙色交替 checkbox) are shared by all four modes.
+      function applyMode() {
+        var mode = patternMode();
+        [thickness, gap, dashToggle, dashLength, dashGap, dashOffset,
+         waveAmp, waveLength, waveOffset].forEach(function (el) {
+          el.closest(".control").hidden = mode !== "lines";
+        });
+        [dotSize, dotGap, dotDeformX, dotDeformY, dotOffset, dotLineToggle, dotLineWidth].forEach(function (el) {
+          el.closest(".control").hidden = mode !== "dots";
+        });
+        [starSize, starGapX, starGapY, starDeformX, starDeformY, starGapSync, starOffset, starKeepSpacing, starVisualSpacing, starPoints, starInner, starInnerSmooth, starTipSmooth,
+         starRotation, starRotationSymmetric, starLineToggle, starLineWidth].forEach(function (el) {
+          el.closest(".control").hidden = mode !== "stars";
+        });
+        [gridCellWidth, gridCellHeight, gridCellSync, gridLineWidth, checkerToggle].forEach(function (el) {
+          el.closest(".control").hidden = mode !== "grid";
+        });
+        document.querySelectorAll(".control-section[data-modes]").forEach(function (section) {
+          section.hidden = section.getAttribute("data-modes").split(" ").indexOf(mode) === -1;
+        });
+        // In star mode the shared angle turns the whole pattern, so it is
+        // labelled apart from the per-star 星型旋轉 slider.
+        document.getElementById("angleLabel").textContent =
+          mode === "stars" || mode === "grid" ? "整體旋轉" : "旋轉角度";
+        document.getElementById("lineColorLabel").textContent =
+          mode === "grid" ? "格子顏色" : mode === "stars" ? "星型顏色" : mode === "dots" ? "圓點顏色" : "線條顏色";
+        preview.setAttribute(
+          "aria-label",
+          mode === "grid" ? "格子背景預覽" : mode === "stars" ? "星型背景預覽" : mode === "dots" ? "圓點背景預覽" : "直線背景預覽"
+        );
+        render();
+      }
+
+      // Dots sit on a grid whose columns are one pitch apart, where pitch
+      // is the diameter plus the edge-to-edge gap. The gap may be
+      // negative, making the pitch smaller than the diameter so
+      // neighbouring circles overlap. The stagger is a checkbox
+      // (左右錯開, on by default, like the stars): checked, odd rows
+      // shift sideways by a fixed 50% of the pitch; unchecked, the
+      // shift is 0% and every row lines up in a square grid. The row
+      // spacing then shrinks on its own so the nearest centre in the
+      // next row stays exactly one pitch away — the same centre
+      // distance as left-to-right neighbours — which keeps the
+      // overlap (or gap) equally deep in every direction: unchecked
+      // the row spacing is the full pitch, and checked (50%) it is
+      // pitch * sqrt(3)/2 (a triangular lattice). The preview tile,
+      // the SVG export and the canvas export all read this one
+      // geometry, so they match. 左右變形 / 上下變形 (10-200%,
+      // 100% by default) stretch or squash the dot itself into an
+      // ellipse around its own centre; the centres, pitch, stagger
+      // and row spacing never move, so a deformed dot simply
+      // overlaps its neighbours more or less.
+      function dotGeometry() {
+        var d = Number(dotSize.value);
+        var pitch = d + Number(dotGap.value);
+        // 左右錯開 checkbox: checked is a fixed 50% stagger,
+        // unchecked is 0%. offsetPct stays in the geometry so the
+        // tile code can tell whether a second row is needed.
+        var offsetPct = dotOffset.checked ? 50 : 0;
+        var shift = (offsetPct * pitch) / 100;
+        // The nearest dot in the next row may be the one a column back,
+        // so the sideways distance to it is capped at half the pitch.
+        var nearestDx = Math.min(shift, pitch - shift);
+        var rowPitch = Math.sqrt(pitch * pitch - nearestDx * nearestDx);
+        var scaleX = Number(dotDeformX.value) / 100;
+        var scaleY = Number(dotDeformY.value) / 100;
+        return {
+          d: d,
+          pitch: pitch,
+          offsetPct: offsetPct,
+          shift: shift,
+          rowPitch: rowPitch,
+          scaleX: scaleX,
+          scaleY: scaleY,
+          extentX: (d / 2) * scaleX,
+          extentY: (d / 2) * scaleY
+        };
+      }
+
+      // The tile holds two rows whenever the stagger is on, and
+      // two columns and two rows whenever 雙色交替 is on, so the
+      // checkerboard of theme / second colour repeats. An ellipse
+      // that crosses a tile edge (shifted, wider than the pitch
+      // when the gap is negative, or stretched by 變形） gets
+      // wrap-around copies on the other sides, in both directions
+      // and as many tiles out as its deformed extent reaches.
+      // Line dots keep the same outer ellipse: only the outline is
+      // stroked, inside it, with the line width (down to 1px)
+      // capped at half the nominal diameter.
+      function dotPattern(includeBg) {
+        var geo = dotGeometry();
+        var d = geo.d;
+        var pitch = geo.pitch;
+        var half = pitch / 2;
+        var shift = geo.shift;
+        var dual = dualToggle.checked;
+        var cols = dual ? 2 : 1;
+        var rows = geo.offsetPct > 0 || dual ? 2 : 1;
+        var tileW = pitch * cols;
+        var tileH = geo.rowPitch * rows;
+        var line = dotLineToggle.checked;
+        var lineWidth = Math.min(Number(dotLineWidth.value), d / 2);
+        var rx = Math.max(0.1, geo.extentX - (line ? lineWidth / 2 : 0));
+        var ry = Math.max(0.1, geo.extentY - (line ? lineWidth / 2 : 0));
+        var inner = includeBg
+          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
+          : "";
+        for (var col = 0; col < cols; col++) {
+          for (var row = 0; row < rows; row++) {
+            var cx = half + col * pitch + row * shift;
+            var cy = geo.rowPitch / 2 + row * geo.rowPitch;
+            var color = patternColor(col + row);
+            var attrs = line
+              ? 'fill="none" stroke="' + color + '" stroke-width="' + lineWidth + '"'
+              : 'fill="' + color + '"';
+            var iReach = Math.ceil((geo.extentX + tileW) / tileW);
+            var jReach = Math.ceil((geo.extentY + tileH) / tileH);
+            for (var i = -iReach; i <= iReach; i++) {
+              var x = cx + i * tileW;
+              if (x + geo.extentX <= 0 || x - geo.extentX >= tileW) continue;
+              for (var j = -jReach; j <= jReach; j++) {
+                var y = cy + j * tileH;
+                if (y + geo.extentY <= 0 || y - geo.extentY >= tileH) continue;
+                inner +=
+                  '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry +
+                  '" ' + attrs + "/>";
+              }
+            }
+          }
+        }
+        return (
+          '<pattern id="dots" width="' + tileW + '" height="' + tileH +
+          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+          inner +
+          "</pattern>"
+        );
+      }
+
+      function renderDots() {
+        var line = dotLineToggle.checked;
+        preview.innerHTML =
+          previewSvgOpen() +
+          "<defs>" + dotPattern(true) + "</defs>" +
+          '<rect width="100%" height="100%" fill="url(#dots)"/>' +
+          "</svg>";
+        document.getElementById("dotSizeValue").textContent = dotSize.value + "px";
+        document.getElementById("dotGapValue").textContent = dotGap.value + "px";
+        document.getElementById("dotDeformXValue").textContent = dotDeformX.value + "%";
+        document.getElementById("dotDeformYValue").textContent = dotDeformY.value + "%";
+        document.getElementById("dotLineWidthValue").textContent = dotLineWidth.value + "px";
+        document.getElementById("angleValue").textContent = angle.value + "°";
+        document.getElementById("lineColorValue").textContent = lineColor.value;
+        document.getElementById("bgColorValue").textContent = bgColor.value;
+        dotLineWidth.disabled = !line;
+        document.getElementById("dotLineWidthControl").classList.toggle("is-disabled", !line);
+        paintRange(dotSize);
+        paintRange(dotGap);
+        paintRange(dotDeformX);
+        paintRange(dotDeformY);
+        paintRange(dotLineWidth);
+        paintRange(angle);
+      }
+
+      // Stars sit on a grid whose columns are one horizontal pitch
+      // apart (star size plus the left-right gap) and whose rows are
+      // one vertical pitch apart (star size plus the up-down gap);
+      // both gaps may be 0 or negative, so stars can touch or overlap
+      // in either direction, like the intervals of a dashed line.
+      // With the 數值同步 checkbox on, the two gap sliders are
+      // locked together (turning it on copies the left-right gap to
+      // the up-down one, then moving either moves both); with it
+      // off, they adjust separately.
+      // The one arrangement stagger is left-right, and it is a
+      // checkbox (左右錯開, on by default): checked, odd rows shift
+      // sideways by a fixed 50% of the horizontal pitch; unchecked,
+      // the shift is 0% and every row lines up. The 斜鄰等距
+      // checkbox (on by default, and only checkable while 左右錯開
+      // is checked — unchecking the stagger unchecks and greys it
+      // out) decides whether that stagger also
+      // pulls the rows closer: with it on, the row spacing shrinks
+      // from the vertical pitch just enough to keep the nearest
+      // centre in the next row one vertical pitch away (the centre
+      // distance the row spacing has without a stagger), and with
+      // the stagger off it stays at the full vertical pitch. When
+      // the two gaps are equal this is exactly the old equidistant
+      // behaviour: at 50% the row spacing is pitch * sqrt(3)/2 and
+      // the nearest centre is one pitch away in every direction.
+      // Only when the sideways shift reaches or exceeds the vertical
+      // pitch is that diagonal distance geometrically impossible (at
+      // equality the exact row spacing would collapse to zero), so
+      // only then is the shrink capped at the same proportion of the
+      // vertical pitch instead; whenever the shift is smaller, the
+      // exact spacing is used even if the two gaps differ, so the
+      // rows are never pushed further apart than the diagonal
+      // distance requires. Either way both gap sliders keep working
+      // with the checkbox on. With it off, the
+      // row spacing is exactly the vertical pitch whatever the
+      // shift, so odd rows simply sit shifted sideways. The preview
+      // tile, the SVG export and the canvas export all read this one
+      // geometry, so they match.
+      // The star itself alternates outer points and inner notches
+      // around its centre, one point facing up: starPoints sets how
+      // many points (4 by default), and the concavity slider sets the
+      // notch depth — higher means the inner radius shrinks toward
+      // the centre and the points get longer and thinner. The
+      // 內角平滑 checkbox (checked by default) rounds each inner
+      // notch fully: checked, the corner is replaced by a quadratic
+      // curve whose control point is the notch itself, cut into the
+      // two neighbouring edges by three quarters of their length, so
+      // a short straight stub always remains; unchecked, the notch
+      // is the original sharp corner. The 尖角平滑 slider (0-100%
+      // in steps of 5, 0% by default) does the same to each outer
+      // point independently: 0% keeps the original sharp tip, and
+      // raising it cuts a quadratic curve, controlled by the tip
+      // itself, ever deeper into the two neighbouring edges (up to
+      // half of each edge at 100%), so the points go from sharp
+      // through slightly rounded to blunt and round. Line stars
+      // stroke only that outline,
+      // inside the nominal size, so the gaps stay edge-to-edge; the
+      // line width can go down to 1px. Each star also turns around
+      // its own centre by starRotation; with the 旋轉對稱 checkbox
+      // on, even checkerboard squares turn by +starRotation and odd
+      // ones by -starRotation, so neighbouring stars mirror each
+      // other, and with it off every star uses starRotation as-is.
+      // 左右變形 / 上下變形 (10-200%, 100% by default) stretch or
+      // squash the star itself around its own centre (applied
+      // after the star's own rotation, in the pattern's
+      // left-right / up-down directions); like the rotation, the
+      // deform moves no centres: the grid, the left-right stagger
+      // and whole-pattern rotation are untouched.
+      function starGeometry() {
+        var d = Number(starSize.value);
+        var pitchX = d + Number(starGapX.value);
+        var pitchY = d + Number(starGapY.value);
+        var keepSpacing = starKeepSpacing.checked;
+        // 左右錯開 checkbox: checked is a fixed 50% stagger,
+        // unchecked is 0%. offsetPct stays in the geometry so the
+        // tile code can tell whether a second row is needed.
+        var offsetPct = starOffset.checked ? 50 : 0;
+        var shift = (offsetPct * pitchX) / 100;
+        // The nearest star in the next row may be the one a column
+        // back, so the sideways distance to it is capped at half the
+        // horizontal pitch.
+        var nearestDx = Math.min(shift, pitchX - shift);
+        var rowPitch = pitchY;
+        if (keepSpacing && nearestDx > 0) {
+          if (nearestDx < pitchY) {
+            // Geometrically feasible: use the exact row spacing so
+            // the nearest centre in the next row is precisely one
+            // vertical pitch away, however unequal the two gaps are.
+            rowPitch = Math.sqrt(pitchY * pitchY - nearestDx * nearestDx);
+          } else {
+            // The sideways shift alone reaches or exceeds the
+            // vertical pitch, so that diagonal distance cannot be
+            // kept (at equality the exact spacing would be zero and
+            // the rows would collapse): fall back to shrinking the
+            // vertical pitch by the same proportion the equal-gap
+            // case would shrink by.
+            rowPitch =
+              (pitchY / pitchX) * Math.sqrt(pitchX * pitchX - nearestDx * nearestDx);
+          }
+        }
+        var outerR = d / 2;
+        var innerR = (outerR * (100 - Number(starInner.value))) / 100;
+        var line = starLineToggle.checked;
+        var lineWidth = Math.min(Number(starLineWidth.value), d / 2);
+        var scaleX = Number(starDeformX.value) / 100;
+        var scaleY = Number(starDeformY.value) / 100;
+        return {
+          d: d,
+          pitchX: pitchX,
+          pitchY: pitchY,
+          offsetPct: offsetPct,
+          shift: shift,
+          rowPitch: rowPitch,
+          colPitch: pitchX,
+          scaleX: scaleX,
+          scaleY: scaleY,
+          // Deformed reach from the centre, plus half the stroke
+          // for line stars, so tile wrap copies and export margins
+          // never clip a stretched tip.
+          extentX: outerR * scaleX + (line ? lineWidth / 2 : 0),
+          extentY: outerR * scaleY + (line ? lineWidth / 2 : 0),
+          points: Number(starPoints.value),
+          // 內角平滑 is a checkbox, not a slider: checked rounds
+          // each inner notch fully (smoothness 1), unchecked keeps
+          // the sharp corner (0). 尖角平滑 is a 0-100% slider for
+          // the outer points instead (0 sharp, 1 fully blunt), and
+          // the two work independently. Preview, canvas export and
+          // SVG export all read this geometry, so they match.
+          innerSmooth: starInnerSmooth.checked ? 1 : 0,
+          tipSmooth: Number(starTipSmooth.value) / 100,
+          line: line,
+          lineWidth: lineWidth,
+          rotationRad: (Number(starRotation.value) * Math.PI) / 180,
+          rotationSymmetric: starRotationSymmetric.checked,
+          drawOuterR: line ? outerR - lineWidth / 2 : outerR,
+          drawInnerR: line ? Math.max(0.5, innerR - lineWidth / 2) : innerR
+        };
+      }
+
+      // parity is the checkerboard square (column + row). With
+      // 旋轉對稱 on, even stars turn by +starRotation and odd stars
+      // by -starRotation, so neighbours mirror each other; with it
+      // off every star turns by starRotation. Either way each star
+      // turns around its own centre.
+      function starVertices(cx, cy, geo, parity) {
+        var turn = geo.rotationSymmetric && parity ? -geo.rotationRad : geo.rotationRad;
+        var pts = [];
+        for (var i = 0; i < geo.points * 2; i++) {
+          var r = i % 2 === 0 ? geo.drawOuterR : geo.drawInnerR;
+          var a = -Math.PI / 2 + turn + (i * Math.PI) / geo.points;
+          pts.push([cx + r * Math.cos(a) * geo.scaleX, cy + r * Math.sin(a) * geo.scaleY]);
+        }
+        return pts;
+      }
+
+      // The star outline as drawing segments, shared by the SVG tile
+      // (preview and SVG export) and the canvas export so all three
+      // match. Every vertex is either its sharp corner or, when its
+      // smoothness is above 0, a quadratic curve controlled by the
+      // vertex itself, starting and ending partway along the two
+      // neighbouring edges; the curve is tangent to both edges where
+      // it meets them, so the corner rounds off without a kink.
+      // Inner notches cut three quarters into each edge when
+      // 內角平滑 is checked, and outer points cut up to half of
+      // each edge as 尖角平滑 rises to 100%. The two cuts share
+      // every edge, so once the tip cut grows past a fifth of the
+      // edge the notch cut eases back just enough to leave a short
+      // straight stub between the two curves instead of letting
+      // them overlap and backtrack; the tip itself always keeps
+      // its full cut, so its roundness never depends on the notch
+      // checkbox, and below that point neither cut touches the
+      // other at all.
+      function starOutline(cx, cy, geo, parity) {
+        var pts = starVertices(cx, cy, geo, parity);
+        var tipCut = geo.tipSmooth * 0.5;
+        var innerCut = geo.innerSmooth
+          ? Math.min(0.75, 0.95 - tipCut)
+          : 0;
+        function cutOf(i) {
+          return i % 2 === 0 ? tipCut : innerCut;
+        }
+        function along(vertex, toward, cut) {
+          return [
+            vertex[0] + (toward[0] - vertex[0]) * cut,
+            vertex[1] + (toward[1] - vertex[1]) * cut
+          ];
+        }
+        // Entry and exit points of each vertex: where its curve (or
+        // sharp corner) meets the incoming and outgoing edges.
+        var entries = [];
+        var exits = [];
+        for (var i = 0; i < pts.length; i++) {
+          var cut = cutOf(i);
+          entries.push(along(pts[i], pts[(i + pts.length - 1) % pts.length], cut));
+          exits.push(along(pts[i], pts[(i + 1) % pts.length], cut));
+        }
+        var segments = [];
+        for (var j = 0; j < pts.length; j++) {
+          if (cutOf(j) > 0) {
+            segments.push({ type: "quad", control: pts[j], to: exits[j] });
+          }
+          var nextEntry = entries[(j + 1) % pts.length];
+          var from = cutOf(j) > 0 ? exits[j] : pts[j];
+          // Skip the closing line back to the start (and any other
+          // zero-length hop): the path close already joins them.
+          if (
+            j < pts.length - 1 &&
+            (nextEntry[0] !== from[0] || nextEntry[1] !== from[1])
+          ) {
+            segments.push({ type: "line", to: nextEntry });
+          }
+        }
+        return { start: entries[0], segments: segments };
+      }
+
+      function starPathData(cx, cy, geo, parity) {
+        function fmt(p) {
+          return (Math.round(p[0] * 100) / 100) + " " + (Math.round(p[1] * 100) / 100);
+        }
+        var outline = starOutline(cx, cy, geo, parity);
+        var d = "M" + fmt(outline.start);
+        outline.segments.forEach(function (seg) {
+          d += seg.type === "quad"
+            ? "Q" + fmt(seg.control) + " " + fmt(seg.to)
+            : "L" + fmt(seg.to);
+        });
+        return d + "Z";
+      }
+
+      // Same tile trick as the dots: two rows whenever the
+      // left-right stagger is on; symmetric rotation and
+      // 雙色交替 each need two rows and two columns, so their
+      // checkerboards (plus/minus turns, theme / second colour)
+      // repeat (four stars per tile at most). Plus wrap-around
+      // copies for stars crossing a tile edge (shifted, wider than
+      // a pitch when a gap is negative, or stretched by 變形）.
+      function starPattern(includeBg) {
+        var geo = starGeometry();
+        var rotSymmetric = geo.rotationSymmetric;
+        var dual = dualToggle.checked;
+        var cols = rotSymmetric || dual ? 2 : 1;
+        var tileW = geo.colPitch * cols;
+        var rows = geo.offsetPct > 0 || rotSymmetric || dual ? 2 : 1;
+        var tileH = geo.rowPitch * rows;
+        var inner = includeBg
+          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
+          : "";
+        for (var col = 0; col < cols; col++) {
+          for (var row = 0; row < rows; row++) {
+            var cx = geo.colPitch / 2 + col * geo.colPitch + row * geo.shift;
+            var cy = geo.rowPitch / 2 + row * geo.rowPitch;
+            var color = patternColor(col + row);
+            var attrs = geo.line
+              ? 'fill="none" stroke="' + color + '" stroke-width="' + geo.lineWidth +
+                '" stroke-miterlimit="4"'
+              : 'fill="' + color + '"';
+            var iReach = Math.ceil((geo.extentX + tileW) / tileW);
+            var jReach = Math.ceil((geo.extentY + tileH) / tileH);
+            for (var i = -iReach; i <= iReach; i++) {
+              var x = cx + i * tileW;
+              if (x + geo.extentX <= 0 || x - geo.extentX >= tileW) continue;
+              for (var j = -jReach; j <= jReach; j++) {
+                var y = cy + j * tileH;
+                if (y + geo.extentY <= 0 || y - geo.extentY >= tileH) continue;
+                inner +=
+                  '<path d="' + starPathData(x, y, geo, (col + row) % 2) + '" ' + attrs + "/>";
+              }
+            }
+          }
+        }
+        return (
+          '<pattern id="stars" width="' + tileW + '" height="' + tileH +
+          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+          inner +
+          "</pattern>"
+        );
+      }
+
+      function renderStars() {
+        var line = starLineToggle.checked;
+        preview.innerHTML =
+          previewSvgOpen() +
+          "<defs>" + starPattern(true) + "</defs>" +
+          '<rect width="100%" height="100%" fill="url(#stars)"/>' +
+          "</svg>";
+        document.getElementById("starSizeValue").textContent = starSize.value + "px";
+        document.getElementById("starGapXValue").textContent = starGapX.value + "px";
+        document.getElementById("starGapYValue").textContent = starGapY.value + "px";
+        document.getElementById("starDeformXValue").textContent = starDeformX.value + "%";
+        document.getElementById("starDeformYValue").textContent = starDeformY.value + "%";
+        document.getElementById("starPointsValue").textContent = starPoints.value + " 角";
+        document.getElementById("starInnerValue").textContent = starInner.value + "%";
+        document.getElementById("starTipSmoothValue").textContent = starTipSmooth.value + "%";
+        document.getElementById("starRotationValue").textContent = starRotation.value + "°";
+        document.getElementById("starLineWidthValue").textContent = starLineWidth.value + "px";
+        document.getElementById("angleValue").textContent = angle.value + "°";
+        document.getElementById("lineColorValue").textContent = lineColor.value;
+        document.getElementById("bgColorValue").textContent = bgColor.value;
+        starLineWidth.disabled = !line;
+        document.getElementById("starLineWidthControl").classList.toggle("is-disabled", !line);
+        paintRange(starSize);
+        paintRange(starGapX);
+        paintRange(starGapY);
+        paintRange(starDeformX);
+        paintRange(starDeformY);
+        paintRange(starPoints);
+        paintRange(starInner);
+        paintRange(starTipSmooth);
+        paintRange(starRotation);
+        paintRange(starLineWidth);
+        paintRange(angle);
+      }
+
+      // Grid: one cell is gridCellWidth across （左右長度） and
+      // gridCellHeight tall （上下長度）. Like the star gaps, the
+      // 數值同步 checkbox (checked by default, so cells start
+      // square) locks the two lengths together: turning it on
+      // copies the left-right length to the up-down one, then
+      // moving either slider moves both; unchecking it lets them
+      // adjust separately into rectangles. Unchecked, the
+      // 棋盤格 checkbox leaves a line grid — a vertical and a
+      // horizontal theme-colour line of gridLineWidth on each cell
+      // edge, crossing into rectangles of background. Checked, it
+      // switches to a checkerboard: theme and background rectangles
+      // alternating, so the tile doubles in both directions to hold
+      // both colours and the line width no longer applies (its
+      // slider greys out). With 雙色交替 on, the checkerboard
+      // cycles three colours instead — theme, second colour and
+      // background by (column + row) mod 3, running diagonally —
+      // so its tile triples in both directions to hold the cycle;
+      // in the line grid the vertical lines alternate theme /
+      // second colour by column while the horizontal lines
+      // alternate by row (drawn after the verticals, so they win
+      // at the crossings), and that tile doubles.
+      // The same tile feeds preview and SVG export, and the canvas
+      // export draws the same cells, so all three match.
+      // In the three-colour cycle the background-colour cells are
+      // drawn as rectangles like the other two colours, so they
+      // survive the transparent PNG / SVG exports (which only
+      // drop the background rect behind the tile); in the
+      // two-colour board the odd cells return null from
+      // checkerCellColor and show whatever is underneath.
+      function gridPattern(includeBg) {
+        var cellW = Number(gridCellWidth.value);
+        var cellH = Number(gridCellHeight.value);
+        var checker = checkerToggle.checked;
+        var dual = dualToggle.checked;
+        var tileCells = checker && dual ? 3 : checker || dual ? 2 : 1;
+        var tileW = cellW * tileCells;
+        var tileH = cellH * tileCells;
+        var inner = includeBg
+          ? '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>'
+          : "";
+        if (checker) {
+          for (var gy = 0; gy < tileCells; gy++) {
+            for (var gx = 0; gx < tileCells; gx++) {
+              var cellColor = checkerCellColor(gx, gy);
+              if (cellColor) {
+                inner +=
+                  '<rect x="' + gx * cellW + '" y="' + gy * cellH + '" width="' + cellW +
+                  '" height="' + cellH + '" fill="' + cellColor + '"/>';
+              }
+            }
+          }
+        } else if (dual) {
+          var dlw = Number(gridLineWidth.value);
+          inner +=
+            '<rect width="' + dlw + '" height="' + tileH + '" fill="' + patternColor(0) + '"/>' +
+            '<rect x="' + cellW + '" width="' + dlw + '" height="' + tileH +
+            '" fill="' + patternColor(1) + '"/>' +
+            '<rect width="' + tileW + '" height="' + dlw + '" fill="' + patternColor(0) + '"/>' +
+            '<rect y="' + cellH + '" width="' + tileW + '" height="' + dlw +
+            '" fill="' + patternColor(1) + '"/>';
+        } else {
+          var lw = Number(gridLineWidth.value);
+          inner +=
+            '<rect width="' + lw + '" height="' + cellH + '" fill="' + lineColor.value + '"/>' +
+            '<rect width="' + cellW + '" height="' + lw + '" fill="' + lineColor.value + '"/>';
+        }
+        return (
+          '<pattern id="grid" width="' + tileW + '" height="' + tileH +
+          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+          inner +
+          "</pattern>"
+        );
+      }
+
+      function renderGrid() {
+        var checker = checkerToggle.checked;
+        preview.innerHTML =
+          previewSvgOpen() +
+          "<defs>" + gridPattern(true) + "</defs>" +
+          '<rect width="100%" height="100%" fill="url(#grid)"/>' +
+          "</svg>";
+        document.getElementById("gridCellWidthValue").textContent = gridCellWidth.value + "px";
+        document.getElementById("gridCellHeightValue").textContent = gridCellHeight.value + "px";
+        document.getElementById("gridLineWidthValue").textContent = gridLineWidth.value + "px";
+        document.getElementById("angleValue").textContent = angle.value + "°";
+        document.getElementById("lineColorValue").textContent = lineColor.value;
+        document.getElementById("bgColorValue").textContent = bgColor.value;
+        gridLineWidth.disabled = checker;
+        document.getElementById("gridLineWidthControl").classList.toggle("is-disabled", checker);
+        paintRange(gridCellWidth);
+        paintRange(gridCellHeight);
+        paintRange(gridLineWidth);
+        paintRange(angle);
+      }
+
+      function paintRange(el) {
+        var pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+        el.style.setProperty(
+          "--fill",
+          "linear-gradient(to right, var(--accent) 0 " + pct + "%, var(--track) " + pct + "% 100%)"
+        );
+      }
+
+      // Wave lines are drawn as explicit paths (not a pattern tile), so a
+      // wave can swing wider than the stripe pitch and cross its
+      // neighbours. Geometry is computed in the same rotated (u, v) space
+      // the straight pattern and the canvas export use: u across the
+      // stripes, v along them. Stripe n is centred at u = n*pitch + t/2,
+      // exactly where the straight line sits, and odd stripes shift their
+      // wave phase by waveOffsetPct% of the wavelength (one up, one down,
+      // like the dash stagger). At 50% neighbours are in antiphase, so
+      // they cross whenever the amplitude exceeds half the pitch.
+      function waveGeometry(w, h, angleDeg, pitch, amp, t, wavelength, pointCap) {
+        var rad = (angleDeg * Math.PI) / 180;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        var us = [0, w * cos, h * sin, w * cos + h * sin];
+        var vs = [0, -w * sin, h * cos, -w * sin + h * cos];
+        var minU = Math.min.apply(null, us);
+        var maxU = Math.max.apply(null, us);
+        var minV = Math.min.apply(null, vs);
+        var maxV = Math.max.apply(null, vs);
+        // Include stripes whose centre is off-canvas but whose wave can
+        // still swing into view.
+        var nStart = Math.floor((minU - amp - t) / pitch);
+        var nEnd = Math.ceil((maxU + amp) / pitch);
+        var vStart = minV - t - 2;
+        var vEnd = maxV + t + 2;
+        var step = Math.min(20, Math.max(2, wavelength / 56));
+        var total = (nEnd - nStart + 1) * ((vEnd - vStart) / step + 1);
+        if (total > pointCap) step *= total / pointCap;
+        return { nStart: nStart, nEnd: nEnd, vStart: vStart, vEnd: vEnd, step: step };
+      }
+
+      function waveU(centerU, shift, v, amp, wavelength) {
+        return centerU + amp * Math.sin((2 * Math.PI * (v - shift)) / wavelength);
+      }
+
+      function render() {
+        syncGapMins();
+        syncVisualSpacing();
+        syncVisualSpacingControls();
+        updateExportFormatLabels();
+        refreshExportSafety();
+        if (typeof exportOverlay !== "undefined" && exportOverlay &&
+            !exportOverlay.hidden) {
+          scheduleExportPreview(250);
+        }
+        // The second colour only applies while 雙色交替 is on, so
+        // its picker greys out with the checkbox off (its value is
+        // kept, and 顏色隨機 still re-rolls it, ready for the
+        // next time the checkbox is turned on).
+        secondColor.disabled = !dualToggle.checked;
+        document.getElementById("secondColorControl").classList.toggle(
+          "is-disabled", !dualToggle.checked
+        );
+        document.getElementById("secondColorValue").textContent = secondColor.value;
+        if (isDots()) {
+          renderDots();
+          return;
+        }
+        if (isStars()) {
+          renderStars();
+          return;
+        }
+        if (isGrid()) {
+          renderGrid();
+          return;
+        }
+        var t = Number(thickness.value);
+        var pitch = t + Number(gap.value);
+        var dashed = dashToggle.checked;
+        var dashLen = Number(dashLength.value);
+        var dashPitch = dashLen + Number(dashGap.value);
+        var offsetPct = dashOffsetPct();
+        var wave = waveToggle.checked;
+        var amp = Number(waveAmp.value);
+        var wavelength = Number(waveLength.value);
+        var waveOffsetPct = Number(waveOffset.value);
+        if (!wave) {
+          // One pattern tile is one stripe wide; when dashed its height is
+          // one dash plus one gap, so the line rect only fills the dash part.
+          // The stagger offset alternates stripe by stripe: even stripes stay
+          // put, odd stripes shift along the line by offsetPct% of the dash
+          // cycle, so neighbouring lines sit one down, one up, one down...
+          // The tile therefore holds two stripes whenever the offset
+          // or 雙色交替 (stripes alternating theme / second colour)
+          // is on.
+          var tileH = dashed ? dashPitch : pitch;
+          var cols = (dashed && offsetPct > 0) || dualToggle.checked ? 2 : 1;
+          var tileW = pitch * cols;
+          var rects =
+            '<rect width="' + tileW + '" height="' + tileH + '" fill="' + bgColor.value + '"/>';
+          for (var i = 0; i < cols; i++) {
+            // With a negative gap a stripe is wider than the pitch, so
+            // the previous tile's stripe bleeds into this one: draw a
+            // wrap-around copy one tile to the left as well (culled
+            // whenever it cannot reach into the tile).
+            [-tileW, 0].forEach(function (wrap) {
+              var x = i * pitch + wrap;
+              if (x + t <= 0 || x >= tileW) return;
+              if (!dashed) {
+                rects +=
+                  '<rect x="' + x + '" width="' + t + '" height="' + tileH +
+                  '" fill="' + patternColor(i) + '"/>';
+              } else {
+                var s = (((i % 2) * offsetPct) % 100 * dashPitch) / 100;
+                rects +=
+                  '<rect x="' + x + '" y="' + s + '" width="' + t + '" height="' + dashLen +
+                  '" fill="' + patternColor(i) + '"/>';
+                if (s + dashLen > dashPitch) {
+                  rects +=
+                    '<rect x="' + x + '" y="' + (s - dashPitch) + '" width="' + t +
+                    '" height="' + dashLen + '" fill="' + patternColor(i) + '"/>';
+                }
+              }
+            });
+          }
+          preview.innerHTML =
+            previewSvgOpen() +
+            "<defs>" +
+            '<pattern id="lines" width="' + tileW + '" height="' + tileH + '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+            rects +
+            "</pattern></defs>" +
+            '<rect width="100%" height="100%" fill="url(#lines)"/>' +
+            "</svg>";
+        } else {
+          var geo = waveGeometry(DESIGN_SIZE, DESIGN_SIZE, Number(angle.value), pitch, amp, t, wavelength, 140000);
+          var steps = Math.ceil((geo.vEnd - geo.vStart) / geo.step);
+          var paths = "";
+          for (var n = geo.nStart; n <= geo.nEnd; n++) {
+            var parity = ((n % 2) + 2) % 2;
+            var centerU = n * pitch + t / 2;
+            var shift = (parity * waveOffsetPct * wavelength) / 100;
+            var d = "";
+            for (var k = 0; k <= steps; k++) {
+              var v = Math.min(geo.vStart + k * geo.step, geo.vEnd);
+              var u = waveU(centerU, shift, v, amp, wavelength);
+              d += (k === 0 ? "M" : "L") + u.toFixed(1) + " " + v.toFixed(1);
+            }
+            var dashAttr = "";
+            if (dashed) {
+              var dashShift = (parity * offsetPct * dashPitch) / 100;
+              dashAttr =
+                ' stroke-dasharray="' + dashLen + " " + dashGap.value + '"' +
+                ' stroke-dashoffset="' + (dashShift ? dashPitch - dashShift : 0) + '"';
+            }
+            paths +=
+              '<path d="' + d + '" fill="none" stroke="' + patternColor(parity) +
+              '" stroke-width="' + t + '" stroke-linejoin="round"' + dashAttr + "/>";
+          }
+          preview.innerHTML =
+            previewSvgOpen() +
+            '<rect width="100%" height="100%" fill="' + bgColor.value + '"/>' +
+            '<g transform="rotate(' + angle.value + ')">' + paths + "</g>" +
+            "</svg>";
+        }
+        document.getElementById("thicknessValue").textContent = t + "px";
+        document.getElementById("gapValue").textContent = gap.value + "px";
+        document.getElementById("angleValue").textContent = angle.value + "°";
+        document.getElementById("dashLengthValue").textContent = dashLength.value + "px";
+        document.getElementById("dashGapValue").textContent = dashGap.value + "px";
+        document.getElementById("waveAmpValue").textContent = amp + "px";
+        document.getElementById("waveLengthValue").textContent = wavelength + "px";
+        document.getElementById("waveOffsetValue").textContent = waveOffsetPct + "%";
+        document.getElementById("lineColorValue").textContent = lineColor.value;
+        document.getElementById("bgColorValue").textContent = bgColor.value;
+        dashLength.disabled = !dashed;
+        dashGap.disabled = !dashed;
+        dashOffset.disabled = !dashed;
+        document.getElementById("dashLengthControl").classList.toggle("is-disabled", !dashed);
+        document.getElementById("dashGapControl").classList.toggle("is-disabled", !dashed);
+        document.getElementById("dashOffsetControl").classList.toggle("is-disabled", !dashed);
+        waveAmp.disabled = !wave;
+        waveLength.disabled = !wave;
+        waveOffset.disabled = !wave;
+        document.getElementById("waveAmpControl").classList.toggle("is-disabled", !wave);
+        document.getElementById("waveLengthControl").classList.toggle("is-disabled", !wave);
+        document.getElementById("waveOffsetControl").classList.toggle("is-disabled", !wave);
+        paintRange(thickness);
+        paintRange(gap);
+        paintRange(angle);
+        paintRange(dashLength);
+        paintRange(dashGap);
+        paintRange(waveAmp);
+        paintRange(waveLength);
+        paintRange(waveOffset);
+      }
+
+      [thickness, gap, angle, dashLength, dashGap, waveAmp, waveLength, waveOffset, dotSize, dotGap, dotDeformX, dotDeformY, dotLineWidth, starSize, starDeformX, starDeformY, starPoints, starInner, starTipSmooth, starRotation, starLineWidth, gridLineWidth, lineColor, secondColor, bgColor].forEach(function (el) {
+        el.addEventListener("input", render);
+      });
+      // With 數值同步 on, moving either star gap slider copies
+      // its value to the other so the two stay equal; turning it on
+      // first copies the left-right gap across to the up-down one.
+      starGapX.addEventListener("input", function () {
+        if (starGapSync.checked) starGapY.value = starGapX.value;
+        render();
+      });
+      starGapY.addEventListener("input", function () {
+        if (starGapSync.checked) starGapX.value = starGapY.value;
+        render();
+      });
+      starGapSync.addEventListener("change", function () {
+        if (starGapSync.checked) starGapY.value = starGapX.value;
+        render();
+      });
+      // Same 數值同步 for the grid cell lengths: with it on,
+      // moving either length slider copies its value to the other
+      // so the cells stay square; turning it on first copies the
+      // left-right length across to the up-down one. Preview and
+      // exports all read the two slider values, so they agree.
+      gridCellWidth.addEventListener("input", function () {
+        if (gridCellSync.checked) gridCellHeight.value = gridCellWidth.value;
+        render();
+      });
+      gridCellHeight.addEventListener("input", function () {
+        if (gridCellSync.checked) gridCellWidth.value = gridCellHeight.value;
+        render();
+      });
+      gridCellSync.addEventListener("change", function () {
+        if (gridCellSync.checked) gridCellHeight.value = gridCellWidth.value;
+        render();
+      });
+      // Checking 視覺同間距 turns the mode on: render() recalculates
+      // the up-down gap, unchecks and greys out 數值同步, 斜鄰等距
+      // and the up-down slider. Unchecking re-enables them (斜鄰等距
+      // only if 左右錯開 is still checked) and keeps the last
+      // calculated up-down gap for manual tweaks.
+      starVisualSpacing.addEventListener("change", render);
+      // 左右錯開 checkbox: render() re-derives everything from the
+      // checked state — the 50%/0% shift in starGeometry, the
+      // 斜鄰等距 row shrink, and the 視覺同間距 up-down gap — so
+      // preview and exports move together. Unchecking it also
+      // unchecks and greys out 斜鄰等距 (only checkable with the
+      // stagger on, and still greyed while 視覺同間距 is on);
+      // re-checking it makes 斜鄰等距 checkable again.
+      starOffset.addEventListener("change", render);
+      starRotationSymmetric.addEventListener("change", render);
+      // 內角平滑 checkbox: render() re-derives the notch rounding
+      // (fully smooth or sharp) in starGeometry, so preview and
+      // exports move together.
+      starInnerSmooth.addEventListener("change", render);
+      // Dot 左右錯開 checkbox, same as the stars: render() re-derives
+      // the 50%/0% shift and the equidistant row spacing in
+      // dotGeometry, so preview and exports move together.
+      dotOffset.addEventListener("change", render);
+      dotLineToggle.addEventListener("change", render);
+      starLineToggle.addEventListener("change", render);
+      starKeepSpacing.addEventListener("change", render);
+      // 棋盤格 checkbox: render() swaps the line grid for the
+      // checkerboard (and greys out the line width) or back, so
+      // preview and exports move together.
+      checkerToggle.addEventListener("change", render);
+      // 雙色交替 checkbox: render() re-colours the pattern through
+      // patternColor() and greys / un-greys the second-colour
+      // picker, so preview and exports move together.
+      dualToggle.addEventListener("change", render);
+      dashToggle.addEventListener("change", render);
+      // 虛線上下錯開 checkbox: render() re-derives the fixed 50% /
+      // 0% shift via dashOffsetPct(), so preview and exports move
+      // together; it stays greyed out while 虛線 itself is off.
+      dashOffset.addEventListener("change", render);
+      waveToggle.addEventListener("change", render);
+      modeInputs.forEach(function (el) {
+        el.addEventListener("change", applyMode);
+      });
+
+      // The two random buttons at the preview's bottom left, with
+      // the 配色方式 picker （類似色 / 對比色） above them.
+      // 顏色隨機 recolours background and pattern together in a
+      // pastel macaron pairing following the picked scheme;
+      // 數值隨機 re-rolls the current
+      // mode's sliders and checkboxes (whole-pattern rotation
+      // included) without touching the colours, the mode itself or
+      // the export settings. Both end in render(), so the preview
+      // and the JPG / PNG / SVG exports move together exactly as
+      // they do for manual changes.
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+      function randFloat(min, max) {
+        return min + Math.random() * (max - min);
+      }
+      function chance(p) {
+        return Math.random() < p;
+      }
+      // Random rotation (whole-pattern and per-star alike): draw
+      // directly from the multiples of 15 — 0, 15, 30 ... 180 —
+      // each equally likely, so a random tilt is always a clear,
+      // deliberate step and never a slightly-misaligned few degrees.
+      // The manual angle sliders step by 5 degrees, so a multiple
+      // of 15 always lands exactly on one of their stops.
+      function randomAngle() {
+        return randInt(0, 12) * 15;
+      }
+      // Wave stagger: 50% (neighbours exactly opposite) is
+      // the prettiest, so it comes up most; 0% and odd values keep
+      // some variety.
+      function randomStaggerPct() {
+        var roll = Math.random();
+        if (roll < 0.45) return 50;
+        if (roll < 0.65) return [0, 25, 75][randInt(0, 2)];
+        return randInt(0, 100);
+      }
+
+      // Colours are rolled in HSB (hue / saturation / brightness),
+      // the space where saturation and brightness can be capped
+      // independently: keeping brightness high is what stops any
+      // grey or black creeping into the pastel, and capping
+      // saturation at 30 keeps it a clean pale tint rather than a
+      // vivid one.
+      function hsbToHex(h, s, b) {
+        h = ((h % 360) + 360) % 360;
+        s /= 100;
+        b /= 100;
+        var c = b * s;
+        var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        var m = b - c;
+        var rgb =
+          h < 60 ? [c, x, 0] :
+          h < 120 ? [x, c, 0] :
+          h < 180 ? [0, c, x] :
+          h < 240 ? [0, x, c] :
+          h < 300 ? [x, 0, c] : [c, 0, x];
+        return "#" + rgb.map(function (v) {
+          return ("0" + Math.round((v + m) * 255).toString(16)).slice(-2);
+        }).join("");
+      }
+      function hexHue(hex) {
+        var r = parseInt(hex.slice(1, 3), 16) / 255;
+        var g = parseInt(hex.slice(3, 5), 16) / 255;
+        var b = parseInt(hex.slice(5, 7), 16) / 255;
+        var max = Math.max(r, g, b);
+        var min = Math.min(r, g, b);
+        if (max === min) return null; // grey / white: no hue to avoid
+        var d = max - min;
+        var h =
+          max === r ? ((g - b) / d) % 6 :
+          max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return ((h * 60) % 360 + 360) % 360;
+      }
+      function luminance(hex) {
+        function channel(v) {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return (
+          0.2126 * channel(parseInt(hex.slice(1, 3), 16)) +
+          0.7152 * channel(parseInt(hex.slice(3, 5), 16)) +
+          0.0722 * channel(parseInt(hex.slice(5, 7), 16))
+        );
+      }
+      function contrastRatio(hexA, hexB) {
+        var a = luminance(hexA);
+        var b = luminance(hexB);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      }
+
+      // The scheme angles are measured on the traditional
+      // painter's colour wheel (the Itten twelve-hue wheel of
+      // design classes), not the screen HSB wheel the colours are
+      // rolled in. On the HSB wheel 180 degrees from red is cyan
+      // and 180 from violet is yellow-green, which does not feel
+      // like a complementary pair; on the painter's wheel the
+      // opposites are the familiar red-green, orange-blue and
+      // yellow-violet. So the theme hue (the 0-degree reference)
+      // is converted onto the painter's wheel, the offsets are
+      // applied there (類似色： the second colour rolls 0-60
+      // degrees with anything under 30 snapped to 0, the same
+      // hue, and 30-60 kept as rolled, either direction, and
+      // the background rolls an analogous offset the opposite
+      // way; 對比色： the second colour and the background
+      // each roll 120-180 degrees from the theme, in opposite
+      // directions, kept at least 90 degrees from each other
+      // too, so all three hues stand far apart), and the
+      // results are converted back to HSB hues to roll. The
+      // anchors map
+      // painter's-wheel degrees to HSB hue at each named hue:
+      // red, red-orange, orange, yellow-orange, yellow,
+      // yellow-green, green, blue-green, blue, blue-violet,
+      // violet, red-violet, and back to red; between anchors the
+      // mapping is linear, and hsvToWheel is its inverse.
+      var PAINTER_WHEEL = [
+        [0, 0], [30, 18], [60, 32], [90, 46], [120, 60],
+        [150, 92], [180, 125], [210, 168], [240, 215],
+        [270, 252], [300, 278], [330, 322], [360, 360]
+      ];
+      function wheelMap(angle, from, to) {
+        var a = ((angle % 360) + 360) % 360;
+        for (var i = 1; i < PAINTER_WHEEL.length; i++) {
+          if (a <= PAINTER_WHEEL[i][from]) {
+            var lo = PAINTER_WHEEL[i - 1];
+            var hi = PAINTER_WHEEL[i];
+            var t = (a - lo[from]) / (hi[from] - lo[from]);
+            return lo[to] + t * (hi[to] - lo[to]);
+          }
+        }
+        return 0;
+      }
+      function hsvToWheel(hue) { return wheelMap(hue, 1, 0); }
+      function wheelToHsv(angle) { return wheelMap(angle, 0, 1); }
+
+      // Macaron pairing anchored on the theme colour (線條顏色),
+      // the colour that survives a transparent PNG / SVG export:
+      // the theme hue is the 0-degree reference, and the 第二色
+      // is set from it by the colour scheme picked above the
+      // 顏色隨機 button — 類似色 (analogous: roll 0-60 degrees,
+      // snap anything under 30 to 0 so the second colour shares
+      // the theme hue, keep 30-60 as rolled), or 對比色
+      // (contrast, rolled 120-180 degrees away), direction
+      // rolled once,
+      // all on the painter's wheel above — never an arbitrary
+      // clash. So the theme / second pair still follows the
+      // scheme on its own when the background is exported away.
+      // The background is set from the theme hue in the opposite
+      // direction to the second colour: in 類似色 it rolls an
+      // analogous offset (0, or 30-60 degrees), so the trio spans
+      // at most a 120-degree arc with the theme in the middle;
+      // in 對比色 it rolls 120-180 degrees the other way, with
+      // the pair of rolls kept at least 90 degrees apart from
+      // each other as well, so all three hues stand far apart
+      // around the wheel (a triad-like spread) instead of the
+      // background and second colour colliding on the far side.
+      // The pale tints below keep that wide spread soft rather
+      // than harsh. Picking a scheme only changes what the next
+      // 顏色隨機 press rolls; it does
+      // not recolour on its own. All three colours are clean
+      // pale tints with no grey or black mixed in: saturation
+      // never exceeds 30, and never drops so low that the tint
+      // fades toward grey, while brightness stays high and soft
+      // — the background lightest, the pattern a step deeper
+      // through a little more saturation and a little less
+      // brightness, never dark or muddy. Only when a pattern
+      // hue sits close to the background's (including a roll
+      // snapped to the same hue at 0), where hue alone cannot
+      // separate pattern from background, does a final check
+      // deepen the pattern just enough — by saturation and
+      // brightness alone — to read clearly: saturation first
+      // (still capped at 30), then brightness down to a bright
+      // floor — so distant hues like a pale yellow on lavender
+      // are never darkened into tan just to chase a luminance
+      // ratio. The theme hue also avoids the current theme hue,
+      // so each press visibly changes colour family.
+      function randomizeColors() {
+        var themeHue = randInt(0, 359);
+        var currentHue = hexHue(lineColor.value);
+        if (currentHue !== null) {
+          var hueGap = Math.abs(themeHue - currentHue) % 360;
+          if (Math.min(hueGap, 360 - hueGap) < 30) {
+            themeHue = (themeHue + randInt(90, 270)) % 360;
+          }
+        }
+        var scheme = document.querySelector(
+          'input[name="colorScheme"]:checked'
+        ).value;
+        // The second colour's offset from the theme hue (the
+        // 0-degree reference), and the background's offset in
+        // the opposite direction. The direction around the
+        // wheel is rolled once: the second colour takes it, the
+        // background takes the reverse, so the two never sit on
+        // the same side of the theme. In 類似色 both roll
+        // analogous offsets: 0-60 first, with anything under 30
+        // snapped to 0 (the same hue, separated only by
+        // saturation and brightness below) and 30-60 kept as
+        // rolled. In 對比色 both roll 120-180 degrees, so each
+        // stands far from the theme, and the pair is re-rolled
+        // until the background and second colour are also at
+        // least 90 degrees from each other: their separation is
+        // 360 minus the two magnitudes, so the magnitudes must
+        // sum to at most 270, which spreads the three hues
+        // triad-like around the wheel instead of letting the
+        // background and second colour collide on the far side.
+        // The second colour is rolled on every 顏色隨機 press
+        // whether or not 雙色交替 is currently on, ready for
+        // when it is turned on.
+        var direction = chance(0.5) ? 1 : -1;
+        function rollAnalogous(dir) {
+          var roll = randInt(0, 60);
+          return roll < 30 ? 0 : roll * dir;
+        }
+        var secondOffset;
+        var bgOffset;
+        if (scheme === "contrast") {
+          var secondMag;
+          var bgMag;
+          do {
+            secondMag = randInt(120, 180);
+            bgMag = randInt(120, 180);
+          } while (secondMag + bgMag > 270);
+          secondOffset = secondMag * direction;
+          bgOffset = -bgMag * direction;
+        } else {
+          secondOffset = rollAnalogous(direction);
+          bgOffset = rollAnalogous(-direction);
+        }
+        var themeWheel = hsvToWheel(themeHue);
+        var secondHue = wheelToHsv(themeWheel + secondOffset);
+        var bgHue = wheelToHsv(themeWheel + bgOffset);
+        var bgSat = randInt(16, 22);
+        var bgBright = randInt(98, 100);
+        var bg = hsbToHex(bgHue, bgSat, bgBright);
+        // A pattern colour (theme or second) at the given hue: a
+        // clean pale tint a step deeper than the background,
+        // saturation capped at 30 and brightness kept high so no
+        // grey or black creeps in, deepened just enough — by
+        // saturation first (still capped at 30), then brightness
+        // down to a bright floor — only when its hue sits close
+        // to the background's, where hue alone cannot separate
+        // it. offsetFromBg is its painter's-wheel distance from
+        // the background hue.
+        function patternTint(hue, offsetFromBg) {
+          var sat = randInt(25, 30);
+          var bright = randInt(86, 93);
+          var hex = hsbToHex(hue, sat, bright);
+          var hueSeparation = Math.abs(offsetFromBg) % 360;
+          hueSeparation = Math.min(hueSeparation, 360 - hueSeparation);
+          var guard = 0;
+          while (
+            hueSeparation < 45 &&
+            contrastRatio(bg, hex) < 1.3 &&
+            guard < 24
+          ) {
+            if (sat < 30) sat++;
+            else if (bright > 82) bright--;
+            else break;
+            hex = hsbToHex(hue, sat, bright);
+            guard++;
+          }
+          return { hex: hex, sat: sat, bright: bright };
+        }
+        var theme = patternTint(themeHue, -bgOffset);
+        // A same-hue second colour (an analogous roll snapped to
+        // 0) takes the theme's saturation a clear brightness
+        // step deeper, so the alternation still reads as two
+        // tones of one hue instead of one colour twice; being
+        // deeper than the theme, it needs no extra separation
+        // from the lightest background. Any other second colour
+        // rolls its own tint like the theme.
+        var secondHex =
+          secondOffset === 0
+            ? hsbToHex(secondHue, theme.sat, Math.max(76, theme.bright - 6))
+            : patternTint(secondHue, secondOffset - bgOffset).hex;
+        bgColor.value = bg;
+        lineColor.value = theme.hex;
+        secondColor.value = secondHex;
+        render();
+      }
+
+      // A gap rolled relative to the shape size, so small shapes
+      // stay airy and big shapes can interlock: sometimes a gentle
+      // overlap (negative gap), usually a breathing space, never so
+      // deep that the pitch collapses into mush.
+      function randomRelativeGap(size, overlapChance, maxRatio) {
+        var gapValue = chance(overlapChance)
+          ? Math.round(size * randFloat(-0.38, 0))
+          : Math.round(size * randFloat(0.05, maxRatio));
+        return Math.max(-100, Math.min(100, Math.max(gapValue, 18 - size)));
+      }
+      // Outline width for line dots / stars: mostly a fine 1-4px,
+      // occasionally bolder, capped well inside the shape.
+      function randomLineWidth(size) {
+        var cap = Math.max(2, Math.min(10, Math.round(size / 4)));
+        return chance(0.7) ? randInt(1, Math.min(4, cap)) : randInt(1, cap);
+      }
+
+      // A 變形 pair for dots / stars: each axis simply rolls a
+      // multiple of 5 on its own — no preliminary draw for
+      // undeformed / one-axis / both-axes or large vs small
+      // deform. The 45-175% range keeps the envelope the old
+      // typed draw could reach, rather than the sliders' full
+      // 10-200% extremes. A rolled axis whose change from
+      // neutral is under 20% (85-115%) barely reads as deformed,
+      // so it snaps back to exactly 100 (no deform); a change of
+      // exactly 20% (80% / 120%) stays. Centres never move, so
+      // even a strong deform only changes how much neighbours
+      // overlap.
+      function snapDeform(value) {
+        return Math.abs(value - 100) < 20 ? 100 : value;
+      }
+      function randomDeformPair() {
+        return [snapDeform(randInt(9, 35) * 5), snapDeform(randInt(9, 35) * 5)];
+      }
+
+      // 數值隨機 rolls only the current mode's controls, in ranges
+      // that stay usable and pretty rather than the full slider
+      // extremes (no merged-solid stripes, no collapsed grids).
+      // The global 雙色交替 checkbox is deliberately left alone, so
+      // the second colour the user switched on (or off) stays as
+      // they set it while everything else rolls.
+      // Dependent controls are set in dependency order and left
+      // consistent for render(): dash / wave sub-sliders roll even
+      // while their toggle is off (render greys them out), and the
+      // star spacing checkboxes are chosen as one mutually
+      // exclusive arrangement — 視覺同間距, 數值同步, 斜鄰等距
+      // (only when 左右錯開 rolled on) or free — so the greying
+      // rules never have a conflict to resolve.
+      function randomizeValues() {
+        angle.value = randomAngle();
+        if (isDots()) {
+          var dSize = chance(0.7) ? randInt(10, 44) : randInt(44, 80);
+          dotSize.value = dSize;
+          // Refresh the gap minimum for the new size first, or a
+          // rolled overlap would clamp against the old size's floor.
+          syncGapMins();
+          dotGap.value = randomRelativeGap(dSize, 0.25, 1.3);
+          dotOffset.checked = chance(0.65);
+          dotLineToggle.checked = chance(0.5);
+          dotLineWidth.value = randomLineWidth(dSize);
+          var dDeform = randomDeformPair();
+          dotDeformX.value = dDeform[0];
+          dotDeformY.value = dDeform[1];
+        } else if (isStars()) {
+          // 4-point sparkles most often, then 5 / 6, rarely more.
+          // Rolled first: many-pointed stars also avoid overlapping
+          // gaps below, or the dense spikes turn into mush.
+          var pointsRoll = Math.random();
+          starPoints.value =
+            pointsRoll < 0.45 ? 4 :
+            pointsRoll < 0.65 ? 5 :
+            pointsRoll < 0.8 ? 6 :
+            pointsRoll < 0.85 ? 3 :
+            pointsRoll < 0.9 ? 7 :
+            pointsRoll < 0.95 ? 8 : randInt(9, 12);
+          var manyPoints = Number(starPoints.value) >= 8;
+          var sSize = chance(0.7) ? randInt(28, 72) : randInt(72, 115);
+          starSize.value = sSize;
+          syncGapMins();
+          starGapX.value = randomRelativeGap(sSize, manyPoints ? 0 : 0.3, 1.1);
+          starOffset.checked = chance(0.65);
+          var spacingRoll = Math.random();
+          // 視覺同間距 pulls rows into an interlocking overlap, so
+          // many-pointed stars skip it for the same reason as above.
+          var visual = !manyPoints && spacingRoll < 0.3;
+          var sync = !visual && spacingRoll < 0.5;
+          var keep =
+            !visual && !sync && starOffset.checked && spacingRoll < 0.78;
+          starVisualSpacing.checked = visual;
+          starGapSync.checked = sync;
+          starKeepSpacing.checked = keep;
+          if (sync) {
+            starGapY.value = starGapX.value;
+          } else if (!visual) {
+            starGapY.value = randomRelativeGap(sSize, manyPoints ? 0 : 0.35, 0.95);
+          }
+          // Many-pointed stars get a shallower notch so the points
+          // stay plump instead of turning into thin spikes.
+          starInner.value =
+            Number(starPoints.value) >= 7 ? randInt(25, 65) : randInt(30, 80);
+          // 內角平滑 is a checkbox now, so the roll flips it:
+          // mostly fully smooth, sometimes the sharp notch.
+          starInnerSmooth.checked = chance(0.7);
+          // 尖角平滑 rolls a multiple of 5 across its whole
+          // 0-100% range, sharp tips included.
+          starTipSmooth.value = randInt(0, 20) * 5;
+          // Same draw as the whole-pattern rotation: a multiple
+          // of 15 from 0 to 180, each equally likely.
+          starRotation.value = randomAngle();
+          starRotationSymmetric.checked = chance(0.4);
+          // Mirrored neighbours need a visible turn to mirror: at
+          // 0 or 180 degrees the +r / -r pair coincides, so re-roll
+          // into a clearly turned multiple of 15.
+          if (
+            starRotationSymmetric.checked &&
+            (Number(starRotation.value) === 0 || Number(starRotation.value) === 180)
+          ) {
+            starRotation.value = chance(0.5) ? randInt(1, 4) * 15 : randInt(8, 11) * 15;
+          }
+          starLineToggle.checked = chance(0.45);
+          starLineWidth.value = randomLineWidth(sSize);
+          var sDeform = randomDeformPair();
+          // Many-pointed stars deform more gently, so the dense
+          // spikes stretch without turning into mush; the gentler
+          // value snaps to 100 again if the scaling pulled its
+          // change from neutral back under 20%.
+          if (manyPoints) {
+            sDeform = sDeform.map(function (v) {
+              return snapDeform(Math.round((100 + (v - 100) * 0.6) / 5) * 5);
+            });
+          }
+          starDeformX.value = sDeform[0];
+          starDeformY.value = sDeform[1];
+        } else if (isGrid()) {
+          // The 數值同步 checkbox rolls too, like the star one:
+          // checked, the up-down length follows the left-right one
+          // so the cells come out square; unchecked, both lengths
+          // roll separately into a rectangle.
+          var gW = chance(0.7) ? randInt(28, 96) : randInt(96, 150);
+          gridCellSync.checked = chance(0.5);
+          var gH = gridCellSync.checked
+            ? gW
+            : chance(0.7) ? randInt(28, 96) : randInt(96, 150);
+          gridCellWidth.value = gW;
+          gridCellHeight.value = gH;
+          checkerToggle.checked = chance(0.5);
+          // Rolled even while 棋盤格 greys it out, like the dash /
+          // wave sub-sliders; capped well inside the shorter cell
+          // side so the line grid never merges into a solid block.
+          var lwCap = Math.max(3, Math.min(16, Math.round(Math.min(gW, gH) / 4)));
+          gridLineWidth.value = chance(0.7) ? randInt(1, Math.min(6, lwCap)) : randInt(1, lwCap);
+        } else {
+          var tRoll = Math.random();
+          thickness.value =
+            tRoll < 0.6 ? randInt(2, 16) :
+            tRoll < 0.9 ? randInt(16, 32) : randInt(32, 44);
+          // Gap stays positive: a negative line gap merges the
+          // stripes into a solid block and loses the pattern.
+          gap.value = chance(0.7) ? randInt(10, 62) : randInt(62, 100);
+          dashToggle.checked = chance(0.38);
+          dashLength.value = chance(0.7) ? randInt(10, 55) : randInt(55, 95);
+          dashGap.value = randInt(6, 64);
+          dashOffset.checked = chance(0.65);
+          waveToggle.checked = chance(0.32);
+          var pitch = Number(thickness.value) + Number(gap.value);
+          waveAmp.value = Math.max(
+            3,
+            Math.min(80, Math.round(pitch * randFloat(0.1, 0.55)))
+          );
+          waveLength.value = randInt(70, 340);
+          waveOffset.value = randomStaggerPct();
+        }
+        render();
+      }
+      document.getElementById("randomColors").addEventListener("click", randomizeColors);
+      document.getElementById("randomValues").addEventListener("click", randomizeValues);
+      render();
+
+      var exportToggle = document.getElementById("exportToggle");
+      var exportOverlay = document.getElementById("exportOverlay");
+      var exportClose = document.getElementById("exportClose");
+
+      // The whole export is one centred modal: 輸出 opens it,
+      // and the × at its top-right, a tap on the dim backdrop,
+      // or Escape closes it. Opening regenerates the preview so
+      // it always matches the current pattern, and focuses the
+      // × (focusing a size input would pop the phone keyboard
+      // up); closing cancels any pending or in-flight preview
+      // generation and hands focus back to 輸出.
+      function setExportOpen(open) {
+        exportOverlay.hidden = !open;
+        exportToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          updateExportFormatLabels();
+          refreshExportSafety();
+          scheduleExportPreview(0);
+          exportClose.focus();
+        } else {
+          clearTimeout(exportTimer);
+          generationToken++;
+          generating = false;
+          previewStale = true;
+        }
+      }
+
+      function closeExport() {
+        setExportOpen(false);
+        exportToggle.focus();
+      }
+
+      exportToggle.addEventListener("click", function () {
+        setExportOpen(exportOverlay.hidden);
+      });
+      exportClose.addEventListener("click", closeExport);
+      exportOverlay.addEventListener("click", function (event) {
+        if (event.target === exportOverlay) closeExport();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        if (!exportOverlay.hidden) closeExport();
+      });
+
+      var exportWidth = document.getElementById("exportWidth");
+      var exportHeight = document.getElementById("exportHeight");
+      var exportDpi = document.getElementById("exportDpi");
+
+      function clampSize(el) {
+        var n = Math.round(Number(el.value));
+        if (!isFinite(n) || n < 1) n = 1000;
+        if (n > 8000) n = 8000;
+        el.value = n;
+        return n;
+      }
+
+      function clampDpi() {
+        var n = normalizedDpiValue();
+        exportDpi.value = n;
+        return n;
+      }
+
+      function normalizedDpiValue() {
+        var n = Math.round(Number(exportDpi.value));
+        if (!isFinite(n) || n < 1) n = 72;
+        if (n > 2400) n = 2400;
+        return n;
+      }
+
+      // Export safety limits, sized for phones: a raster canvas
+      // past ~16 megapixels (4000 × 4000) risks blank or crashed
+      // exports in mobile browsers, and past ~200k drawn shapes
+      // (cells, dots, stars, dashes; wave points count four to
+      // one, multi-point stars weigh more) the drawing loop can
+      // freeze the page for seconds. Either one blocks JPG / PNG
+      // with a warning in the modal instead of trying. SVG is
+      // exempt: it ships a pattern tile (wave paths are already
+      // point-capped), so its size costs nothing to draw.
+      // Ordinary sizes — 1000 × 1000, phone wallpapers, 4K,
+      // A4 at 300 DPI — sit far below both limits.
+      var MAX_EXPORT_PIXELS = 16000000;
+      var MAX_EXPORT_UNITS = 200000;
+      var rasterBlocked = false;
+
+      // The size clampSize() will actually use, without writing
+      // it back while the user is still typing.
+      function normalizedSizeValue(el) {
+        var n = Math.round(Number(el.value));
+        if (!isFinite(n) || n < 1) n = 1000;
+        if (n > 8000) n = 8000;
+        return n;
+      }
+
+      // Estimate the raster workload for w × h from the current
+      // pattern: total pixels, plus how many shapes the canvas
+      // loop would draw across the rotated extent (the same
+      // extents and margins the export itself uses). Shapes are
+      // counted in design units, since the export scales the
+      // design to fit: raising the resolution alone draws no
+      // more shapes, only a longer aspect ratio does.
+      function estimateExport(w, h) {
+        syncGapMins();
+        syncVisualSpacing();
+        var design = exportDesignSize(w, h);
+        var rad = (Number(angle.value) * Math.PI) / 180;
+        var extentU = design.width * Math.abs(Math.cos(rad)) + design.height * Math.abs(Math.sin(rad));
+        var extentV = design.width * Math.abs(Math.sin(rad)) + design.height * Math.abs(Math.cos(rad));
+        var shapes = 0;
+        var units = 0;
+        if (isStars()) {
+          var starGeo = starGeometry();
+          var starCols = extentU / starGeo.colPitch +
+            2 * (Math.ceil(starGeo.extentX / starGeo.colPitch) + 1) + 2;
+          var starRows = extentV / starGeo.rowPitch +
+            2 * (Math.ceil(starGeo.extentY / starGeo.rowPitch) + 1) + 2;
+          shapes = starCols * starRows;
+          units = shapes * Math.max(1, starGeo.points / 4);
+        } else if (isDots()) {
+          var dotGeo = dotGeometry();
+          var dotCols = extentU / dotGeo.pitch +
+            2 * (Math.ceil(dotGeo.extentX / dotGeo.pitch) + 1) + 2;
+          var dotRows = extentV / dotGeo.rowPitch +
+            2 * (Math.ceil(dotGeo.extentY / dotGeo.rowPitch) + 1) + 2;
+          shapes = dotCols * dotRows;
+          units = shapes;
+        } else if (isGrid()) {
+          var cellW = Number(gridCellWidth.value);
+          var cellH = Number(gridCellHeight.value);
+          if (checkerToggle.checked) {
+            // Two-colour boards only draw the even cells; the
+            // three-colour cycle draws every cell.
+            shapes = (extentU / cellW + 2) * (extentV / cellH + 2) *
+              (dualToggle.checked ? 1 : 0.5);
+          } else {
+            shapes = extentU / cellW + extentV / cellH + 4;
+          }
+          units = shapes;
+        } else {
+          var pitch = Number(thickness.value) + Number(gap.value);
+          if (waveToggle.checked) {
+            var geo = waveGeometry(
+              design.width, design.height, Number(angle.value), pitch, Number(waveAmp.value),
+              Number(thickness.value), Number(waveLength.value), 800000
+            );
+            var points = (geo.nEnd - geo.nStart + 1) *
+              (Math.ceil((geo.vEnd - geo.vStart) / geo.step) + 1);
+            shapes = geo.nEnd - geo.nStart + 1;
+            units = points / 4;
+          } else if (dashToggle.checked) {
+            var dashPitch = Number(dashLength.value) + Number(dashGap.value);
+            shapes = (extentU / pitch + 2) * (extentV / dashPitch + 2);
+            units = shapes;
+          } else {
+            shapes = extentU / pitch + 2;
+            units = shapes;
+          }
+        }
+        return {
+          pixels: w * h,
+          shapes: Math.ceil(shapes),
+          units: Math.ceil(units),
+          blocked: w * h > MAX_EXPORT_PIXELS || units > MAX_EXPORT_UNITS
+        };
+      }
+
+      function formatWan(n) {
+        return n >= 10000
+          ? (Math.round(n / 1000) / 10).toString().replace(/\.0$/, "") + " 萬"
+          : String(n);
+      }
+
+      // Live safety check for the export modal: warns while the
+      // estimate is over either limit, and the save actions stay
+      // disabled for JPG / PNG until the size or the pattern
+      // spacing comes back under (SVG is exempt and stays
+      // available). Runs on render() (every pattern change), on
+      // size input and when the modal opens; the early return
+      // covers the first render, before the export controls
+      // below exist.
+      function refreshExportSafety() {
+        if (!exportWidth || !exportShare || !exportDownload) return;
+        var estimate = estimateExport(
+          normalizedSizeValue(exportWidth), normalizedSizeValue(exportHeight)
+        );
+        rasterBlocked = estimate.blocked;
+        var warning = document.getElementById("exportWarning");
+        if (warning) {
+          warning.textContent = estimate.blocked
+            ? "輸出量超過上限：約 " + formatWan(estimate.pixels) +
+              "像素、繪製量約 " + formatWan(estimate.units) +
+              "，上限 1600 萬像素／20 萬。調整方式：縮小尺寸或放大間距／格子；" +
+              "SVG 可輸出；JPG／PNG 已停用"
+            : "";
+        }
+        refreshExportActions();
+      }
+
+      // Write the chosen DPI into the file metadata: JFIF density for JPG,
+      // a pHYs chunk (pixels per metre) for PNG.
+      function withDpi(buffer, format, dpi) {
+        var bytes = new Uint8Array(buffer);
+        if (format === "jpg") {
+          // SOI + APP0 + "JFIF\0" header: units at 13, densities at 14-17.
+          if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes[3] === 0xe0) {
+            bytes[13] = 1; // dots per inch
+            bytes[14] = (dpi >> 8) & 0xff;
+            bytes[15] = dpi & 0xff;
+            bytes[16] = (dpi >> 8) & 0xff;
+            bytes[17] = dpi & 0xff;
+          }
+          return bytes;
+        }
+        var ppm = Math.round(dpi / 0.0254);
+        var chunk = new Uint8Array(21); // length + type + 9 data + CRC
+        var view = new DataView(chunk.buffer);
+        view.setUint32(0, 9);
+        chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+        view.setUint32(8, ppm);
+        view.setUint32(12, ppm);
+        chunk[16] = 1; // unit: metre
+        view.setUint32(17, crc32(chunk.subarray(4, 17)));
+        // Insert right after the IHDR chunk (8-byte signature + 25-byte IHDR).
+        var out = new Uint8Array(bytes.length + chunk.length);
+        out.set(bytes.subarray(0, 33), 0);
+        out.set(chunk, 33);
+        out.set(bytes.subarray(33), 33 + chunk.length);
+        return out;
+      }
+
+      var crcTable = null;
+      function crc32(data) {
+        if (!crcTable) {
+          crcTable = [];
+          for (var n = 0; n < 256; n++) {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            crcTable[n] = c >>> 0;
+          }
+        }
+        var crc = 0xffffffff;
+        for (var i = 0; i < data.length; i++) {
+          crc = crcTable[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      var exportStatus = document.getElementById("exportStatus");
+      var exportPreviewImg = document.getElementById("exportPreviewImg");
+      var exportPreviewEmpty = document.getElementById("exportPreviewEmpty");
+      var exportFilename = document.getElementById("exportFilename");
+      var exportMeta = document.getElementById("exportMeta");
+      var exportActions = document.getElementById("exportActions");
+      var exportShare = document.getElementById("exportShare");
+      var exportDownload = document.getElementById("exportDownload");
+      var exportHint = document.getElementById("exportHint");
+      var formatInputs = document.querySelectorAll('input[name="exportFormat"]');
+
+      // The preview is the actual generated file, regenerated
+      // whenever the format, size, DPI or (underneath the modal)
+      // the pattern changes, so the save actions always hand over
+      // exactly what is shown — and 儲存／分享 can call
+      // navigator.share straight from the tap, with the file
+      // already ready. previewStale marks the shown file as not
+      // matching the current selection (regeneration pending,
+      // blocked or failed); the actions stay disabled while it
+      // is set. generationToken invalidates in-flight work the
+      // moment a newer selection is made, so a slow generation
+      // can never overwrite a newer preview.
+      var currentFile = null;
+      var currentUrl = null;
+      var generating = false;
+      var previewStale = true;
+      var generationToken = 0;
+      var exportTimer = null;
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function canShareFile(file) {
+        try {
+          return !!(
+            navigator.share &&
+            navigator.canShare &&
+            navigator.canShare({ files: [file] })
+          );
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Whether file sharing looks available at all, probed once
+      // so the actions row has its final shape before the first
+      // preview finishes generating; after that the real file
+      // decides (SVG sharing is the case that can differ).
+      var shareProbe = false;
+      try {
+        shareProbe = canShareFile(
+          new File([""], "preview.jpg", { type: "image/jpeg" })
+        );
+      } catch (e) {
+        shareProbe = false;
+      }
+
+      // Filename and info line for the current selection. The
+      // file size joins once generation finishes; until then the
+      // line already tracks the format and size being picked.
+      // The three-colour checkerboard drops the 透明 wording
+      // here too, since nothing in it is transparent.
+      function updateExportFileInfo(format, w, h, dpi, threeColor, fileSize) {
+        exportFilename.textContent =
+          modeFilePrefix() + w + "x" + h + "." + format;
+        var label =
+          format === "jpg"
+            ? "JPG（含背景）"
+            : format === "png"
+              ? threeColor ? "PNG" : "PNG（透明背景）"
+              : threeColor ? "SVG（向量）" : "SVG（向量・透明背景）";
+        exportMeta.textContent =
+          w + " × " + h + " px · " +
+          (format === "svg" ? label : dpi + " DPI · " + label) +
+          (fileSize == null ? "" : " · " + formatSize(fileSize));
+      }
+
+      function refreshExportActions() {
+        if (!exportShare || !exportDownload) return;
+        var blockedForFormat =
+          rasterBlocked && selectedFormat() !== "svg";
+        var disabled =
+          generating || previewStale || blockedForFormat || !currentFile;
+        var shareable = currentFile ? canShareFile(currentFile) : shareProbe;
+        exportShare.hidden = !shareable;
+        exportActions.className =
+          "export-actions" + (shareable ? "" : " single");
+        exportShare.disabled = disabled;
+        exportDownload.classList.toggle("is-disabled", disabled);
+        exportDownload.setAttribute("aria-disabled", disabled ? "true" : "false");
+      }
+
+      function setGenerating(on) {
+        generating = on;
+        exportStatus.textContent = on ? "產生中" : "";
+        refreshExportActions();
+      }
+
+      function showExportPlaceholder(text) {
+        exportPreviewImg.hidden = true;
+        exportPreviewEmpty.textContent = text;
+        exportPreviewEmpty.hidden = false;
+      }
+
+      // A finished generation becomes the preview: the image
+      // itself (checkerboard behind it only when the format is
+      // actually transparent), the filename / info line, and
+      // the download link all point at the same file the share
+      // button will hand over.
+      function showExportPreview(file, format, w, h, dpi, threeColor) {
+        if (currentUrl) URL.revokeObjectURL(currentUrl);
+        currentFile = file;
+        currentUrl = URL.createObjectURL(file);
+        exportPreviewImg.className =
+          formatIsTransparent(format) ? "transparent" : "";
+        exportPreviewImg.alt = isGrid()
+          ? "格子背景預覽"
+          : isStars()
+            ? "星型背景預覽"
+            : isDots()
+              ? "圓點背景預覽"
+              : "直線背景預覽";
+        exportPreviewImg.src = currentUrl;
+        exportPreviewImg.hidden = false;
+        exportPreviewEmpty.hidden = true;
+        exportDownload.href = currentUrl;
+        exportDownload.download = file.name;
+        updateExportFileInfo(format, w, h, dpi, threeColor, file.size);
+        exportHint.textContent =
+          "未開始下載時，請長按圖片儲存，或右鍵圖片另存";
+        previewStale = false;
+        setGenerating(false);
+      }
+
+      function failExportPreview(format) {
+        generating = false;
+        previewStale = true;
+        showExportPlaceholder("預覽產生失敗");
+        exportStatus.textContent =
+          format === "svg"
+            ? "SVG 產生失敗。請縮小輸出尺寸後重試"
+            : "圖片產生失敗。請縮小輸出尺寸後重試";
+        refreshExportActions();
+      }
+
+      // Queue a preview regeneration for the current selection.
+      // Size / DPI typing debounces so a half-typed number does
+      // not generate a string of throwaway files; a format pick
+      // regenerates at once. The info line and the disabled
+      // actions update immediately either way, and a blocked
+      // raster size swaps the preview for an explanation right
+      // away instead of leaving a stale image up.
+      function scheduleExportPreview(delay) {
+        previewStale = true;
+        generationToken++;
+        var format = selectedFormat();
+        updateExportFileInfo(
+          format,
+          normalizedSizeValue(exportWidth),
+          normalizedSizeValue(exportHeight),
+          normalizedDpiValue(),
+          isCheckerThreeColor(),
+          null
+        );
+        if (rasterBlocked && format !== "svg") {
+          showExportPlaceholder(
+            "JPG／PNG 超過輸出上限。請縮小尺寸或改選 SVG"
+          );
+          exportStatus.textContent = "";
+        } else {
+          exportStatus.textContent = "產生中";
+        }
+        refreshExportActions();
+        clearTimeout(exportTimer);
+        exportTimer = setTimeout(generateExportPreview, delay || 0);
+      }
+
+      function generateExportPreview() {
+        var format = selectedFormat();
+        var w = normalizedSizeValue(exportWidth);
+        var h = normalizedSizeValue(exportHeight);
+        var dpi = normalizedDpiValue();
+        var threeColor = isCheckerThreeColor();
+        updateExportFileInfo(format, w, h, dpi, threeColor, null);
+        // Safety gate: a blocked raster size never reaches the
+        // canvas; SVG is exempt and generates as usual.
+        if (format !== "svg" && estimateExport(w, h).blocked) {
+          generating = false;
+          previewStale = true;
+          showExportPlaceholder(
+            "JPG／PNG 超過輸出上限。請縮小尺寸或改選 SVG"
+          );
+          exportStatus.textContent = "";
+          refreshExportSafety();
+          return;
+        }
+        var token = ++generationToken;
+        setGenerating(true);
+        if (format === "svg") {
+          exportSvg(token, w, h, threeColor);
+        } else {
+          exportImage(format, token, w, h, dpi, threeColor);
+        }
+      }
+
+      exportShare.addEventListener("click", function () {
+        if (!currentFile || previewStale || generating) return;
+        navigator.share({ files: [currentFile], title: currentFile.name })
+          .then(function () {
+            exportHint.textContent = "儲存／分享完成";
+          })
+          .catch(function (err) {
+            if (err && err.name === "AbortError") return; // user cancelled
+            exportHint.textContent =
+              "分享失敗。請使用「下載檔案」；未開始下載時，請長按圖片儲存，或右鍵圖片另存";
+          });
+      });
+
+      // Plain anchor download with a fresh object URL, used when
+      // the save picker below is unavailable or refused.
+      function anchorDownload(file) {
+        var url = URL.createObjectURL(file);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+
+      exportDownload.addEventListener("click", function (event) {
+        if (exportDownload.classList.contains("is-disabled")) {
+          event.preventDefault();
+          return;
+        }
+        exportHint.textContent =
+          "未開始下載時，請長按圖片儲存，或右鍵圖片另存";
+        // Desktop Chrome / Edge: write through the save picker.
+        // A plain blob-anchor download can be silently swallowed
+        // when the page runs inside an embedded frame (the click
+        // then looks like no reaction at all), while the picker
+        // either saves the file directly or rejects, in which
+        // case the anchor download below still runs and the hint
+        // above covers frames that block both. Browsers without
+        // the picker keep the anchor's native download.
+        if (!currentFile || !window.showSaveFilePicker) return;
+        event.preventDefault();
+        var file = currentFile;
+        var ext = file.name.split(".").pop().toLowerCase();
+        var accept = {};
+        accept[file.type] = ["." + ext];
+        var picker;
+        try {
+          picker = window.showSaveFilePicker({
+            suggestedName: file.name,
+            types: [{ description: ext.toUpperCase(), accept: accept }]
+          });
+        } catch (e) {
+          anchorDownload(file);
+          return;
+        }
+        picker
+          .then(function (handle) { return handle.createWritable(); })
+          .then(function (writable) {
+            return writable.write(file).then(function () {
+              return writable.close();
+            });
+          })
+          .then(function () {
+            exportHint.textContent = "儲存完成";
+          })
+          .catch(function (err) {
+            if (err && err.name === "AbortError") return; // user cancelled
+            anchorDownload(file);
+          });
+      });
+
+      function exportImage(format, token, w, h, dpi, threeColor) {
+        syncGapMins();
+        syncVisualSpacing();
+        var t = Number(thickness.value);
+        var pitch = t + Number(gap.value);
+        var dashed = dashToggle.checked;
+        var dashLen = Number(dashLength.value);
+        var dashPitch = dashLen + Number(dashGap.value);
+
+        // Let the 產生中 state paint before the synchronous
+        // drawing loop starts, so a heavy export never looks
+        // like a frozen page.
+        requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        if (format === "jpg") {
+          ctx.fillStyle = bgColor.value;
+          ctx.fillRect(0, 0, w, h);
+        }
+        // PNG stays transparent: only the lines are drawn.
+        // Scale the design canvas to the output size first, so the
+        // pattern keeps the preview's proportions at any resolution,
+        // then rotate by the same angle as the preview pattern
+        // (around the top-left origin) and draw across the full
+        // extent the rotated design corners cover.
+        var design = exportDesignSize(w, h);
+        var dw = design.width;
+        var dh = design.height;
+        var rad = (Number(angle.value) * Math.PI) / 180;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        var us = [0, dw * cos, dh * sin, dw * cos + dh * sin];
+        var vs = [0, -dw * sin, dh * cos, -dw * sin + dh * cos];
+        var minU = Math.min.apply(null, us);
+        var maxU = Math.max.apply(null, us);
+        var minV = Math.min.apply(null, vs);
+        var maxV = Math.max.apply(null, vs);
+        var offsetPct = dashOffsetPct();
+        ctx.save();
+        ctx.scale(design.scale, design.scale);
+        ctx.rotate(rad);
+        if (isStars()) {
+          // Same grid as the preview tile, in the rotated space: columns
+          // one colPitch (size plus left-right gap) apart and rows one
+          // rowPitch apart (shrunk from size plus up-down gap to keep
+          // the spacing when 斜鄰等距 is on, exactly that pitch when
+          // it is off), odd rows shifted sideways by the left-right
+          // stagger. Each star is the same outline as the preview
+          // (each star turned about its own centre, checkerboard
+          // neighbours mirrored when 旋轉對稱 is on, inner
+          // notches rounded when 內角平滑 is checked); line stars
+          // stroke only the outline, inside the nominal size.
+          var starGeo = starGeometry();
+          var starPitch = starGeo.colPitch;
+          var starRowPitch = starGeo.rowPitch;
+          if (starGeo.line) {
+            ctx.lineWidth = starGeo.lineWidth;
+            ctx.miterLimit = 4;
+          }
+          // With a negative gap (or a strong 變形 stretch) a star
+          // can be much wider than the pitch, so centres several
+          // tiles outside the canvas can still bleed in: widen the
+          // margin by the deformed extent in each direction.
+          var starMarginX = Math.ceil(starGeo.extentX / starPitch) + 1;
+          var starMarginY = Math.ceil(starGeo.extentY / starRowPitch) + 1;
+          for (var sn = Math.floor(minU / starPitch) - starMarginX; sn * starPitch < maxU + starMarginX * starPitch; sn++) {
+            for (var sm = Math.floor(minV / starRowPitch) - starMarginY; sm * starRowPitch < maxV + starMarginY * starRowPitch; sm++) {
+              var scx = sn * starPitch + starPitch / 2 + (((sm % 2) + 2) % 2) * starGeo.shift;
+              var scy = sm * starRowPitch + starRowPitch / 2;
+              var starParity = (((sn + sm) % 2) + 2) % 2;
+              var outline = starOutline(scx, scy, starGeo, starParity);
+              if (starGeo.line) ctx.strokeStyle = patternColor(starParity);
+              else ctx.fillStyle = patternColor(starParity);
+              ctx.beginPath();
+              ctx.moveTo(outline.start[0], outline.start[1]);
+              outline.segments.forEach(function (seg) {
+                if (seg.type === "quad") {
+                  ctx.quadraticCurveTo(seg.control[0], seg.control[1], seg.to[0], seg.to[1]);
+                } else {
+                  ctx.lineTo(seg.to[0], seg.to[1]);
+                }
+              });
+              ctx.closePath();
+              if (starGeo.line) ctx.stroke();
+              else ctx.fill();
+            }
+          }
+        } else if (isDots()) {
+          // Same grid as the preview tile, in the rotated space: columns
+          // one pitch apart, rows one (equidistant) rowPitch apart, odd
+          // rows shifted sideways by the stagger, covering every tile the
+          // rotated canvas corners reach. Each dot is the same ellipse
+          // as the preview (變形 stretches it around its centre, centres
+          // unmoved); line dots stroke only the outline, inside the
+          // same outer ellipse. With 雙色交替 each dot is coloured by
+          // its checkerboard parity and drawn as its own path;
+          // without it all dots share one path and one colour.
+          var dotGeo = dotGeometry();
+          var dotD = dotGeo.d;
+          var dotPitch = dotGeo.pitch;
+          var dotRowPitch = dotGeo.rowPitch;
+          var dotShift = dotGeo.shift;
+          var dotLine = dotLineToggle.checked;
+          var dotDual = dualToggle.checked;
+          var dotLineW = Math.min(Number(dotLineWidth.value), dotD / 2);
+          var dotRx = Math.max(0.1, dotGeo.extentX - (dotLine ? dotLineW / 2 : 0));
+          var dotRy = Math.max(0.1, dotGeo.extentY - (dotLine ? dotLineW / 2 : 0));
+          if (dotLine) ctx.lineWidth = dotLineW;
+          if (!dotDual) {
+            if (dotLine) ctx.strokeStyle = lineColor.value;
+            else ctx.fillStyle = lineColor.value;
+            ctx.beginPath();
+          }
+          // With a negative gap (or a strong 變形 stretch) an
+          // ellipse can be much wider than the pitch, so centres
+          // several tiles outside the canvas can still bleed in:
+          // widen the margin by the deformed extent each way.
+          var dotMarginX = Math.ceil(dotGeo.extentX / dotPitch) + 1;
+          var dotMarginY = Math.ceil(dotGeo.extentY / dotRowPitch) + 1;
+          for (var dn = Math.floor(minU / dotPitch) - dotMarginX; dn * dotPitch < maxU + dotMarginX * dotPitch; dn++) {
+            for (var dm = Math.floor(minV / dotRowPitch) - dotMarginY; dm * dotRowPitch < maxV + dotMarginY * dotRowPitch; dm++) {
+              var cx = dn * dotPitch + dotPitch / 2 + (((dm % 2) + 2) % 2) * dotShift;
+              var cy = dm * dotRowPitch + dotRowPitch / 2;
+              if (dotDual) {
+                if (dotLine) ctx.strokeStyle = patternColor(dn + dm);
+                else ctx.fillStyle = patternColor(dn + dm);
+                ctx.beginPath();
+              }
+              ctx.moveTo(cx + dotRx, cy);
+              ctx.ellipse(cx, cy, dotRx, dotRy, 0, 0, Math.PI * 2);
+              if (dotDual) {
+                if (dotLine) ctx.stroke();
+                else ctx.fill();
+              }
+            }
+          }
+          if (!dotDual) {
+            if (dotLine) ctx.stroke();
+            else ctx.fill();
+          }
+        } else if (isGrid()) {
+          // Same cells as the preview tile, in the rotated space:
+          // checkerboard rectangles coloured by checkerCellColor
+          // (theme / background, or the theme / second / background
+          // three-colour cycle with 雙色交替）, or vertical and
+          // horizontal lines one cell apart (with 雙色交替 the
+          // verticals alternate by column and the horizontals by
+          // row, horizontals drawn last so they win at the
+          // crossings, as in the tile). Three-colour
+          // background-colour cells are drawn like the rest, so
+          // PNG keeps all three colours; only the two-colour
+          // board's odd cells are skipped (JPG shows the
+          // background filled above, PNG stays transparent).
+          var cellW = Number(gridCellWidth.value);
+          var cellH = Number(gridCellHeight.value);
+          if (checkerToggle.checked) {
+            for (var gn = Math.floor(minU / cellW); gn * cellW < maxU; gn++) {
+              for (var gm = Math.floor(minV / cellH); gm * cellH < maxV; gm++) {
+                var gridCellColor = checkerCellColor(gn, gm);
+                if (gridCellColor) {
+                  ctx.fillStyle = gridCellColor;
+                  ctx.fillRect(gn * cellW, gm * cellH, cellW, cellH);
+                }
+              }
+            }
+          } else {
+            var glw = Number(gridLineWidth.value);
+            for (var gv = Math.floor(minU / cellW); gv * cellW < maxU; gv++) {
+              ctx.fillStyle = patternColor(gv);
+              ctx.fillRect(gv * cellW, minV, glw, maxV - minV);
+            }
+            for (var gh = Math.floor(minV / cellH); gh * cellH < maxV; gh++) {
+              ctx.fillStyle = patternColor(gh);
+              ctx.fillRect(minU, gh * cellH, maxU - minU, glw);
+            }
+          }
+        } else if (waveToggle.checked) {
+          // Same wave paths as the preview: centred where the straight
+          // lines sit, odd stripes phase-shifted by the wave offset, so a
+          // big amplitude swings across neighbouring lines. Dashes, when
+          // on, keep their own alternating stagger along the path.
+          var amp = Number(waveAmp.value);
+          var wavelength = Number(waveLength.value);
+          var waveOffsetPct = Number(waveOffset.value);
+          var geo = waveGeometry(dw, dh, Number(angle.value), pitch, amp, t, wavelength, 800000);
+          var steps = Math.ceil((geo.vEnd - geo.vStart) / geo.step);
+          ctx.lineWidth = t;
+          ctx.lineJoin = "round";
+          if (dashed) ctx.setLineDash([dashLen, Number(dashGap.value)]);
+          for (var wn = geo.nStart; wn <= geo.nEnd; wn++) {
+            var parity = ((wn % 2) + 2) % 2;
+            ctx.strokeStyle = patternColor(parity);
+            var centerU = wn * pitch + t / 2;
+            var waveShift = (parity * waveOffsetPct * wavelength) / 100;
+            if (dashed) {
+              var dashShift = (parity * offsetPct * dashPitch) / 100;
+              ctx.lineDashOffset = dashShift ? dashPitch - dashShift : 0;
+            }
+            ctx.beginPath();
+            for (var k = 0; k <= steps; k++) {
+              var wv = Math.min(geo.vStart + k * geo.step, geo.vEnd);
+              var wu = waveU(centerU, waveShift, wv, amp, wavelength);
+              if (k === 0) ctx.moveTo(wu, wv);
+              else ctx.lineTo(wu, wv);
+            }
+            ctx.stroke();
+          }
+        } else {
+          // Dashes start at multiples of dashPitch, matching the preview
+          // pattern's phase in the same rotated space. The stagger offset
+          // alternates stripe by stripe, just like the preview tile: even
+          // stripes stay put, odd stripes shift by offsetPct% of the dash
+          // cycle, so neighbouring lines sit one down, one up, one down...
+          // Start a stripe-width early: with a negative gap a stripe
+          // that begins before minU can still reach into view.
+          for (var n = Math.floor((minU - t) / pitch); n * pitch < maxU; n++) {
+            var u = n * pitch;
+            ctx.fillStyle = patternColor(n);
+            if (!dashed) {
+              ctx.fillRect(u, minV, t, maxV - minV);
+            } else {
+              var shift = (((n % 2) + 2) % 2) * offsetPct * dashPitch / 100;
+              var dashStart = Math.floor((minV - shift) / dashPitch) * dashPitch + shift;
+              for (var v = dashStart; v < maxV; v += dashPitch) {
+                ctx.fillRect(u, v, t, dashLen);
+              }
+            }
+          }
+        }
+        ctx.restore();
+
+        var mime = format === "jpg" ? "image/jpeg" : "image/png";
+        var filename = modeFilePrefix() + w + "x" + h + "." + format;
+
+        function fail() {
+          if (token !== generationToken) return;
+          failExportPreview(format);
+        }
+
+        function onBlob(blob) {
+          if (token !== generationToken) return;
+          if (!blob) return fail();
+          var reader = new FileReader();
+          reader.onload = function () {
+            if (token !== generationToken) return;
+            try {
+              var bytes = withDpi(reader.result, format, dpi);
+              var file = new File([bytes], filename, { type: mime });
+              showExportPreview(file, format, w, h, dpi, threeColor);
+            } catch (e) {
+              fail();
+            }
+          };
+          reader.onerror = fail;
+          reader.readAsArrayBuffer(blob);
+        }
+
+        if (canvas.toBlob) {
+          canvas.toBlob(onBlob, mime, 1);
+        } else {
+          // Very old browsers without canvas.toBlob.
+          try {
+            var dataUrl = canvas.toDataURL(mime, 1);
+            var base64 = dataUrl.split(",")[1];
+            var binary = atob(base64);
+            var data = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) {
+              data[i] = binary.charCodeAt(i);
+            }
+            onBlob(new Blob([data], { type: mime }));
+          } catch (e) {
+            fail();
+          }
+        }
+        });
+        });
+      }
+
+      // SVG export: same geometry as the preview and the canvas export,
+      // but kept as vectors. The output width/height become the SVG
+      // size while the viewBox stays in design units, so the pattern
+      // keeps the preview's proportions exactly as the raster export
+      // scales it; there is no background rect (transparent, lines
+      // only) and no DPI, since vectors scale without rasterising.
+      function buildSvg(w, h) {
+        syncGapMins();
+        syncVisualSpacing();
+        var t = Number(thickness.value);
+        var pitch = t + Number(gap.value);
+        var dashed = dashToggle.checked;
+        var dashLen = Number(dashLength.value);
+        var dashPitch = dashLen + Number(dashGap.value);
+        var offsetPct = dashOffsetPct();
+        var design = exportDesignSize(w, h);
+        var dw = design.width;
+        var dh = design.height;
+        var head =
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="' + w +
+          '" height="' + h + '" viewBox="0 0 ' + dw + " " + dh + '">';
+        if (isStars()) {
+          // Same star tile as the preview, minus the background rect:
+          // transparent, stars only (left-right staggered, rotation
+          // mirrored when 旋轉對稱 is on,
+          // line/filled and each star rotated as set),
+          // rotated as a whole.
+          return (
+            head +
+            "<defs>" + starPattern(false) + "</defs>" +
+            '<rect width="' + dw + '" height="' + dh + '" fill="url(#stars)"/>' +
+            "</svg>"
+          );
+        }
+        if (isGrid()) {
+          // Same grid tile as the preview, minus the background
+          // rect behind it: transparent backing, pattern only
+          // (line grid, or checkerboard rectangles — in the
+          // three-colour cycle the background-colour cells are
+          // drawn too, so all three colours stay), rotated as a
+          // whole.
+          return (
+            head +
+            "<defs>" + gridPattern(false) + "</defs>" +
+            '<rect width="' + dw + '" height="' + dh + '" fill="url(#grid)"/>' +
+            "</svg>"
+          );
+        }
+        if (isDots()) {
+          // Same dot tile as the preview, minus the background rect:
+          // transparent, circles only (staggered, line/filled as set),
+          // rotated as a whole.
+          return (
+            head +
+            "<defs>" + dotPattern(false) + "</defs>" +
+            '<rect width="' + dw + '" height="' + dh + '" fill="url(#dots)"/>' +
+            "</svg>"
+          );
+        }
+        if (!waveToggle.checked) {
+          // Same pattern tile as the preview, minus the background rect:
+          // one stripe per tile (two when the dash stagger or 雙色交替
+          // is on, so odd stripes can sit shifted one up / one down
+          // and alternate theme / second colour), rotated as a whole.
+          var tileH = dashed ? dashPitch : pitch;
+          var cols = (dashed && offsetPct > 0) || dualToggle.checked ? 2 : 1;
+          var tileW = pitch * cols;
+          var rects = "";
+          for (var i = 0; i < cols; i++) {
+            // Wrap-around copy one tile to the left, as in the preview,
+            // so a stripe wider than the pitch (negative gap) bleeds
+            // into the next tile exactly the same way.
+            [-tileW, 0].forEach(function (wrap) {
+              var x = i * pitch + wrap;
+              if (x + t <= 0 || x >= tileW) return;
+              if (!dashed) {
+                rects +=
+                  '<rect x="' + x + '" width="' + t + '" height="' + tileH +
+                  '" fill="' + patternColor(i) + '"/>';
+              } else {
+                var s = (((i % 2) * offsetPct) % 100 * dashPitch) / 100;
+                rects +=
+                  '<rect x="' + x + '" y="' + s + '" width="' + t + '" height="' + dashLen +
+                  '" fill="' + patternColor(i) + '"/>';
+                if (s + dashLen > dashPitch) {
+                  rects +=
+                    '<rect x="' + x + '" y="' + (s - dashPitch) + '" width="' + t +
+                    '" height="' + dashLen + '" fill="' + patternColor(i) + '"/>';
+                }
+              }
+            });
+          }
+          return (
+            head +
+            "<defs>" +
+            '<pattern id="lines" width="' + tileW + '" height="' + tileH +
+            '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+            rects +
+            "</pattern></defs>" +
+            '<rect width="' + dw + '" height="' + dh + '" fill="url(#lines)"/>' +
+            "</svg>"
+          );
+        }
+        // Wave: explicit stroked paths in the same rotated space as the
+        // preview, so amplitude can cross neighbouring lines; dashes and
+        // both alternating staggers carry over unchanged.
+        var amp = Number(waveAmp.value);
+        var wavelength = Number(waveLength.value);
+        var waveOffsetPct = Number(waveOffset.value);
+        var geo = waveGeometry(dw, dh, Number(angle.value), pitch, amp, t, wavelength, 300000);
+        var steps = Math.ceil((geo.vEnd - geo.vStart) / geo.step);
+        var paths = "";
+        for (var n = geo.nStart; n <= geo.nEnd; n++) {
+          var parity = ((n % 2) + 2) % 2;
+          var centerU = n * pitch + t / 2;
+          var shift = (parity * waveOffsetPct * wavelength) / 100;
+          var d = "";
+          for (var k = 0; k <= steps; k++) {
+            var v = Math.min(geo.vStart + k * geo.step, geo.vEnd);
+            var u = waveU(centerU, shift, v, amp, wavelength);
+            d += (k === 0 ? "M" : "L") +
+              (Math.round(u * 100) / 100) + " " + (Math.round(v * 100) / 100);
+          }
+          var dashAttr = "";
+          if (dashed) {
+            var dashShift = (parity * offsetPct * dashPitch) / 100;
+            dashAttr =
+              ' stroke-dasharray="' + dashLen + " " + dashGap.value + '"' +
+              ' stroke-dashoffset="' + (dashShift ? dashPitch - dashShift : 0) + '"';
+          }
+          paths +=
+            '<path d="' + d + '" fill="none" stroke="' + patternColor(parity) +
+            '" stroke-width="' + t + '" stroke-linejoin="round"' + dashAttr + "/>";
+        }
+        return (
+          head +
+          '<g transform="rotate(' + angle.value + ')">' + paths + "</g>" +
+          "</svg>"
+        );
+      }
+
+      function exportSvg(token, w, h, threeColor) {
+        // Same paint-first defer as the raster export: a wave
+        // SVG builds a long path string synchronously.
+        requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+        if (token !== generationToken) return;
+        try {
+          var filename = modeFilePrefix() + w + "x" + h + ".svg";
+          var file = new File([buildSvg(w, h)], filename, {
+            type: "image/svg+xml",
+          });
+          showExportPreview(file, "svg", w, h, null, threeColor);
+        } catch (e) {
+          failExportPreview("svg");
+        }
+        });
+        });
+      }
+
+      // Picking a format regenerates the preview at once;
+      // typing a size or DPI debounces, re-checking the safety
+      // estimate live so the warning and the disabled actions
+      // track the numbers. Leaving a field writes the clamped
+      // value back (generation itself reads the normalized
+      // value without disturbing what is being typed).
+      formatInputs.forEach(function (el) {
+        el.addEventListener("change", function () {
+          updateExportFormatLabels();
+          refreshExportSafety();
+          scheduleExportPreview(0);
+        });
+      });
+      [exportWidth, exportHeight].forEach(function (el) {
+        el.addEventListener("input", function () {
+          refreshExportSafety();
+          scheduleExportPreview(400);
+        });
+        el.addEventListener("change", function () {
+          clampSize(el);
+        });
+      });
+      exportDpi.addEventListener("input", function () {
+        scheduleExportPreview(400);
+      });
+      exportDpi.addEventListener("change", function () {
+        clampDpi();
+      });
+      updateExportFormatLabels();
+      refreshExportSafety();
+    </script>
+  </body>
+</html>
