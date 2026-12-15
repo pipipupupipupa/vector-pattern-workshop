@@ -4,8 +4,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='64' height='64' fill='%23fdf1f4'/%3E%3Cpath d='M-10 42L42-10' stroke='%23f7c8d8' stroke-width='11'/%3E%3Cpath d='M-10 64L64-10' stroke='%23c3d9f2' stroke-width='11'/%3E%3Cpath d='M12 74L74 12' stroke='%23c8e8d5' stroke-width='11'/%3E%3Cpolygon points='32,15 36.4,25.8 47.9,26.9 39.2,34.4 41.9,45.6 32,39.4 22.1,45.6 24.8,34.4 16.1,26.9 27.6,25.8' fill='%23ffffff' stroke='%23b7a6e8' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E" />
     <title>向量背景圖樣工坊</title>
+    <meta name="description" content="來看看我做的背景圖吧！在瀏覽器裡製作直線、圓點、星型、格子背景圖樣，輸出 JPG、PNG、SVG。" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13141a" />
+    <!-- Share preview card: fixed for every link to the site.
+         og:image must be an absolute URL for Threads and other
+         crawlers, so it points at og-image.png beside index.html
+         on the published site (upload that file with index.html). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="向量背景圖樣工坊" />
+    <meta property="og:title" content="向量背景圖樣工坊" />
+    <meta property="og:description" content="來看看我做的背景圖吧！在瀏覽器裡製作直線、圓點、星型、格子背景圖樣，輸出 JPG、PNG、SVG。" />
+    <meta property="og:url" content="https://pipipupupipupa.github.io/vector-pattern-workshop/" />
+    <meta property="og:image" content="https://pipipupupipupa.github.io/vector-pattern-workshop/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="粉彩斜紋、圓點與星星組成的背景圖樣" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="向量背景圖樣工坊" />
+    <meta name="twitter:description" content="來看看我做的背景圖吧！在瀏覽器裡製作直線、圓點、星型、格子背景圖樣，輸出 JPG、PNG、SVG。" />
+    <meta name="twitter:image" content="https://pipipupupipupa.github.io/vector-pattern-workshop/og-image.png" />
     <style>
       :root {
         color-scheme: light dark;
@@ -406,7 +426,8 @@
         grid-template-columns: 1fr 1fr;
         gap: 10px;
       }
-      .export-actions.single { grid-template-columns: 1fr; }
+      /* 分享 / 下載檔案 share the row; 分享 takes the
+         primary style. */
       .export-actions button,
       .export-actions a {
         height: 46px;
@@ -426,7 +447,7 @@
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
-      .btn-share {
+      .btn-share-work {
         border: 1px solid var(--accent);
         background: var(--accent);
         color: var(--accent-ink);
@@ -436,12 +457,6 @@
         background: var(--panel);
         color: var(--ink);
       }
-      .export-actions.single .btn-download {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: var(--accent-ink);
-      }
-      .export-actions button[hidden] { display: none; }
       .export-actions button:disabled,
       .export-actions a.is-disabled {
         opacity: 0.5;
@@ -1146,8 +1161,8 @@
           <p class="export-status export-warning" id="exportWarning" aria-live="polite"></p>
           <p class="export-status" id="exportStatus" aria-live="polite"></p>
 
-          <div class="export-actions" id="exportActions">
-            <button type="button" class="btn-share" id="exportShare" hidden>儲存／分享</button>
+          <div class="export-actions">
+            <button type="button" class="btn-share-work" id="exportShareWork">分享</button>
             <a class="btn-download" id="exportDownload" href="#" download>下載檔案</a>
           </div>
 
@@ -4150,7 +4165,7 @@
       // covers the first render, before the export controls
       // below exist.
       function refreshExportSafety() {
-        if (!exportWidth || !exportShare || !exportDownload) return;
+        if (!exportWidth || !exportDownload) return;
         var estimate = estimateExport(
           normalizedSizeValue(exportWidth), normalizedSizeValue(exportHeight)
         );
@@ -4227,8 +4242,7 @@
       var exportPreviewEmpty = document.getElementById("exportPreviewEmpty");
       var exportFilename = document.getElementById("exportFilename");
       var exportMeta = document.getElementById("exportMeta");
-      var exportActions = document.getElementById("exportActions");
-      var exportShare = document.getElementById("exportShare");
+      var exportShareWork = document.getElementById("exportShareWork");
       var exportDownload = document.getElementById("exportDownload");
       var exportHint = document.getElementById("exportHint");
       var formatInputs = document.querySelectorAll('input[name="exportFormat"]');
@@ -4236,7 +4250,7 @@
       // The preview is the actual generated file, regenerated
       // whenever the format, size, DPI or (underneath the modal)
       // the pattern changes, so the save actions always hand over
-      // exactly what is shown — and 儲存／分享 can call
+      // exactly what is shown — and 分享 can call
       // navigator.share straight from the tap, with the file
       // already ready. previewStale marks the shown file as not
       // matching the current selection (regeneration pending,
@@ -4257,30 +4271,6 @@
         return (bytes / (1024 * 1024)).toFixed(1) + " MB";
       }
 
-      function canShareFile(file) {
-        try {
-          return !!(
-            navigator.share &&
-            navigator.canShare &&
-            navigator.canShare({ files: [file] })
-          );
-        } catch (e) {
-          return false;
-        }
-      }
-
-      // Whether file sharing looks available at all, probed once
-      // so the actions row has its final shape before the first
-      // preview finishes generating; after that the real file
-      // decides (SVG sharing is the case that can differ).
-      var shareProbe = false;
-      try {
-        shareProbe = canShareFile(
-          new File([""], "preview.jpg", { type: "image/jpeg" })
-        );
-      } catch (e) {
-        shareProbe = false;
-      }
 
       // Filename and info line for the current selection. The
       // file size joins once generation finishes; until then the
@@ -4303,16 +4293,12 @@
       }
 
       function refreshExportActions() {
-        if (!exportShare || !exportDownload) return;
+        if (!exportDownload) return;
         var blockedForFormat =
           selectedFormat() === "svg" ? svgBlocked : rasterBlocked;
         var disabled =
           generating || previewStale || blockedForFormat || !currentFile;
-        var shareable = currentFile ? canShareFile(currentFile) : shareProbe;
-        exportShare.hidden = !shareable;
-        exportActions.className =
-          "export-actions" + (shareable ? "" : " single");
-        exportShare.disabled = disabled;
+        if (exportShareWork) exportShareWork.disabled = disabled;
         exportDownload.classList.toggle("is-disabled", disabled);
         exportDownload.setAttribute("aria-disabled", disabled ? "true" : "false");
       }
@@ -4442,18 +4428,97 @@
         }
       }
 
-      exportShare.addEventListener("click", function () {
-        if (!currentFile || previewStale || generating) return;
-        navigator.share({ files: [currentFile], title: currentFile.name })
-          .then(function () {
-            exportHint.textContent = "儲存／分享完成";
-          })
-          .catch(function (err) {
-            if (err && err.name === "AbortError") return; // user cancelled
-            exportHint.textContent =
-              "分享失敗。請使用「下載檔案」；未開始下載時，請長按圖片儲存，或右鍵圖片另存";
+
+      // 分享： hand the finished image to the system share sheet
+      // together with an invitation line and the site link, so
+      // the post carries the picture the person just made (the
+      // fixed preview card on the link itself cannot). Some
+      // browsers accept files + text but not files + url, so the
+      // payloads are tried in order and the link rides inside
+      // the text in the second one. Where file sharing is not
+      // available at all, fall back to copying the site link so
+      // it can be pasted next to the downloaded image.
+      var SITE_URL =
+        "https://pipipupupipupa.github.io/vector-pattern-workshop/";
+      var SHARE_TEXT = "來看看我做的背景圖吧！";
+
+      function copySiteLink() {
+        function done() {
+          exportHint.textContent =
+            "已複製網站連結。請先下載圖片，再貼上連結一起分享";
+        }
+        function fail() {
+          exportHint.textContent =
+            "複製失敗。網站連結：" + SITE_URL;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(SITE_URL).then(done, function () {
+            legacyCopySiteLink(done, fail);
           });
-      });
+        } else {
+          legacyCopySiteLink(done, fail);
+        }
+      }
+
+      function legacyCopySiteLink(done, fail) {
+        var area = document.createElement("textarea");
+        area.value = SITE_URL;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        area.remove();
+        if (ok) done(); else fail();
+      }
+
+      if (exportShareWork) {
+        exportShareWork.addEventListener("click", function () {
+          if (!currentFile || previewStale || generating) return;
+          if (!navigator.share) {
+            copySiteLink();
+            return;
+          }
+          var payloads = [
+            {
+              files: [currentFile],
+              title: "向量背景圖樣工坊",
+              text: SHARE_TEXT,
+              url: SITE_URL
+            },
+            {
+              files: [currentFile],
+              title: "向量背景圖樣工坊",
+              text: SHARE_TEXT + "\n" + SITE_URL
+            }
+          ];
+          var payload = null;
+          for (var i = 0; i < payloads.length; i++) {
+            if (!navigator.canShare || navigator.canShare(payloads[i])) {
+              payload = payloads[i];
+              break;
+            }
+          }
+          if (!payload) {
+            copySiteLink();
+            return;
+          }
+          navigator.share(payload)
+            .then(function () {
+              exportHint.textContent = "分享完成";
+            })
+            .catch(function (err) {
+              if (err && err.name === "AbortError") return; // user cancelled
+              copySiteLink();
+            });
+        });
+      }
 
       // Plain anchor download with a fresh object URL, used when
       // the save picker below is unavailable or refused.
