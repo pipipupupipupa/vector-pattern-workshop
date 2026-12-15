@@ -8,7 +8,7 @@
     <title>向量背景圖樣工坊</title>
     <meta name="description" content="來看看我做的背景圖吧！在瀏覽器裡製作直線、圓點、星型、格子背景圖樣，輸出 JPG、PNG、SVG。" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f7" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#13141a" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141414" />
     <!-- Share preview card: fixed for every link to the site.
          og:image must be an absolute URL for Threads and other
          crawlers, so it points at image.png beside index.html
@@ -39,32 +39,46 @@
         --accent: #262936;
         --accent-ink: #ffffff;
         --soft: #eef0f5;
-        --filter-strong: #6d5bd0;
-        --filter-ink: #5a48b8;
-        --filter-soft: #ece8fb;
-        --filter-active-ink: #ffffff;
+        /* Filter colours are hue-free greys (R = G = B): a mid
+           grey for the active tab, switches and sliders, so it
+           stays distinct from the near-black pattern accent.
+           Only the author's name link in the welcome notice
+           keeps its pink. */
+        --filter-strong: #8c8c8c;
+        --filter-ink: #595959;
+        --filter-soft: #e9e9e9;
+        --filter-active-ink: #1a1a1a;
+        --name-pink: #c6108d;
         --shadow: 0 10px 28px rgba(28, 30, 44, 0.16);
         --shadow-sm: 0 2px 10px rgba(28, 30, 44, 0.12);
+        --overlay: rgba(18, 19, 26, 0.48);
+        --knob-shadow: 0 1px 4px rgba(18, 19, 26, 0.28);
         --radius: 16px;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #13141a;
-          --panel: #1e2029;
-          --card: #1e2029;
-          --ink: #f2f3f8;
-          --ink-2: #a7abb9;
-          --line: #303341;
-          --track: #383c4d;
-          --accent: #f2f3f8;
-          --accent-ink: #1e2029;
-          --soft: #282b37;
-          --filter-strong: #7a68d8;
-          --filter-ink: #c9bffb;
-          --filter-soft: #2d2950;
-          --filter-active-ink: #ffffff;
+          /* Neutral greys only (R = G = B), each at the same
+             lightness as the blue-grey it replaced; the filter
+             greys are lifted a step so they stay visible here. */
+          --bg: #141414;
+          --panel: #202020;
+          --card: #202020;
+          --ink: #f3f3f3;
+          --ink-2: #ababab;
+          --line: #333333;
+          --track: #3c3c3c;
+          --accent: #f3f3f3;
+          --accent-ink: #202020;
+          --soft: #2b2b2b;
+          --filter-strong: #a8a8a8;
+          --filter-ink: #e6e6e6;
+          --filter-soft: #3d3d3d;
+          --filter-active-ink: #1a1a1a;
+          --name-pink: #ffc9ee;
           --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
           --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
+          --overlay: rgba(18, 18, 18, 0.48);
+          --knob-shadow: 0 1px 4px rgba(18, 18, 18, 0.28);
         }
       }
       * { box-sizing: border-box; }
@@ -237,7 +251,7 @@
         display: grid;
         place-items: center;
         padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        background: rgba(18, 19, 26, 0.48);
+        background: var(--overlay);
         z-index: 20;
       }
       .export-overlay[hidden] { display: none; }
@@ -480,7 +494,7 @@
         display: grid;
         place-items: center;
         padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        background: rgba(18, 19, 26, 0.48);
+        background: var(--overlay);
         z-index: 30;
       }
       .welcome-overlay[hidden] { display: none; }
@@ -511,7 +525,7 @@
       }
       .welcome-text + .welcome-text { margin-top: 14px; }
       .welcome-text a {
-        color: var(--filter-ink);
+        color: var(--name-pink);
         font-weight: 600;
         text-decoration: underline;
         text-underline-offset: 2px;
@@ -562,7 +576,7 @@
       }
 
       /* ---- Controls below the preview ----
-         Grouped into sections （基本調整 / 顏色 / 排列與同步 /
+         Grouped into sections （基本調整 / 顏色 / 排列 /
          樣式細節）; every control is the same card: label row with
          a value chip, then the slider / swatch / switch. */
       .controls {
@@ -648,7 +662,7 @@
       .value:empty { display: none; }
 
       /* Pattern mode switch: 直線 / 圓點 / 星型 / 格子， with the
-         濾鏡 tab beside them in a different colour (pale violet)
+         濾鏡 tab beside them in a different shade (mid grey)
          so it reads as a different kind of control: the pattern
          modes pick what is drawn, 濾鏡 only changes which
          controls are shown and never changes the pattern mode. */
@@ -740,7 +754,7 @@
         outline: 2px solid var(--filter-strong);
         outline-offset: 1px;
       }
-      /* The filter section carries the tab's violet into its
+      /* The filter section carries the tab's grey into its
          switch, slider and value chip. */
       .filter-section {
         --accent: var(--filter-strong);
@@ -824,8 +838,12 @@
       }
       input[type="color"]:disabled { cursor: default; }
 
-      /* Checkbox options as switches: label left, switch right,
-         the whole card is the tap target. */
+      /* Every checkbox is an on/off slider switch — styled on
+         the input itself, not on its wrapper, so no checkbox
+         anywhere falls back to a native tick box. In the toggle
+         cards the label sits left, the switch right, and the
+         whole card is the tap target; the small 數值同步 switch
+         only overrides the size further down. */
       .control--toggle { padding: 0; min-height: 58px; }
       .checkbox-field {
         flex: 1;
@@ -842,7 +860,7 @@
         user-select: none;
         -webkit-user-select: none;
       }
-      .checkbox-field input[type="checkbox"] {
+      input[type="checkbox"] {
         -webkit-appearance: none;
         appearance: none;
         flex: none;
@@ -856,7 +874,7 @@
         cursor: pointer;
         transition: background 150ms ease;
       }
-      .checkbox-field input[type="checkbox"]::after {
+      input[type="checkbox"]::after {
         content: "";
         position: absolute;
         top: 3px;
@@ -865,17 +883,18 @@
         height: 21px;
         border-radius: 50%;
         background: #ffffff;
-        box-shadow: 0 1px 4px rgba(18, 19, 26, 0.28);
+        box-shadow: var(--knob-shadow);
         transition: transform 150ms ease;
       }
-      .checkbox-field input[type="checkbox"]:checked { background: var(--accent); }
-      .checkbox-field input[type="checkbox"]:checked::after { transform: translateX(19px); }
-      .checkbox-field input[type="checkbox"]:focus-visible {
+      input[type="checkbox"]:checked { background: var(--accent); }
+      input[type="checkbox"]:checked::after { transform: translateX(19px); }
+      input[type="checkbox"]:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
-      .checkbox-field:has(input:disabled) { cursor: default; }
-      .checkbox-field input[type="checkbox"]:disabled { cursor: default; }
+      .checkbox-field:has(input:disabled),
+      .sync-toggle:has(input:disabled) { cursor: default; }
+      input[type="checkbox"]:disabled { cursor: default; }
       /* Lock mark: this switch is left alone by 數值隨機.
          Only the switches 數值隨機 never touches carry it
          （雙色交替 / 節點亂數 / 馬賽克 / 網點 / 模糊 / 噪點）, so the
@@ -892,6 +911,75 @@
         opacity: 0.85;
       }
       .lock-mark svg { width: 12px; height: 12px; display: block; }
+
+      /* 數值同步 as a small on/off switch above the pair it
+         links （星型左右/上下間距， 格子左右/上下長度）: the two
+         slider cards sit side by side in one two-column unit,
+         and the switch pill is centred above them on a bracket
+         whose legs point at each card's top centre, so the three
+         read as one group at every width. The reserved strip on
+         top leaves clear air between the pill and the cards
+         below it — the bracket legs stop short of the cards
+         too, so nothing sits flush against them. The pill's tap
+         area extends a little past its small visual size. */
+      .sync-pair {
+        grid-column: span 2;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding-top: 44px;
+      }
+      .sync-pair[hidden] { display: none; }
+      .sync-link {
+        position: absolute;
+        top: 12px;
+        left: calc(25% - 3px);
+        right: calc(25% - 3px);
+        height: 26px;
+        border: 1px solid var(--line);
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        pointer-events: none;
+      }
+      .sync-toggle {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 25px;
+        padding: 0 6px 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        box-shadow: var(--shadow-sm);
+        color: var(--ink-2);
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .sync-toggle::before {
+        content: "";
+        position: absolute;
+        inset: -8px -4px;
+      }
+      .sync-toggle:has(input:checked) { color: var(--ink); }
+      .sync-toggle.is-disabled { opacity: 0.42; cursor: default; }
+      .sync-toggle input[type="checkbox"] { width: 29px; height: 16px; }
+      .sync-toggle input[type="checkbox"]::after {
+        top: 2px;
+        left: 2px;
+        width: 12px;
+        height: 12px;
+      }
+      .sync-toggle input[type="checkbox"]:checked::after { transform: translateX(13px); }
 
       /* 虛線 / 波浪 pair inside one wide card */
       .control--pair { grid-column: span 2; }
@@ -932,8 +1020,8 @@
       @media (prefers-reduced-motion: reduce) {
         .random-toggle, .export-toggle, .export-actions button,
         .export-actions a, .mode-option, .scheme-option, .format-option,
-        .checkbox-field input[type="checkbox"],
-        .checkbox-field input[type="checkbox"]::after { transition: none; }
+        input[type="checkbox"],
+        input[type="checkbox"]::after { transition: none; }
       }
 
       @media (max-width: 720px) {
@@ -951,6 +1039,11 @@
         .control { padding: 12px 14px 8px; min-height: 74px; }
         .control--toggle { padding: 0; min-height: 56px; }
         .control--angle { grid-column: 1 / -1; }
+        /* Two columns: the sync pair takes a full row, so
+           星型大小 takes the full row above it instead of
+           leaving an empty cell beside it. */
+        .control--star-size { grid-column: 1 / -1; }
+        .sync-pair { gap: 10px; }
         .mode-option { height: 48px; font-size: 13.5px; gap: 3px; }
         .mode-option svg { width: 15px; height: 15px; }
         .export-toggle { padding: 0 20px; }
@@ -1033,17 +1126,21 @@
         .mode-section { margin-bottom: 12px; }
         /* The right column is narrower than the old full-width
            strip, so cards sit two across; the angle slider takes
-           the full row. Very wide windows (or short ones, where
-           the preview shrinks and the column grows) get three
-           across again via the controls' own width. */
+           the full row, and 星型大小 takes a full row too so the
+           sync pair below it stays together. Very wide windows
+           (or short ones, where the preview shrinks and the
+           column grows) get three across again via the controls'
+           own width, with 星型大小 back beside the pair. */
         .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .control--angle { grid-column: 1 / -1; }
+        .control--star-size { grid-column: 1 / -1; }
         .mode-option { height: 52px; }
         @container (min-width: 640px) {
           .section-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
           .section-grid--colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .control--angle { grid-column: auto; }
+          .control--star-size { grid-column: auto; }
         }
       }
     </style>
@@ -1220,7 +1317,7 @@
               <div class="control control--toggle">
                 <label class="checkbox-field" for="mosaicToggle">
                   <span class="toggle-label">馬賽克<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                  <input id="mosaicToggle" type="checkbox" aria-controls="mosaicSize" />
+                  <input id="mosaicToggle" type="checkbox" role="switch" aria-controls="mosaicSize" />
                 </label>
               </div>
               <div class="control is-disabled" id="mosaicSizeControl">
@@ -1228,12 +1325,12 @@
                   <label for="mosaicSize">格子大小</label>
                   <span class="value" id="mosaicSizeValue"></span>
                 </div>
-                <input id="mosaicSize" type="range" min="2" max="30" step="1" value="12" disabled />
+                <input id="mosaicSize" type="range" min="2" max="30" step="1" value="3" disabled />
               </div>
               <div class="control control--toggle">
                 <label class="checkbox-field" for="halftoneToggle">
                   <span class="toggle-label">網點<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                  <input id="halftoneToggle" type="checkbox" aria-controls="halftoneSize" />
+                  <input id="halftoneToggle" type="checkbox" role="switch" aria-controls="halftoneSize" />
                 </label>
               </div>
               <div class="control is-disabled" id="halftoneSizeControl">
@@ -1241,12 +1338,12 @@
                   <label for="halftoneSize">網點大小</label>
                   <span class="value" id="halftoneSizeValue"></span>
                 </div>
-                <input id="halftoneSize" type="range" min="4" max="40" step="1" value="12" disabled />
+                <input id="halftoneSize" type="range" min="4" max="40" step="1" value="10" disabled />
               </div>
               <div class="control control--toggle">
                 <label class="checkbox-field" for="blurToggle">
                   <span class="toggle-label">模糊<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                  <input id="blurToggle" type="checkbox" aria-controls="blurStrength" />
+                  <input id="blurToggle" type="checkbox" role="switch" aria-controls="blurStrength" />
                 </label>
               </div>
               <div class="control is-disabled" id="blurStrengthControl">
@@ -1259,7 +1356,7 @@
               <div class="control control--toggle">
                 <label class="checkbox-field" for="noiseToggle">
                   <span class="toggle-label">噪點<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                  <input id="noiseToggle" type="checkbox" aria-controls="noiseStrength" />
+                  <input id="noiseToggle" type="checkbox" role="switch" aria-controls="noiseStrength" />
                 </label>
               </div>
               <div class="control is-disabled" id="noiseStrengthControl">
@@ -1317,26 +1414,33 @@
               </div>
               <input id="dotDeformY" type="range" min="10" max="200" step="5" value="100" />
             </div>
-            <div class="control" hidden>
+            <div class="control control--star-size" hidden>
               <div class="control-head">
                 <label for="starSize">星型大小</label>
                 <span class="value" id="starSizeValue"></span>
               </div>
               <input id="starSize" type="range" min="1" max="150" step="1" value="42" />
             </div>
-            <div class="control" hidden>
-              <div class="control-head">
-                <label for="starGapX">左右間距</label>
-                <span class="value" id="starGapXValue"></span>
+            <div class="sync-pair" id="starGapPair" hidden>
+              <span class="sync-link" aria-hidden="true"></span>
+              <label class="sync-toggle" for="starGapSync">
+                <span>數值同步</span>
+                <input id="starGapSync" type="checkbox" role="switch" aria-controls="starGapX starGapY" />
+              </label>
+              <div class="control">
+                <div class="control-head">
+                  <label for="starGapX">左右間距</label>
+                  <span class="value" id="starGapXValue"></span>
+                </div>
+                <input id="starGapX" type="range" min="-100" max="100" step="1" value="26" />
               </div>
-              <input id="starGapX" type="range" min="-100" max="100" step="1" value="26" />
-            </div>
-            <div class="control" hidden>
-              <div class="control-head">
-                <label for="starGapY">上下間距</label>
-                <span class="value" id="starGapYValue"></span>
+              <div class="control">
+                <div class="control-head">
+                  <label for="starGapY">上下間距</label>
+                  <span class="value" id="starGapYValue"></span>
+                </div>
+                <input id="starGapY" type="range" min="-100" max="100" step="1" value="26" />
               </div>
-              <input id="starGapY" type="range" min="-100" max="100" step="1" value="26" />
             </div>
             <div class="control" hidden>
               <div class="control-head">
@@ -1352,19 +1456,39 @@
               </div>
               <input id="starDeformY" type="range" min="10" max="200" step="5" value="100" />
             </div>
-            <div class="control" hidden>
-              <div class="control-head">
-                <label for="gridCellWidth">左右長度</label>
-                <span class="value" id="gridCellWidthValue"></span>
+            <div class="sync-pair" id="gridCellPair" hidden>
+              <span class="sync-link" aria-hidden="true"></span>
+              <label class="sync-toggle" for="gridCellSync">
+                <span>數值同步</span>
+                <input id="gridCellSync" type="checkbox" role="switch" aria-controls="gridCellWidth gridCellHeight" checked />
+              </label>
+              <div class="control">
+                <div class="control-head">
+                  <label for="gridCellWidth">左右長度</label>
+                  <span class="value" id="gridCellWidthValue"></span>
+                </div>
+                <input id="gridCellWidth" type="range" min="1" max="150" step="1" value="64" />
               </div>
-              <input id="gridCellWidth" type="range" min="1" max="150" step="1" value="64" />
+              <div class="control">
+                <div class="control-head">
+                  <label for="gridCellHeight">上下長度</label>
+                  <span class="value" id="gridCellHeightValue"></span>
+                </div>
+                <input id="gridCellHeight" type="range" min="1" max="150" step="1" value="64" />
+              </div>
             </div>
-            <div class="control" hidden>
+            <div class="control control--toggle" hidden>
+              <label class="checkbox-field" for="gridDiamondToggle">
+                <span>菱形</span>
+                <input id="gridDiamondToggle" type="checkbox" role="switch" aria-controls="gridSkew" />
+              </label>
+            </div>
+            <div class="control" id="gridSkewControl" hidden>
               <div class="control-head">
-                <label for="gridCellHeight">上下長度</label>
-                <span class="value" id="gridCellHeightValue"></span>
+                <label for="gridSkew">斜角</label>
+                <span class="value" id="gridSkewValue"></span>
               </div>
-              <input id="gridCellHeight" type="range" min="1" max="150" step="1" value="64" />
+              <input id="gridSkew" type="range" min="-60" max="60" step="5" value="0" />
             </div>
             <div class="control control--angle">
               <div class="control-head">
@@ -1403,49 +1527,37 @@
               <div class="control control--toggle">
                 <label class="checkbox-field" for="dualToggle">
                   <span class="toggle-label">雙色交替<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                  <input id="dualToggle" type="checkbox" aria-controls="secondColor" />
+                  <input id="dualToggle" type="checkbox" role="switch" aria-controls="secondColor" />
                 </label>
               </div>
             </div>
           </section>
 
-          <section class="control-section" id="arrangementSection" data-modes="dots stars grid" hidden>
-            <div class="section-head"><h2>排列與同步</h2></div>
+          <section class="control-section" id="arrangementSection" data-modes="dots stars" hidden>
+            <div class="section-head"><h2>排列</h2></div>
             <div class="section-grid">
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="dotOffset">
                 <span>左右錯開</span>
-                <input id="dotOffset" type="checkbox"  checked />
-              </label>
-            </div>
-            <div class="control control--toggle" hidden>
-              <label class="checkbox-field" for="starGapSync">
-                <span>數值同步</span>
-                <input id="starGapSync" type="checkbox" aria-controls="starGapX starGapY" />
+                <input id="dotOffset" type="checkbox" role="switch"  checked />
               </label>
             </div>
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starOffset">
                 <span>左右錯開</span>
-                <input id="starOffset" type="checkbox" aria-controls="starKeepSpacing" checked />
+                <input id="starOffset" type="checkbox" role="switch" aria-controls="starKeepSpacing" checked />
               </label>
             </div>
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starKeepSpacing">
                 <span>斜鄰等距</span>
-                <input id="starKeepSpacing" type="checkbox"  checked />
+                <input id="starKeepSpacing" type="checkbox" role="switch"  checked />
               </label>
             </div>
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starVisualSpacing">
                 <span>視覺同間距</span>
-                <input id="starVisualSpacing" type="checkbox" aria-controls="starGapY starGapSync starKeepSpacing" />
-              </label>
-            </div>
-            <div class="control control--toggle" hidden>
-              <label class="checkbox-field" for="gridCellSync">
-                <span>數值同步</span>
-                <input id="gridCellSync" type="checkbox" aria-controls="gridCellWidth gridCellHeight" checked />
+                <input id="starVisualSpacing" type="checkbox" role="switch" aria-controls="starGapY starGapSync starKeepSpacing" />
               </label>
             </div>
             </div>
@@ -1461,11 +1573,11 @@
                 <div class="style-options">
                   <label class="checkbox-field" for="dashToggle">
                     <span>虛線</span>
-                    <input id="dashToggle" type="checkbox" aria-controls="dashLength dashGap dashOffset" />
+                    <input id="dashToggle" type="checkbox" role="switch" aria-controls="dashLength dashGap dashOffset" />
                   </label>
                   <label class="checkbox-field" for="waveToggle">
                     <span>波浪</span>
-                    <input id="waveToggle" type="checkbox" aria-controls="waveAmp waveLength waveOffset" />
+                    <input id="waveToggle" type="checkbox" role="switch" aria-controls="waveAmp waveLength waveOffset" />
                   </label>
                 </div>
               </div>
@@ -1486,7 +1598,7 @@
             <div class="control control--toggle is-disabled" id="dashOffsetControl">
               <label class="checkbox-field" for="dashOffset">
                 <span>上下錯開</span>
-                <input id="dashOffset" type="checkbox"  checked disabled />
+                <input id="dashOffset" type="checkbox" role="switch"  checked disabled />
               </label>
             </div>
             <div class="control is-disabled" id="waveAmpControl">
@@ -1513,7 +1625,7 @@
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="dotLineToggle">
                 <span>線條</span>
-                <input id="dotLineToggle" type="checkbox" aria-controls="dotLineWidth" />
+                <input id="dotLineToggle" type="checkbox" role="switch" aria-controls="dotLineWidth" />
               </label>
             </div>
             <div class="control is-disabled" id="dotLineWidthControl" hidden>
@@ -1540,7 +1652,7 @@
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starInnerSmooth">
                 <span>內角平滑</span>
-                <input id="starInnerSmooth" type="checkbox" checked />
+                <input id="starInnerSmooth" type="checkbox" role="switch" checked />
               </label>
             </div>
             <div class="control" hidden>
@@ -1553,7 +1665,7 @@
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starNodeJitterToggle">
                 <span class="toggle-label">節點亂數<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                <input id="starNodeJitterToggle" type="checkbox" aria-controls="starNodeJitterAmount" />
+                <input id="starNodeJitterToggle" type="checkbox" role="switch" aria-controls="starNodeJitterAmount" />
               </label>
             </div>
             <div class="control is-disabled" id="starNodeJitterAmountControl" hidden>
@@ -1573,13 +1685,13 @@
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starRotationSymmetric">
                 <span>旋轉對稱</span>
-                <input id="starRotationSymmetric" type="checkbox" aria-controls="starRotation" />
+                <input id="starRotationSymmetric" type="checkbox" role="switch" aria-controls="starRotation" />
               </label>
             </div>
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="starLineToggle">
                 <span>線條</span>
-                <input id="starLineToggle" type="checkbox" aria-controls="starLineWidth" />
+                <input id="starLineToggle" type="checkbox" role="switch" aria-controls="starLineWidth" />
               </label>
             </div>
             <div class="control is-disabled" id="starLineWidthControl" hidden>
@@ -1592,7 +1704,7 @@
             <div class="control control--toggle" hidden>
               <label class="checkbox-field" for="checkerToggle">
                 <span>棋盤格</span>
-                <input id="checkerToggle" type="checkbox" aria-controls="gridLineWidth" />
+                <input id="checkerToggle" type="checkbox" role="switch" aria-controls="gridLineWidth" />
               </label>
             </div>
             <div class="control" id="gridLineWidthControl" hidden>
@@ -1637,6 +1749,7 @@
       var starDeformX = document.getElementById("starDeformX");
       var starDeformY = document.getElementById("starDeformY");
       var starGapSync = document.getElementById("starGapSync");
+      var starGapPair = document.getElementById("starGapPair");
       var starOffset = document.getElementById("starOffset");
       var starKeepSpacing = document.getElementById("starKeepSpacing");
       var starVisualSpacing = document.getElementById("starVisualSpacing");
@@ -1653,6 +1766,9 @@
       var gridCellWidth = document.getElementById("gridCellWidth");
       var gridCellHeight = document.getElementById("gridCellHeight");
       var gridCellSync = document.getElementById("gridCellSync");
+      var gridCellPair = document.getElementById("gridCellPair");
+      var gridSkew = document.getElementById("gridSkew");
+      var gridDiamondToggle = document.getElementById("gridDiamondToggle");
       var gridLineWidth = document.getElementById("gridLineWidth");
       var checkerToggle = document.getElementById("checkerToggle");
       var modeInputs = document.querySelectorAll('input[name="patternMode"]');
@@ -2430,7 +2546,7 @@
         var on = starVisualSpacing.checked;
         [starGapY, starGapSync].forEach(function (el) {
           el.disabled = on;
-          el.closest(".control").classList.toggle("is-disabled", on);
+          el.closest(".control, .sync-toggle").classList.toggle("is-disabled", on);
         });
         var keepDisabled = on || !starOffset.checked;
         starKeepSpacing.disabled = keepDisabled;
@@ -2440,7 +2556,7 @@
       // The 濾鏡 tab beside the pattern modes only switches
       // which controls are shown: while it is active the filter
       // section replaces the pattern sections (基本調整 / 顏色 /
-      // 排列與同步 / 樣式細節）, and the pattern mode itself —
+      // 排列 / 樣式細節）, and the pattern mode itself —
       // radio, preview and exports — is untouched, so the
       // 模糊 / 噪點 effect applies to whatever pattern is current.
       // Clicking any pattern mode (including the current one)
@@ -2476,14 +2592,18 @@
         [dotSize, dotGap, dotDeformX, dotDeformY, dotOffset, dotLineToggle, dotLineWidth].forEach(function (el) {
           el.closest(".control").hidden = mode !== "dots";
         });
-        [starSize, starGapX, starGapY, starDeformX, starDeformY, starGapSync, starOffset, starKeepSpacing, starVisualSpacing, starPoints, starInner, starInnerSmooth, starTipSmooth,
+        [starSize, starDeformX, starDeformY, starOffset, starKeepSpacing, starVisualSpacing, starPoints, starInner, starInnerSmooth, starTipSmooth,
          starNodeJitterToggle, starNodeJitterAmount,
          starRotation, starRotationSymmetric, starLineToggle, starLineWidth].forEach(function (el) {
           el.closest(".control").hidden = mode !== "stars";
         });
-        [gridCellWidth, gridCellHeight, gridCellSync, gridLineWidth, checkerToggle].forEach(function (el) {
+        [gridDiamondToggle, gridSkew, gridLineWidth, checkerToggle].forEach(function (el) {
           el.closest(".control").hidden = mode !== "grid";
         });
+        // The sync pairs （左右/上下 sliders with the small
+        // 數值同步 switch above them) show and hide as one unit.
+        starGapPair.hidden = mode !== "stars";
+        gridCellPair.hidden = mode !== "grid";
         syncViewSections();
         // In star mode the shared angle turns the whole pattern, so it is
         // labelled apart from the per-star 星型旋轉 slider.
@@ -3047,6 +3167,23 @@
       // second colour by column while the horizontal lines
       // alternate by row (drawn after the verticals, so they win
       // at the crossings), and that tile doubles.
+      // 斜角 shears the whole grid sideways (skewX, -60 to 60
+      // degrees, 0 by default): the checkerboard squares lean
+      // into parallelograms and the line grid into slanted cells,
+      // then 整體旋轉 turns the sheared grid as a whole — in the
+      // patternTransform list the skew sits after the rotate, so
+      // it is applied first. The canvas export applies the same
+      // shear inside its rotation, so all three match.
+      // 菱形 instead maps each cell rectangle to a true diamond
+      // (point up and down, left-right symmetric) whose width is
+      // 左右長度 and height is 上下長度： the matrix sends the
+      // cell corners to top, right, bottom and left tips, so
+      // widening or heightening a cell moves both opposite tips
+      // at once rather than shearing one side. The same cell
+      // colours, checkerboard parity and three-colour cycle ride
+      // along unchanged, and 整體旋轉 still turns the result as a
+      // whole. While 菱形 is on the 斜角 slider greys out (its
+      // value is kept for when 菱形 turns off again).
       // The same tile feeds preview and SVG export, and the canvas
       // export draws the same cells, so all three match.
       // In the three-colour cycle the background-colour cells are
@@ -3055,10 +3192,29 @@
       // drop the background rect behind the tile); in the
       // two-colour board the odd cells return null from
       // checkerCellColor and show whatever is underneath.
+      // Line-grid band widths in cell coordinates. Normally both
+      // are just 線條粗細. Under the 菱形 matrix a band of that
+      // width would come out thinner across the line, and by a
+      // different factor in each diagonal direction whenever the
+      // diamond is wider than tall or the reverse, so each band
+      // is widened by the inverse factor: both diagonal lines
+      // then measure exactly 線條粗細 across, like the orthogonal
+      // grid. Preview tile and canvas export share this, so they
+      // match.
+      function gridLineWidths(cellW, cellH) {
+        var lw = Number(gridLineWidth.value);
+        if (!gridDiamondToggle.checked) return { u: lw, v: lw };
+        return {
+          u: lw * Math.sqrt(1 + (cellW / cellH) * (cellW / cellH)),
+          v: lw * Math.sqrt(1 + (cellH / cellW) * (cellH / cellW))
+        };
+      }
+
       function gridPattern(includeBg) {
         var cellW = Number(gridCellWidth.value);
         var cellH = Number(gridCellHeight.value);
         var checker = checkerToggle.checked;
+        var diamond = gridDiamondToggle.checked;
         var dual = dualToggle.checked;
         var tileCells = checker && dual ? 3 : checker || dual ? 2 : 1;
         var tileW = cellW * tileCells;
@@ -3078,23 +3234,30 @@
             }
           }
         } else if (dual) {
-          var dlw = Number(gridLineWidth.value);
+          var dlw = gridLineWidths(cellW, cellH);
           inner +=
-            '<rect width="' + dlw + '" height="' + tileH + '" fill="' + patternColor(0) + '"/>' +
-            '<rect x="' + cellW + '" width="' + dlw + '" height="' + tileH +
+            '<rect width="' + dlw.u + '" height="' + tileH + '" fill="' + patternColor(0) + '"/>' +
+            '<rect x="' + cellW + '" width="' + dlw.u + '" height="' + tileH +
             '" fill="' + patternColor(1) + '"/>' +
-            '<rect width="' + tileW + '" height="' + dlw + '" fill="' + patternColor(0) + '"/>' +
-            '<rect y="' + cellH + '" width="' + tileW + '" height="' + dlw +
+            '<rect width="' + tileW + '" height="' + dlw.v + '" fill="' + patternColor(0) + '"/>' +
+            '<rect y="' + cellH + '" width="' + tileW + '" height="' + dlw.v +
             '" fill="' + patternColor(1) + '"/>';
         } else {
-          var lw = Number(gridLineWidth.value);
+          var lw = gridLineWidths(cellW, cellH);
           inner +=
-            '<rect width="' + lw + '" height="' + cellH + '" fill="' + lineColor.value + '"/>' +
-            '<rect width="' + cellW + '" height="' + lw + '" fill="' + lineColor.value + '"/>';
+            '<rect width="' + lw.u + '" height="' + cellH + '" fill="' + lineColor.value + '"/>' +
+            '<rect width="' + cellW + '" height="' + lw.v + '" fill="' + lineColor.value + '"/>';
         }
+        // 菱形 matrix: cell corner (0,0) is the top tip,
+        // (cellW,0) the right tip, (cellW,cellH) the bottom tip
+        // and (0,cellH) the left tip.
+        var cellTransform = diamond
+          ? "matrix(0.5 " + cellH / (2 * cellW) + " " + -cellW / (2 * cellH) + " 0.5 0 0)"
+          : "skewX(" + gridSkew.value + ")";
         return (
           '<pattern id="grid" width="' + tileW + '" height="' + tileH +
-          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value + ')">' +
+          '" patternUnits="userSpaceOnUse" patternTransform="rotate(' + angle.value +
+          ") " + cellTransform + '">' +
           inner +
           "</pattern>"
         );
@@ -3110,14 +3273,18 @@
           "</svg>";
         document.getElementById("gridCellWidthValue").textContent = gridCellWidth.value + "px";
         document.getElementById("gridCellHeightValue").textContent = gridCellHeight.value + "px";
+        document.getElementById("gridSkewValue").textContent = gridSkew.value + "°";
         document.getElementById("gridLineWidthValue").textContent = gridLineWidth.value + "px";
         document.getElementById("angleValue").textContent = angle.value + "°";
         document.getElementById("lineColorValue").textContent = lineColor.value;
         document.getElementById("bgColorValue").textContent = bgColor.value;
         gridLineWidth.disabled = checker;
         document.getElementById("gridLineWidthControl").classList.toggle("is-disabled", checker);
+        gridSkew.disabled = gridDiamondToggle.checked;
+        document.getElementById("gridSkewControl").classList.toggle("is-disabled", gridDiamondToggle.checked);
         paintRange(gridCellWidth);
         paintRange(gridCellHeight);
+        paintRange(gridSkew);
         paintRange(gridLineWidth);
         paintRange(angle);
       }
@@ -3366,7 +3533,7 @@
         renderSampledPreview();
       }
 
-      [thickness, gap, angle, dashLength, dashGap, waveAmp, waveLength, waveOffset, dotSize, dotGap, dotDeformX, dotDeformY, dotLineWidth, starSize, starDeformX, starDeformY, starPoints, starInner, starTipSmooth, starNodeJitterAmount, starRotation, starLineWidth, gridLineWidth, lineColor, secondColor, bgColor, mosaicSize, halftoneSize, blurStrength, noiseStrength].forEach(function (el) {
+      [thickness, gap, angle, dashLength, dashGap, waveAmp, waveLength, waveOffset, dotSize, dotGap, dotDeformX, dotDeformY, dotLineWidth, starSize, starDeformX, starDeformY, starPoints, starInner, starTipSmooth, starNodeJitterAmount, starRotation, starLineWidth, gridSkew, gridLineWidth, lineColor, secondColor, bgColor, mosaicSize, halftoneSize, blurStrength, noiseStrength].forEach(function (el) {
         el.addEventListener("input", render);
       });
       // With 數值同步 on, moving either star gap slider copies
@@ -3435,6 +3602,10 @@
       // checkerboard (and greys out the line width) or back, so
       // preview and exports move together.
       checkerToggle.addEventListener("change", render);
+      // 菱形 checkbox: render() swaps the skew for the symmetric
+      // diamond matrix (and greys out 斜角） or back, so preview
+      // and exports move together.
+      gridDiamondToggle.addEventListener("change", render);
       // 雙色交替 checkbox: render() re-colours the pattern through
       // patternColor() and greys / un-greys the second-colour
       // picker, so preview and exports move together.
@@ -3921,6 +4092,12 @@
             : chance(0.7) ? randInt(28, 96) : randInt(96, 150);
           gridCellWidth.value = gW;
           gridCellHeight.value = gH;
+          // 菱形 rolls too; 斜角 still rolls a multiple of 5
+          // either way (mostly a moderate lean, sometimes out to
+          // the full 60 degrees) even while 菱形 greys it out, so
+          // turning 菱形 off afterwards keeps a rolled lean.
+          gridDiamondToggle.checked = chance(0.5);
+          gridSkew.value = chance(0.7) ? randInt(-6, 6) * 5 : randInt(-12, 12) * 5;
           checkerToggle.checked = chance(0.5);
           // Rolled even while 棋盤格 greys it out, like the dash /
           // wave sub-sliders; capped well inside the shorter cell
@@ -4087,13 +4264,28 @@
         } else if (isGrid()) {
           var cellW = Number(gridCellWidth.value);
           var cellH = Number(gridCellHeight.value);
+          // 斜角 shear widens the extent the cells must cover
+          // sideways by |tan| times the up-down extent. 菱形
+          // widens both cell-coordinate extents instead: u spans
+          // the width plus (cellW / cellH) times the height, v
+          // the height plus (cellH / cellW) times the width, and
+          // the canvas loop walks that whole bounding box.
+          var gridExtentU;
+          var gridExtentV = extentV;
+          if (gridDiamondToggle.checked) {
+            gridExtentU = extentU + (cellW / cellH) * extentV;
+            gridExtentV = extentV + (cellH / cellW) * extentU;
+          } else {
+            gridExtentU = extentU +
+              Math.abs(Math.tan((Number(gridSkew.value) * Math.PI) / 180)) * extentV;
+          }
           if (checkerToggle.checked) {
             // Two-colour boards only draw the even cells; the
             // three-colour cycle draws every cell.
-            shapes = (extentU / cellW + 2) * (extentV / cellH + 2) *
+            shapes = (gridExtentU / cellW + 2) * (gridExtentV / cellH + 2) *
               (dualToggle.checked ? 1 : 0.5);
           } else {
-            shapes = extentU / cellW + extentV / cellH + 4;
+            shapes = gridExtentU / cellW + gridExtentV / cellH + 4;
           }
           units = shapes;
         } else {
@@ -4689,16 +4881,39 @@
         }
         // Rotate by the same angle as the preview pattern
         // (around the top-left origin) and draw across the full
-        // extent the rotated design corners cover.
+        // extent the rotated design corners cover. In grid mode
+        // 斜角 also shears the pattern sideways inside that
+        // rotation (the preview tile's skewX), so the corner
+        // extent is un-sheared as well: a design corner first
+        // un-rotates to (x, y) = (u + k*v, v), leaving u = x - k*y
+        // and v = y. 菱形 applies its symmetric matrix there
+        // instead — x = (u - (cellW/cellH)*v) / 2,
+        // y = ((cellH/cellW)*u + v) / 2 — which inverts to
+        // u = x + (cellW/cellH)*y, v = y - (cellH/cellW)*x.
         var rad = (Number(angle.value) * Math.PI) / 180;
         var cos = Math.cos(rad);
         var sin = Math.sin(rad);
+        var gridDiamond = isGrid() && gridDiamondToggle.checked;
+        var diamondCellW = Number(gridCellWidth.value);
+        var diamondCellH = Number(gridCellHeight.value);
+        var gridShear = isGrid() && !gridDiamond
+          ? Math.tan((Number(gridSkew.value) * Math.PI) / 180)
+          : 0;
         var corners = [
           [-margin, -margin], [dw + margin, -margin],
           [-margin, dh + margin], [dw + margin, dh + margin]
         ];
-        var us = corners.map(function (p) { return p[0] * cos + p[1] * sin; });
-        var vs = corners.map(function (p) { return -p[0] * sin + p[1] * cos; });
+        var unrotated = corners.map(function (p) {
+          return [p[0] * cos + p[1] * sin, -p[0] * sin + p[1] * cos];
+        });
+        var vs = unrotated.map(function (q) {
+          return gridDiamond ? q[1] - (diamondCellH / diamondCellW) * q[0] : q[1];
+        });
+        var us = unrotated.map(function (q) {
+          return gridDiamond
+            ? q[0] + (diamondCellW / diamondCellH) * q[1]
+            : q[0] - gridShear * q[1];
+        });
         var minU = Math.min.apply(null, us);
         var maxU = Math.max.apply(null, us);
         var minV = Math.min.apply(null, vs);
@@ -4708,6 +4923,12 @@
         ctx.scale(scale, scale);
         ctx.translate(margin, margin);
         ctx.rotate(rad);
+        if (gridDiamond) {
+          ctx.transform(
+            0.5, diamondCellH / (2 * diamondCellW),
+            -diamondCellW / (2 * diamondCellH), 0.5, 0, 0
+          );
+        } else if (gridShear) ctx.transform(1, 0, gridShear, 1, 0, 0);
         if (isStars()) {
           // Same grid as the preview tile, in the rotated space: columns
           // one colPitch (size plus left-right gap) apart and rows one
@@ -4845,14 +5066,14 @@
               }
             }
           } else {
-            var glw = Number(gridLineWidth.value);
+            var glw = gridLineWidths(cellW, cellH);
             for (var gv = Math.floor(minU / cellW); gv * cellW < maxU; gv++) {
               ctx.fillStyle = patternColor(gv);
-              ctx.fillRect(gv * cellW, minV, glw, maxV - minV);
+              ctx.fillRect(gv * cellW, minV, glw.u, maxV - minV);
             }
             for (var gh = Math.floor(minV / cellH); gh * cellH < maxV; gh++) {
               ctx.fillStyle = patternColor(gh);
-              ctx.fillRect(minU, gh * cellH, maxU - minU, glw);
+              ctx.fillRect(minU, gh * cellH, maxU - minU, glw.v);
             }
           }
         } else if (waveToggle.checked) {
