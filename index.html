@@ -174,14 +174,24 @@
          action bar) never scroll away; only the controls below
          the tabs scroll. The column spans the full width so
          the action bar lines up with the tab bar, and the
-         square itself is capped by height — the action bar
-         (44px: a 30px row with 7px above and below it) and
-         the tab bar (50px: a 36px row with 7px above and
-         below it), plus at least ~230px
-         of scrollable controls stay on screen even on short
-         viewports, with a 160px floor so the pattern stays
-         legible in landscape. On tall phones the cap exceeds
-         the screen width and the square is full-bleed. */
+         square is full-bleed with it — flush with both screen
+         edges, never shrunk and centred with empty bands down
+         its sides when an in-app browser (Threads and the
+         like) leaves a short viewport. The controls take
+         whatever height is left under the square (.controls
+         is the flexible row) and scroll in it, so a shorter
+         viewport means a shorter controls area, not a
+         narrower preview. The one cap left is a safety floor
+         for viewports too short to hold the full-width square
+         at all: the action bar (44px: a 30px row with 7px
+         above and below it) and the tab bar (50px: a 36px row
+         with 7px above and below it) always stay on screen
+         under it, and the square never drops below 160px, so
+         the pattern stays legible however short the viewport
+         gets. Landscape keeps the old height cap instead (see
+         below): there the screen is wider than it is tall, so
+         a full-width square would push the controls off the
+         bottom entirely. */
       .preview-column {
         flex: none;
         display: flex;
@@ -192,8 +202,19 @@
         position: relative;
         flex: none;
         align-self: center;
-        width: min(100%, max(160px, calc(100dvh - 324px)));
+        width: min(100%, max(160px, calc(100dvh - 94px)));
         aspect-ratio: 1 / 1;
+      }
+      /* Landscape in the stacked layout: cap the square by
+         height as before, leaving the action bar, the tab
+         bar and ~230px of scrollable controls on screen,
+         with the same 160px floor. Desktop (min-width:
+         960px, below) is a side-by-side layout and never
+         takes this rule. */
+      @media (max-width: 959px) and (orientation: landscape) {
+        .preview-wrap {
+          width: min(100%, max(160px, calc(100dvh - 324px)));
+        }
       }
       .preview { position: absolute; inset: 0; }
       /* Frame line on the top and sides only: no line along
@@ -1931,7 +1952,7 @@
           margin: 0 clamp(20px, 2.5vw, 36px) 0 clamp(20px, 3vw, 44px);
         }
         /* Desktop keeps the square at the column's full width;
-           the phone height cap does not apply here. */
+           the phone sizing above does not apply here. */
         .preview-wrap { width: 100%; }
         .preview {
           border-radius: 20px;
