@@ -462,7 +462,7 @@
         outline-offset: 1px;
       }
       /* 節慶 / 四季配色 buttons under the 明暗 picker, in
-         the same card language as the old 聖誕 button:
+         the same card language as the old 聖誕節 button:
          plain colour dots (colours set inline by the
          script from each palette's data) and the name. The
          current palettes sit side by side (one alone takes
@@ -4217,10 +4217,10 @@
     "端午の節句",
     "단오"
   ],
-  "中秋": [
-    "中秋",
+  "中秋節": [
+    "中秋节",
     "Mid-Autumn Festival",
-    "中秋",
+    "中秋節",
     "추석"
   ],
   "萬聖節": [
@@ -4229,8 +4229,8 @@
     "ハロウィン",
     "할로윈"
   ],
-  "聖誕": [
-    "圣诞",
+  "聖誕節": [
+    "圣诞节",
     "Christmas",
     "クリスマス",
     "크리스마스"
@@ -10523,7 +10523,7 @@
       // tone indices, curated so the pattern hues stay
       // readable against the background hue — never the
       // same combination twice in a row for that palette.
-      // The hues keep the palette's identity (聖誕 stays
+      // The hues keep the palette's identity (聖誕節 stays
       // red / green / gold / cream, 夏季 keeps its five
       // tropical hues), but saturation and brightness
       // follow the 明暗 picker exactly as 顏色隨機 does:
@@ -10561,16 +10561,16 @@
       // or not 雙色交替 is on, ready for when it is.
       //
       // Which palettes are "current" follows the device
-      // date: a palette is current in its months (聖誕
+      // date: a palette is current in its months (聖誕節
       // only 1-25 December, its days range). Current
       // palettes are shown directly, side by side — a
       // festival and a season can be current together
-      // （聖誕 + 冬季 in December, 新年 + 冬季 in January,
+      // （聖誕節 + 冬季 in December, 新年 + 冬季 in January,
       // 情人節 alongside both in February). Every palette, current ones
       // included, also sits in the folded 其他配色 grid,
       // so any of them can be used any time of year.
       // 冬季 runs December to
-      // February, so after 聖誕 ends on 25 December it
+      // February, so after 聖誕節 ends on 25 December it
       // stays current on its own through the month's end.
       //
       // Tone ranges are [hueMin, hueMax, satMin, satMax,
@@ -10581,7 +10581,7 @@
       // the saturation ceiling). Dots are the
       // representative colours shown on the button, in
       // tone order.
-      // 聖誕 keeps its original six tone variants (deep /
+      // 聖誕節 keeps its original six tone variants (deep /
       // bright green, red / deep red) behind its four
       // dots.
       var PALETTES = [
@@ -10658,7 +10658,7 @@
           combos: [[0, 2, 1], [2, 0, 1], [1, 2, 0], [3, 1, 0], [0, 1, 3], [0, 1, 2]]
         },
         {
-          id: "midautumn", name: "中秋", group: "節慶", months: [9],
+          id: "midautumn", name: "中秋節", group: "節慶", months: [9],
           // 深藍 / 月黃 / 奶油 / 銀白
           tones: [
             [222, 238, 52, 72, 26, 42],
@@ -10682,9 +10682,9 @@
           combos: [[1, 2, 0], [2, 1, 0], [1, 3, 0], [3, 1, 2], [1, 0, 3], [2, 0, 1]]
         },
         {
-          id: "christmas", name: "聖誕", group: "節慶", months: [12], days: [1, 25],
+          id: "christmas", name: "聖誕節", group: "節慶", months: [12], days: [1, 25],
           // 深綠 / 亮綠 / 紅 / 深紅 / 奶油 / 金 (the
-          // original 聖誕 tones, unchanged)
+          // original 聖誕節 tones, unchanged)
           tones: [
             [142, 154, 58, 76, 26, 38],
             [138, 150, 48, 66, 50, 62],
