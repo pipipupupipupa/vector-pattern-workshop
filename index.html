@@ -2,7 +2,11 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- maximum-scale / user-scalable keep a double tap from
+         zooming the page while operating (and recording) the
+         tool; touch-action: manipulation in the stylesheet
+         below covers browsers that ignore these. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CclipPath id='c'%3E%3Crect width='64' height='64' rx='14'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='64' height='64' fill='%23fdf1f4'/%3E%3Cpath d='M-10 42L42-10' stroke='%23f7c8d8' stroke-width='11'/%3E%3Cpath d='M-10 64L64-10' stroke='%23c3d9f2' stroke-width='11'/%3E%3Cpath d='M12 74L74 12' stroke='%23c8e8d5' stroke-width='11'/%3E%3Cpolygon points='32,15 36.4,25.8 47.9,26.9 39.2,34.4 41.9,45.6 32,39.4 22.1,45.6 24.8,34.4 16.1,26.9 27.6,25.8' fill='%23ffffff' stroke='%23b7a6e8' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E" />
     <title>向量背景圖樣工坊</title>
@@ -118,6 +122,15 @@
         }
       }
       * { box-sizing: border-box; }
+      /* No double-tap zoom anywhere: manipulation still allows
+         panning (so the controls scroll as before) but drops
+         the double-tap zoom gesture, so rapid taps on the
+         buttons while recording never zoom the page. The more
+         specific rules below keep their own behaviour —
+         sliders keep touch-action: pan-y (horizontal drags
+         adjust, vertical swipes scroll), and placed images
+         and colour drag handles keep touch-action: none. */
+      * { touch-action: manipulation; }
       /* The page itself never scrolls: the preview stack stays
          fixed at the top (left column on desktop) and only
          .controls scrolls, so the pattern is always visible
