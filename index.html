@@ -360,7 +360,7 @@
         background: var(--action-bar-bg);
       }
       /* 配色方式 picker （同色 / 類似 / 對比 / 互補） and the
-         明暗 picker below it （淺色 / 深色 / 全域） inside the
+         明暗 picker below it （淺色 / 深色 / 鮮豔 / 全域） inside the
          顏色設定 page: segmented controls, full width,
          two characters per option in one row. Sized exactly
          like the pattern tab frame (.pattern-options /
@@ -413,55 +413,102 @@
         outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
-      /* 聖誕配色 button under the 明暗 picker, shown only
-         1-25 December (the script unhides it in season):
-         four plain colour dots, the label, and a small
-         期間限定 tag, in the same card language. */
-      .christmas-button {
+      /* 節慶 / 四季配色 buttons under the 明暗 picker, in
+         the same card language as the old 聖誕 button:
+         plain colour dots (colours set inline by the
+         script from each palette's data) and the name. The
+         current palettes sit side by side (one alone takes
+         the full row; three wrap two-plus-one); every
+         palette also lives in the folded 其他配色 grid
+         below, two across, usable any time of year.
+         Content wraps inside a half-width button rather
+         than overflowing it. */
+      .palette-current {
         display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .palette-current:empty { display: none; }
+      .palette-button {
+        display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 4px 8px;
+        min-width: 0;
         /* Same height and text size as the image action
-           buttons, so it sits at the controls' scale. */
-        height: 44px;
+           buttons, so it sits at the controls' scale;
+           min-height because wrapped content may grow. */
+        min-height: 44px;
+        padding: 6px 8px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
         background: var(--card);
         color: var(--ink);
         font-size: 14px;
         font-weight: 700;
+        white-space: nowrap;
         cursor: pointer;
         transition: background 140ms ease, transform 80ms ease;
       }
-      .christmas-button[hidden] { display: none; }
-      .christmas-button:active { transform: scale(0.98); }
-      .christmas-button:focus-visible {
+      .palette-current .palette-button { flex: 1 1 calc(50% - 5px); }
+      .palette-current .palette-button:only-child { flex-basis: 100%; }
+      .palette-button:active { transform: scale(0.98); }
+      .palette-button:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
-      .christmas-dots {
+      .palette-dots {
         display: inline-flex;
         gap: 4px;
       }
-      .christmas-dots span {
+      .palette-dots span {
         width: 12px;
         height: 12px;
         border-radius: 50%;
         border: 1px solid var(--line);
       }
-      .christmas-dots .dot-green { background: #175c36; }
-      .christmas-dots .dot-red { background: #bf2a30; }
-      .christmas-dots .dot-cream { background: #fdf3da; }
-      .christmas-dots .dot-gold { background: #d9a441; }
-      .christmas-tag {
-        padding: 2px 8px;
+      /* 其他配色 fold toggle: same card, quieter text,
+         label left and chevron right; the chevron turns
+         over while the grid below is open. */
+      .palette-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        padding: 6px 14px;
         border: 1px solid var(--line);
-        border-radius: 999px;
-        background: var(--soft);
-        color: var(--ink-2);
-        font-size: 11.5px;
+        border-radius: var(--radius);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 14px;
         font-weight: 600;
+        cursor: pointer;
+        transition: background 140ms ease, transform 80ms ease;
+      }
+      .palette-toggle:active { transform: scale(0.98); }
+      .palette-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .palette-toggle svg {
+        flex: none;
+        color: var(--ink-2);
+        transition: transform 140ms ease;
+      }
+      .palette-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+      .palette-others {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .palette-others[hidden] { display: none; }
+      .palette-group-label {
+        grid-column: 1 / -1;
+        margin: 2px 0 -2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
       }
       /* The joined random pair: the wrapper carries the one
          faint shadow and each button keeps only its outer
@@ -941,6 +988,11 @@
       .report-preview-wrap img {
         max-height: min(640px, 56dvh);
       }
+      /* 送出回報 is the primary action and takes the full
+         row; 下載檔案 takes the full row under it as the
+         secondary action. */
+      .report-submit,
+      .report-download { grid-column: 1 / -1; }
 
       /* 回報問題 sits at the very bottom of the controls, past
          every pattern / filter / image section and below the
@@ -1563,8 +1615,8 @@
       }
 
       @media (hover: hover) {
-        .btn-download:hover, .christmas-button:hover,
-        .report-button:hover,
+        .btn-download:hover, .palette-button:hover,
+        .palette-toggle:hover, .report-button:hover,
         .image-add:hover, .image-actions button:hover:not(:disabled) {
           background: var(--soft);
         }
@@ -1584,7 +1636,8 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .random-toggle, .export-toggle, .export-actions button,
-        .christmas-button, .report-button, .color-block, .color-handle, .color-lock,
+        .palette-button, .palette-toggle, .palette-toggle svg,
+        .report-button, .color-block, .color-handle, .color-lock,
         .export-actions a, .mode-option, .scheme-option, .format-option,
         input[type="checkbox"],
         input[type="checkbox"]::after { transition: none; }
@@ -1842,8 +1895,11 @@
       <!-- Report modal: the same centred panel as the export
            modal. 回報問題 (at the bottom of the controls)
            generates one PNG — the current pattern on top, every
-           current setting as text below — and shows it here for
-           分享 / 下載檔案 / long-press saving. -->
+           current setting as text below — and shows it here.
+           送出回報 opens the report form in a new tab with the
+           same settings text prefilled for the visitor to
+           confirm and submit; 下載檔案 / long-press saving
+           keep the image path. -->
       <div class="export-overlay report-overlay" id="reportOverlay" hidden>
         <div class="export-panel report-panel" id="reportPanel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
           <div class="export-head">
@@ -1864,11 +1920,11 @@
           <p class="export-status" id="reportStatus" aria-live="polite"></p>
 
           <div class="export-actions">
-            <button type="button" class="btn-share-work" id="reportShare" disabled>分享</button>
-            <a class="btn-download is-disabled" id="reportDownload" href="#" download aria-disabled="true">下載檔案</a>
+            <a class="btn-share-work report-submit is-disabled" id="reportSubmit" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">送出回報</a>
+            <a class="btn-download report-download is-disabled" id="reportDownload" href="#" download aria-disabled="true">下載檔案</a>
           </div>
 
-          <p class="export-hint" id="reportHint" aria-live="polite">未開始下載時，請長按圖片儲存，或右鍵圖片另存</p>
+          <p class="export-hint" id="reportHint" aria-live="polite">送出回報會在新分頁開啟表單，設定文字已自動填入，確認後提交即可。未開始下載時，請長按圖片儲存，或右鍵圖片另存</p>
         </div>
       </div>
 
@@ -1878,8 +1934,8 @@
       <div class="welcome-overlay" id="welcomeOverlay">
         <div class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
           <button type="button" class="welcome-close" id="welcomeClose" aria-label="關閉">×</button>
-          <h2 class="welcome-title" id="welcomeTitle">歡迎！</h2>
-          <p class="welcome-text">首先感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，也不會蒐集任何資料<br />加入的圖片只會在自己的裝置上處理<br />請放心遊玩<br />但<strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎到 <a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
+          <h2 class="welcome-title" id="welcomeTitle">歡迎光臨！</h2>
+          <p class="welcome-text">首先！感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，平時不會蒐集資料<br />僅在主動回報問題時，蒐集回報的文字<br />加入的圖片只會在自己的裝置上處理，請放心遊玩<br /><strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎填寫表單或是到<a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
           <p class="welcome-text">感謝你的閱讀</p>
           <button type="button" class="welcome-confirm" id="welcomeConfirm">確認</button>
         </div>
@@ -1924,7 +1980,7 @@
                area while open (mode bar and pattern / filter /
                image sections hide; the preview stays visible).
                Holds everything colour-related: 配色方式， 明暗，
-               the seasonal 聖誕配色 button, 雙色交替，
+               the 節慶 / 四季配色 buttons, 雙色交替，
                and the three colour blocks
                （第一色 / 第二色 / 背景色）, shared by every
                pattern mode. -->
@@ -1947,7 +2003,7 @@
                 互補
               </label>
             </div>
-            <div class="scheme-options" role="radiogroup" aria-label="明暗：淺色、深色、全域">
+            <div class="scheme-options" role="radiogroup" aria-label="明暗：淺色、深色、鮮豔、全域">
               <label class="scheme-option">
                 <input type="radio" name="colorTone" value="light" checked />
                 淺色
@@ -1957,18 +2013,25 @@
                 深色
               </label>
               <label class="scheme-option">
+                <input type="radio" name="colorTone" value="vivid" />
+                鮮豔
+              </label>
+              <label class="scheme-option">
                 <input type="radio" name="colorTone" value="global" />
                 全域
               </label>
             </div>
-            <!-- 聖誕配色 (期間限定): hidden in the markup and
-                 unhidden by the script only from 1 to
-                 25 December. -->
-            <button type="button" class="christmas-button" id="christmasButton" aria-label="聖誕配色（期間限定）：隨機套用一組聖誕配色到未鎖定的第一色、第二色與背景色" hidden>
-              <span class="christmas-dots" aria-hidden="true"><span class="dot-green"></span><span class="dot-red"></span><span class="dot-cream"></span><span class="dot-gold"></span></span>
-              聖誕
-              <span class="christmas-tag">期間限定</span>
+            <!-- 節慶 / 四季配色： the script fills the current
+                 row with the palettes whose period covers
+                 today's date (device-local), side by side,
+                 and the folded grid with every palette, so
+                 any of them can be used any time. -->
+            <div class="palette-current" id="paletteCurrent"></div>
+            <button type="button" class="palette-toggle" id="paletteToggle" aria-expanded="false" aria-controls="paletteOthers">
+              其他配色
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
+            <div class="palette-others" id="paletteOthers" hidden></div>
             <div class="control control--toggle">
               <label class="checkbox-field" for="dualToggle">
                 <span class="toggle-label">雙色交替<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
@@ -2549,7 +2612,7 @@
           <section class="control-section report-section" aria-label="回報問題">
             <div class="section-head"><h2>回報</h2></div>
             <button type="button" class="report-button" id="reportButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="reportPanel">回報問題</button>
-            <p class="report-hint">生成一張包含目前底圖（不含放置圖片）與設定資料的圖片，可下載後傳送回報。</p>
+            <p class="report-hint">生成包含目前底圖（不含放置圖片）與設定資料的回報，可直接送出，或下載圖片後傳送。</p>
           </section>
 
         </div>
@@ -6172,8 +6235,9 @@
       // on the colour settings page now).
       // 顏色隨機 recolours background and pattern together
       // following the picked scheme and 明暗 tone （淺色 pastel
-      // macaron by default, 深色 a dark pairing, 全域 the full
-      // brightness / saturation range);
+      // macaron by default, 深色 a dark pairing, 鮮豔 bright
+      // and saturated, 全域 the full brightness / saturation
+      // range);
       // 數值隨機 re-rolls the current
       // mode's sliders and checkboxes (whole-pattern rotation
       // included) without touching the colours, the mode itself or
@@ -6213,7 +6277,7 @@
       // independently: in 淺色, keeping brightness high is what
       // stops any grey or black creeping into the pastel, and
       // capping saturation at 30 keeps it a clean pale tint
-      // rather than a vivid one; 深色 and 全域 roll their own
+      // rather than a vivid one; 深色 / 鮮豔 / 全域 roll their own
       // saturation / brightness ranges in the same space.
       function hsbToHex(h, s, b) {
         h = ((h % 360) + 360) % 360;
@@ -6358,7 +6422,13 @@
       // the two pattern colours a clear step brighter (and a
       // step apart from each other) — at a moderate saturation
       // of about 25-55, low in brightness but never near pure
-      // black and never grey-muddy. 全域 rolls saturation and
+      // black and never grey-muddy. 鮮豔 rolls bright and
+      // saturated but still layered — the background a clear
+      // bright tint, the two pattern colours vivid at high
+      // saturation in two brightness sub-tiers a step apart
+      // and a step deeper than the background, so the trio
+      // reads fresh and distinct rather than neon mush.
+      // 全域 rolls saturation and
       // brightness across the full range, pale to vivid and
       // light to dark, but the three brightnesses are dealt
       // from separated low / mid / high tiers so the colours
@@ -6518,7 +6588,7 @@
         var themeWheel = hsvToWheel(themeHue);
         var secondHue = wheelToHsv(themeWheel + secondOffset);
         var bgHue = wheelToHsv(themeWheel + bgOffset);
-        // The 明暗 plan for 深色 / 全域 (淺色 keeps its original
+        // The 明暗 plan for 深色 / 鮮豔 / 全域 (淺色 keeps its original
         // rolls below and needs no plan): one saturation /
         // brightness pair per position, dealt so the three
         // brightnesses stay layered. 深色 puts the background
@@ -6527,7 +6597,14 @@
         // 47-57, dealt either way round) so 第一色 and 第二色
         // also read apart, all at a moderate saturation inside
         // 25-55 — dark, but never near pure black or grey.
-        // 全域 deals the three positions one brightness each
+        // 鮮豔 puts the background lightest as a clear bright
+        // tint (brightness 94-100, saturation 32-50 — well
+        // past 淺色's pale 16-22) and the pattern colours
+        // vivid in two sub-tiers (62-72 and 78-88, dealt
+        // either way round) at saturation 66-90, the deeper
+        // tier a touch richer, so all three stay bright and
+        // saturated with a clear brightness step between
+        // each pair. 全域 deals the three positions one brightness each
         // from separated low (18-34), mid (46-62) and high
         // (74-92) tiers in any order, with saturation rolled
         // 24-92, so a press can land pale or vivid, light or
@@ -6557,6 +6634,22 @@
                 first: { sat: randInt(32, 55), bright: patternBrights[0] },
                 second: { sat: randInt(32, 55), bright: patternBrights[1] },
                 bg: { sat: randInt(26, 42), bright: randInt(14, 22) }
+              };
+            }
+            if (tone === "vivid") {
+              var vividBrights = [randInt(62, 72), randInt(78, 88)];
+              if (chance(0.5)) vividBrights.reverse();
+              function vividSat(bright) {
+                return bright <= 72 ? randInt(72, 90) : randInt(66, 86);
+              }
+              return {
+                first: {
+                  sat: vividSat(vividBrights[0]), bright: vividBrights[0]
+                },
+                second: {
+                  sat: vividSat(vividBrights[1]), bright: vividBrights[1]
+                },
+                bg: { sat: randInt(32, 50), bright: randInt(94, 100) }
               };
             }
             var brights = [randInt(18, 34), randInt(46, 62), randInt(74, 92)];
@@ -6611,14 +6704,14 @@
         // In 淺色 it is a clean pale tint a step deeper than
         // the background, saturation capped at 30 and
         // brightness kept high so no grey or black creeps in;
-        // in 深色 / 全域 it takes its saturation / brightness
+        // in 深色 / 鮮豔 / 全域 it takes its saturation / brightness
         // from the 明暗 plan for its position. Either way it is
         // moved just enough — by saturation and brightness
         // alone — only when its hue sits close to the
         // background's, where hue alone cannot separate it:
         // 淺色 deepens (saturation first, still capped at 30,
         // then brightness down to a bright floor), while 深色 /
-        // 全域 step brightness away from the background's
+        // 鮮豔 / 全域 step brightness away from the background's
         // (brighter when already the brighter of the two,
         // darker when the darker), raising saturation a little
         // along the way, inside the tone's own limits.
@@ -6640,7 +6733,7 @@
           var guard = 0;
           while (
             hueSeparation < 45 &&
-            contrastRatio(bgHex, hex) < 1.3 &&
+            contrastRatio(bgHex, hex) < (tone === "vivid" ? 1.4 : 1.3) &&
             guard < 24
           ) {
             if (!tonePlan) {
@@ -6648,9 +6741,12 @@
               else if (bright > 82) bright--;
               else break;
             } else {
-              var satCap = tone === "dark" ? 55 : 95;
-              var brightFloor = tone === "dark" ? 26 : 14;
-              var brightCeil = tone === "dark" ? 64 : 96;
+              var satCap = tone === "dark" ? 55 :
+                tone === "vivid" ? 92 : 95;
+              var brightFloor = tone === "dark" ? 26 :
+                tone === "vivid" ? 54 : 14;
+              var brightCeil = tone === "dark" ? 64 :
+                tone === "vivid" ? 94 : 96;
               var step = bright >= hexBrightness(bgHex) ? 1 : -1;
               var moved = false;
               if (guard % 2 === 0 && sat < satCap) {
@@ -6689,7 +6785,7 @@
           // the lightest background. With 第一色 locked there is
           // no generated theme tint to step down from, so its
           // own tint is deepened the same step instead. In
-          // 深色 / 全域 the 明暗 plan already deals 第一色 and
+          // 深色 / 鮮豔 / 全域 the 明暗 plan already deals 第一色 and
           // 第二色 separated brightness tiers, so the second
           // colour simply takes its planned tint like any other
           // second colour.
@@ -6918,71 +7014,681 @@
         }
         render();
       }
-      // 聖誕配色 (期間限定): the button on the 顏色設定 page
-      // is shown only from 1 to 25 December (local date) and
-      // stays hidden the rest of the year. Each press applies
-      // one Christmas combination — deep green, Christmas red,
-      // cream white and gold rotating through the 第一色 /
-      // 第二色 / 背景色 roles (cream background with red and
-      // green pattern, deep green background with cream and
-      // gold, red background with cream and green, and their
-      // swaps) — never the same combination twice in a row,
-      // and every colour is rolled inside a small HSB range
-      // (hue / saturation / brightness, below) so each press
-      // varies a little. Locked positions are left alone,
-      // exactly as with 顏色隨機； the second colour is rolled
-      // whether or not 雙色交替 is on, ready for when it is.
-      var CHRISTMAS_TONES = {
-        greenDeep: [142, 154, 58, 76, 26, 38],
-        greenBright: [138, 150, 48, 66, 50, 62],
-        red: [-8, 6, 68, 84, 58, 76],
-        redDeep: [-6, 4, 62, 78, 44, 56],
-        cream: [36, 48, 10, 20, 95, 99],
-        gold: [38, 48, 58, 78, 76, 92]
-      };
-      // Each combination is [第一色, 第二色, 背景色].
-      var CHRISTMAS_COMBOS = [
-        ["red", "greenDeep", "cream"],
-        ["greenDeep", "red", "cream"],
-        ["cream", "gold", "greenDeep"],
-        ["gold", "cream", "greenDeep"],
-        ["cream", "greenBright", "redDeep"],
-        ["gold", "greenBright", "redDeep"],
-        ["red", "gold", "greenDeep"]
-      ];
-      var lastChristmasCombo = -1;
-      function christmasHex(toneName) {
-        var range = CHRISTMAS_TONES[toneName];
-        return hsbToHex(
-          randInt(range[0], range[1]),
-          randInt(range[2], range[3]),
-          randInt(range[4], range[5])
-        );
-      }
-      function applyChristmasColors() {
-        if (colorLocks.first && colorLocks.second && colorLocks.bg) return;
-        var comboIndex = randInt(0, CHRISTMAS_COMBOS.length - 1);
-        if (comboIndex === lastChristmasCombo) {
-          comboIndex = (comboIndex + randInt(1, CHRISTMAS_COMBOS.length - 1)) %
-            CHRISTMAS_COMBOS.length;
+      // 節慶 / 四季配色： the palette buttons on the
+      // 顏色設定 page. Each palette is a few tones rotating
+      // through the 第一色 / 第二色 / 背景色 roles. A press applies one
+      // of its combinations — [第一色, 第二色, 背景色] as
+      // tone indices, curated so the pattern hues stay
+      // readable against the background hue — never the
+      // same combination twice in a row for that palette.
+      // The hues keep the palette's identity (聖誕 stays
+      // red / green / gold / cream, 夏季 keeps its five
+      // tropical hues), but saturation and brightness
+      // follow the 明暗 picker exactly as 顏色隨機 does:
+      // 淺色 rolls clean pale macaron tints (saturation
+      // never above 30, no grey or black, the background
+      // lightest and the pattern colours a step deeper,
+      // the deeper-homed of the two pattern tones deeper
+      // still); 深色 rolls all three dark, the background
+      // darkest and the pattern colours a clear step
+      // brighter in two sub-tiers, at moderate saturation;
+      // 鮮豔 rolls bright and saturated, the background a
+      // clear bright tint and the pattern colours vivid in
+      // two brightness sub-tiers a step deeper, so the
+      // layers stay apart without turning neon;
+      // 全域 deals the three positions separated low / mid /
+      // high brightness tiers with saturation rolled wide,
+      // so the layers never mush together. Near-neutral
+      // tones (white, cream, bone, rice white, silver)
+      // keep a low saturation in every mode so they stay
+      // neutral members of their palette, tinted just
+      // enough not to read as grey, and a chromatic tone's
+      // saturation ceiling follows its home saturation,
+      // so a soft tone never turns neon. A final
+      // separation pass then nudges brightness only, a
+      // step at a time and inside the mode's own bounds,
+      // until each pattern colour reads clearly against
+      // the background (and the two pattern colours
+      // against each other), asking less luminance
+      // contrast when the hues already stand far apart,
+      // and less again in 淺色, where the layering is
+      // meant to stay a soft pastel step. Locked
+      // positions are left alone, exactly as with
+      // 顏色隨機， and the unlocked colours separate
+      // around them; the second colour is rolled whether
+      // or not 雙色交替 is on, ready for when it is.
+      //
+      // Which palettes are "current" follows the device
+      // date: a palette is current in its months (聖誕
+      // only 1-25 December, its days range). Current
+      // palettes are shown directly, side by side — a
+      // festival and a season can be current together
+      // （聖誕 + 冬季 in December, 新年 + 冬季 in January,
+      // 情人節 alongside both in February). Every palette, current ones
+      // included, also sits in the folded 其他配色 grid,
+      // so any of them can be used any time of year.
+      // 冬季 runs December to
+      // February, so after 聖誕 ends on 25 December it
+      // stays current on its own through the month's end.
+      //
+      // Tone ranges are [hueMin, hueMax, satMin, satMax,
+      // brightMin, brightMax] — the tone's home range.
+      // The hue always rolls inside it; the home
+      // saturation and brightness only shape the 明暗
+      // plan (neutral or chromatic, which pattern tier,
+      // the saturation ceiling). Dots are the
+      // representative colours shown on the button, in
+      // tone order.
+      // 聖誕 keeps its original six tone variants (deep /
+      // bright green, red / deep red) behind its four
+      // dots.
+      var PALETTES = [
+        {
+          id: "newyear", name: "新年", group: "節慶", months: [1, 2],
+          // 紅 / 金 / 奶油 / 白
+          tones: [
+            [-6, 4, 68, 84, 60, 76],
+            [40, 48, 58, 78, 76, 92],
+            [38, 48, 10, 20, 95, 99],
+            [40, 50, 0, 4, 98, 100]
+          ],
+          dots: ["#c22f2f", "#d9a441", "#fdf3da", "#ffffff"],
+          combos: [[0, 1, 2], [1, 0, 2], [2, 1, 0], [3, 1, 0], [0, 2, 1], [1, 2, 0]]
+        },
+        {
+          id: "valentine", name: "情人節", group: "節慶", months: [2],
+          // 粉紅 / 酒紅 / 奶油 / 白
+          tones: [
+            [338, 350, 32, 50, 88, 98],
+            [338, 350, 55, 75, 40, 56],
+            [38, 48, 10, 20, 95, 99],
+            [40, 50, 0, 4, 98, 100]
+          ],
+          dots: ["#f7a8bc", "#8e2438", "#fdf3da", "#ffffff"],
+          combos: [[0, 1, 2], [1, 0, 2], [2, 0, 1], [0, 2, 1], [1, 0, 3], [3, 1, 0]]
+        },
+        {
+          id: "whiteday", name: "白色情人節", group: "節慶", months: [3],
+          // 白 / 水藍 / 淡粉 / 藍
+          tones: [
+            [40, 50, 0, 4, 98, 100],
+            [192, 205, 38, 55, 78, 90],
+            [335, 348, 28, 45, 88, 97],
+            [205, 220, 48, 65, 58, 72]
+          ],
+          dots: ["#ffffff", "#7fc4dd", "#f6b8c9", "#4a86b8"],
+          combos: [[1, 2, 0], [2, 1, 0], [0, 2, 1], [0, 1, 2], [0, 2, 3], [3, 2, 0]]
+        },
+        {
+          id: "easter", name: "復活節", group: "節慶", months: [4],
+          // 淡黃 / 薄荷 / 淡紫 / 白
+          tones: [
+            [46, 56, 38, 55, 90, 98],
+            [145, 162, 30, 48, 78, 90],
+            [258, 275, 28, 45, 82, 94],
+            [40, 50, 0, 4, 98, 100]
+          ],
+          dots: ["#f5d76e", "#8fd0ae", "#b9a7dd", "#ffffff"],
+          combos: [[0, 1, 3], [1, 2, 3], [2, 0, 3], [3, 2, 1], [3, 1, 2], [1, 2, 0]]
+        },
+        {
+          id: "mothersday", name: "母親節", group: "節慶", months: [5],
+          // 康乃馨粉 / 奶油 / 淡綠 / 玫瑰紅
+          tones: [
+            [340, 352, 38, 55, 86, 96],
+            [38, 48, 10, 20, 95, 99],
+            [95, 125, 25, 42, 78, 90],
+            [340, 352, 55, 72, 62, 76]
+          ],
+          dots: ["#f49bb4", "#fdf3da", "#a8cc9a", "#d65a78"],
+          combos: [[0, 2, 1], [3, 2, 1], [1, 2, 0], [0, 1, 2], [1, 0, 3], [3, 0, 1]]
+        },
+        {
+          id: "dragonboat", name: "端午節", group: "節慶", months: [6],
+          // 粽葉綠 / 米白 / 金黃 / 竹青
+          tones: [
+            [125, 145, 42, 62, 34, 50],
+            [40, 50, 8, 16, 94, 98],
+            [42, 50, 62, 82, 78, 90],
+            [85, 110, 32, 50, 66, 82]
+          ],
+          dots: ["#2e6b3e", "#faf3e0", "#e3ac2e", "#7fb069"],
+          combos: [[0, 2, 1], [2, 0, 1], [1, 2, 0], [3, 1, 0], [0, 1, 3], [0, 1, 2]]
+        },
+        {
+          id: "midautumn", name: "中秋", group: "節慶", months: [9],
+          // 深藍 / 月黃 / 奶油 / 銀白
+          tones: [
+            [222, 238, 52, 72, 26, 42],
+            [42, 50, 55, 75, 86, 96],
+            [38, 48, 10, 20, 95, 99],
+            [210, 230, 4, 12, 92, 98]
+          ],
+          dots: ["#23365e", "#f2c14e", "#fdf3da", "#eef2f7"],
+          combos: [[1, 2, 0], [2, 1, 0], [1, 3, 0], [0, 1, 2], [0, 2, 1], [1, 0, 3]]
+        },
+        {
+          id: "halloween", name: "萬聖節", group: "節慶", months: [10],
+          // 黑 / 橘 / 紫 / 骨白
+          tones: [
+            [255, 280, 12, 28, 9, 17],
+            [22, 32, 78, 94, 80, 94],
+            [262, 282, 42, 62, 42, 60],
+            [38, 48, 10, 20, 92, 97]
+          ],
+          dots: ["#1d1826", "#f07d1a", "#6d3fa0", "#f7ecd2"],
+          combos: [[1, 2, 0], [2, 1, 0], [1, 3, 0], [3, 1, 2], [1, 0, 3], [2, 0, 1]]
+        },
+        {
+          id: "christmas", name: "聖誕", group: "節慶", months: [12], days: [1, 25],
+          // 深綠 / 亮綠 / 紅 / 深紅 / 奶油 / 金 (the
+          // original 聖誕 tones, unchanged)
+          tones: [
+            [142, 154, 58, 76, 26, 38],
+            [138, 150, 48, 66, 50, 62],
+            [-8, 6, 68, 84, 58, 76],
+            [-6, 4, 62, 78, 44, 56],
+            [36, 48, 10, 20, 95, 99],
+            [38, 48, 58, 78, 76, 92]
+          ],
+          dots: ["#175c36", "#bf2a30", "#fdf3da", "#d9a441"],
+          combos: [[2, 0, 4], [0, 2, 4], [4, 5, 0], [5, 4, 0], [4, 1, 3], [5, 1, 3], [2, 5, 0]]
+        },
+        {
+          id: "spring", name: "春季", group: "四季", months: [3, 4, 5],
+          // 櫻粉 / 嫩綠 / 奶油 / 深櫻粉
+          tones: [
+            [338, 350, 26, 42, 90, 98],
+            [85, 115, 30, 48, 76, 88],
+            [38, 48, 10, 20, 95, 99],
+            [338, 350, 48, 65, 78, 90]
+          ],
+          dots: ["#f8b7c8", "#9ccc7e", "#fdf3da", "#ee7d9b"],
+          combos: [[0, 1, 2], [3, 1, 2], [2, 1, 0], [0, 2, 1], [2, 0, 3], [1, 3, 2]]
+        },
+        {
+          id: "summer", name: "夏季", group: "四季", months: [7, 8],
+          // 熱帶水果茶：葉綠 #60A000 / 汽水藍 #00BBDA /
+          // 檸檬黃 #FFC300 / 柳橙 #FF8600 / 米白 #ECE0DB。
+          // The tone ranges keep each colour's hue and
+          // relative depth (leaf green darkest, rice
+          // white palest) under the same 明暗 rules as
+          // every other palette, and the
+          // combinations put the bright tones against
+          // the green, the soda blue or the rice white
+          // so the layers stay apart.
+          tones: [
+            [78, 90, 55, 75, 52, 68],
+            [182, 196, 58, 78, 78, 92],
+            [42, 50, 62, 82, 86, 98],
+            [27, 37, 66, 86, 84, 97],
+            [12, 24, 4, 12, 92, 98]
+          ],
+          dots: ["#60A000", "#00BBDA", "#FFC300", "#FF8600", "#ECE0DB"],
+          combos: [[0, 1, 4], [1, 3, 4], [4, 2, 0], [2, 0, 1], [3, 1, 0], [4, 3, 1], [1, 2, 4], [3, 0, 4]]
+        },
+        {
+          id: "autumn", name: "秋季", group: "四季", months: [11],
+          // 楓紅 / 芥末黃 / 奶油 / 棕
+          tones: [
+            [6, 16, 65, 82, 58, 74],
+            [40, 48, 58, 78, 74, 88],
+            [38, 48, 10, 20, 95, 99],
+            [20, 32, 48, 68, 36, 52]
+          ],
+          dots: ["#c8542a", "#d9a441", "#fdf3da", "#7a4a26"],
+          combos: [[0, 1, 2], [3, 0, 2], [2, 1, 0], [2, 0, 3], [0, 2, 1], [1, 2, 3]]
+        },
+        {
+          id: "winter", name: "冬季", group: "四季", months: [12, 1, 2],
+          // 冰藍 / 白 / 銀灰 / 深藍灰
+          tones: [
+            [195, 212, 24, 40, 86, 97],
+            [40, 50, 0, 4, 98, 100],
+            [208, 225, 6, 14, 70, 84],
+            [214, 232, 32, 50, 36, 54]
+          ],
+          dots: ["#a8d4e8", "#ffffff", "#b9c2cc", "#3d5a78"],
+          combos: [[0, 3, 1], [3, 0, 1], [1, 0, 3], [1, 3, 0], [3, 1, 2], [2, 3, 1]]
         }
-        lastChristmasCombo = comboIndex;
-        var combo = CHRISTMAS_COMBOS[comboIndex];
-        if (!colorLocks.first) lineColor.value = christmasHex(combo[0]);
-        if (!colorLocks.second) secondColor.value = christmasHex(combo[1]);
-        if (!colorLocks.bg) bgColor.value = christmasHex(combo[2]);
+      ];
+      var lastPaletteCombo = {};
+      function clampPalette(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+      // HSB saturation of a hex colour, on the same 0-100
+      // scale hsbToHex rolls in; used to tell whether a
+      // locked colour's hue is strong enough to separate
+      // by hue alone.
+      function hexSaturation(hex) {
+        var r = parseInt(hex.slice(1, 3), 16);
+        var g = parseInt(hex.slice(3, 5), 16);
+        var b = parseInt(hex.slice(5, 7), 16);
+        var max = Math.max(r, g, b);
+        var min = Math.min(r, g, b);
+        return max === 0 ? 0 : (max - min) / max * 100;
+      }
+      // A tone whose home saturation is low (white, cream,
+      // bone, rice white, silver) is a neutral member of
+      // its palette: it keeps a low saturation under every
+      // 明暗 mode instead of taking the chromatic ranges.
+      function paletteToneNeutral(range) {
+        return (range[2] + range[3]) / 2 <= 16;
+      }
+      // The 明暗 plan for one palette press: a brightness
+      // range, a saturation range and the separation
+      // bounds for each role, mirroring the ranges
+      // 顏色隨機 rolls in the same mode. 淺色 puts the
+      // background lightest (brightness 98-100, saturation
+      // 16-22) and the pattern colours deeper (88-93 for
+      // the lighter-homed tone, 80-86 for the deeper one,
+      // saturation up to the 30 cap); 深色 puts the
+      // background darkest (14-22) and the pattern colours
+      // in the 32-42 and 47-57 sub-tiers at saturation
+      // 32-55; 鮮豔 puts the background at brightness
+      // 95-100 with saturation 30-46 and the pattern colours
+      // in the 62-72 and 78-88 sub-tiers at high saturation
+      // capped near each tone's home saturation, neutral
+      // tones staying bright and near-white instead of
+      // greying into a sub-tier; 全域 shuffles the low (18-34), mid (46-62)
+      // and high (74-92) tiers across the three roles —
+      // re-dealt a few times around a locked colour so the
+      // unlocked tiers sit away from its brightness, as
+      // 顏色隨機 does — with saturation rolled wide,
+      // richer in the low tier and paler in the high one.
+      // Neutral tones take the low saturation ranges in
+      // each branch, and every chromatic saturation range
+      // is capped near the tone's home saturation, so the
+      // palette's soft / vivid character survives the mode.
+      function paletteRolePlans(palette, combo, toneMode, locks, inputs) {
+        var ranges = combo.map(function (toneIndex) {
+          return palette.tones[toneIndex];
+        });
+        var brightRanges = [null, null, null];
+        if (toneMode === "global") {
+          var lockedBrights = [];
+          locks.forEach(function (locked, i) {
+            if (locked) lockedBrights.push(hexBrightness(inputs[i].value));
+          });
+          var bestTiers = null;
+          var bestGap = -1;
+          for (var attempt = 0; attempt < 40; attempt++) {
+            var tiers = [[18, 34], [46, 62], [74, 92]];
+            for (var t = tiers.length - 1; t > 0; t--) {
+              var j = randInt(0, t);
+              var tmp = tiers[t];
+              tiers[t] = tiers[j];
+              tiers[j] = tmp;
+            }
+            var gap = Infinity;
+            tiers.forEach(function (tier, i) {
+              if (locks[i]) return;
+              lockedBrights.forEach(function (lockedBright) {
+                gap = Math.min(
+                  gap,
+                  Math.abs((tier[0] + tier[1]) / 2 - lockedBright)
+                );
+              });
+            });
+            if (gap === Infinity) { bestTiers = tiers; break; }
+            if (gap > bestGap) { bestGap = gap; bestTiers = tiers; }
+            if (bestGap >= 20) break;
+          }
+          brightRanges = bestTiers;
+        } else {
+          // The deeper-homed pattern tone takes the deeper
+          // tier, so the palette's own light / dark order
+          // survives inside the mode's ranges.
+          var patternOrder = [0, 1].sort(function (a, b) {
+            return ((ranges[a][4] + ranges[a][5]) / 2) -
+              ((ranges[b][4] + ranges[b][5]) / 2);
+          });
+          if (toneMode === "dark") {
+            brightRanges[2] = [14, 22];
+            brightRanges[patternOrder[0]] = [32, 42];
+            brightRanges[patternOrder[1]] = [47, 57];
+          } else if (toneMode === "vivid") {
+            brightRanges[2] = [95, 100];
+            brightRanges[patternOrder[0]] = [62, 72];
+            brightRanges[patternOrder[1]] = [78, 88];
+          } else {
+            brightRanges[2] = [98, 100];
+            brightRanges[patternOrder[0]] = [80, 86];
+            brightRanges[patternOrder[1]] = [88, 93];
+          }
+        }
+        return ranges.map(function (range, i) {
+          var neutral = paletteToneNeutral(range);
+          var satRange;
+          var floorB;
+          var ceilB;
+          var satFloor;
+          var satCeil;
+          if (toneMode === "light") {
+            if (i === 2) {
+              satRange = neutral ? [8, 15] : [16, 22];
+              // The bounds keep the background the
+              // lightest of the three even after the
+              // separation pass: it never deepens to the
+              // pattern ceiling below.
+              floorB = 96;
+              ceilB = 100;
+              satFloor = 6;
+              satCeil = 26;
+            } else {
+              var deeper = brightRanges[i][1] <= 86;
+              satRange = neutral ? [16, 24] :
+                deeper ? [28, 30] : [26, 30];
+              floorB = 80;
+              ceilB = 93;
+              satFloor = neutral ? 10 : 18;
+              satCeil = 30;
+            }
+          } else if (toneMode === "dark") {
+            var darkCap = Math.min(55, range[3] + 16);
+            if (i === 2) {
+              satRange = neutral ? [10, 20] :
+                [26, Math.min(42, darkCap)];
+              floorB = 10;
+              ceilB = 26;
+              satFloor = 8;
+              satCeil = neutral ? 24 : 46;
+            } else {
+              satRange = neutral ? [14, 24] : [32, darkCap];
+              // Separation stays near the dealt sub-tier,
+              // so the two pattern colours keep their
+              // step and neither sinks to the background.
+              floorB = brightRanges[i][0] - 4;
+              ceilB = brightRanges[i][1] + 4;
+              satFloor = neutral ? 10 : 24;
+              satCeil = neutral ? 28 : 55;
+            }
+            if (satRange[1] < satRange[0]) {
+              satRange[0] = Math.max(satFloor, satRange[1] - 6);
+            }
+          } else if (toneMode === "vivid") {
+            if (neutral) {
+              // White / cream / bone / rice white / silver
+              // stay bright and near-neutral in 鮮豔: forcing
+              // them into a vivid sub-tier would grey them,
+              // so they sit at the top and the tinted or
+              // vivid colours around them carry the layer
+              // step (the bounds still let one deepen a
+              // little when two neutrals meet).
+              brightRanges[i] = i === 2 ? [96, 100] : [93, 99];
+              satRange = [4, 14];
+              floorB = i === 2 ? 90 : 88;
+              ceilB = 100;
+              satFloor = 2;
+              satCeil = 18;
+            } else if (i === 2) {
+              var vividBgCap = Math.min(46, range[3] + 14);
+              satRange = [Math.min(30, vividBgCap), vividBgCap];
+              // The background may deepen a little in the
+              // separation pass so a near-white pattern
+              // colour still reads against it, but it stays
+              // the bright tint of the trio.
+              floorB = 86;
+              ceilB = 100;
+              satFloor = 20;
+              satCeil = 58;
+            } else {
+              var vividCap = Math.min(90, range[3] + 26);
+              var deeperTier = brightRanges[i][1] <= 72;
+              satRange = deeperTier
+                ? [Math.max(52, vividCap - 20), vividCap]
+                : [Math.max(46, vividCap - 28),
+                   Math.max(50, vividCap - 6)];
+              if (satRange[1] < satRange[0]) {
+                satRange[0] = Math.max(40, satRange[1] - 8);
+              }
+              // Separation stays near the dealt sub-tier,
+              // so the two vivid pattern colours keep
+              // their brightness step and neither sinks
+              // toward the dark or washes into the
+              // background tint.
+              floorB = brightRanges[i][0] - 8;
+              ceilB = brightRanges[i][1] + 4;
+              satFloor = 40;
+              satCeil = Math.min(94, vividCap + 4);
+            }
+          } else {
+            var tierFloor = brightRanges[i][0];
+            if (neutral) {
+              satRange = tierFloor >= 74 ? [4, 16] :
+                tierFloor >= 46 ? [14, 26] : [18, 30];
+              satFloor = 4;
+              satCeil = 32;
+            } else {
+              var globalCap = Math.min(92, range[3] + 20);
+              if (tierFloor >= 74) {
+                satRange = [24, Math.min(globalCap, 70)];
+              } else if (tierFloor >= 46) {
+                satRange = [30, globalCap];
+              } else {
+                satRange = [38, globalCap];
+              }
+              if (satRange[1] < satRange[0]) {
+                satRange = [Math.max(20, satRange[1] - 14), satRange[1]];
+              }
+              satFloor = 20;
+              satCeil = Math.min(95, globalCap + 4);
+            }
+            // Separation stays near the dealt tier, so
+            // the low / mid / high layering survives it.
+            floorB = Math.max(16, brightRanges[i][0] - 4);
+            ceilB = Math.min(96, brightRanges[i][1] + 4);
+          }
+          return {
+            brightRange: brightRanges[i],
+            satRange: satRange,
+            floorB: floorB,
+            ceilB: ceilB,
+            satFloor: satFloor,
+            satCeil: satCeil
+          };
+        });
+      }
+      // One tone rolled under its role's 明暗 plan: the hue
+      // stays inside the tone's home range, so the palette
+      // stays recognisable, while saturation and
+      // brightness come from the plan. The separation pass
+      // may push brightness and saturation a little past
+      // the rolled ranges, never past the plan's bounds,
+      // so a 淺色 press can never deepen into a dark
+      // colour, a 深色 press can never lighten out of
+      // the dark, and a 鮮豔 press stays bright.
+      function rollPaletteTone(palette, toneIndex, plan) {
+        var range = palette.tones[toneIndex];
+        var hue = randInt(range[0], range[1]);
+        var bright = randInt(plan.brightRange[0], plan.brightRange[1]);
+        var sat = randInt(plan.satRange[0], plan.satRange[1]);
+        return {
+          hue: hue,
+          sat: sat,
+          bright: bright,
+          hex: hsbToHex(hue, sat, bright),
+          floorB: plan.floorB,
+          ceilB: plan.ceilB,
+          satFloor: plan.satFloor,
+          satCeil: plan.satCeil,
+          locked: false
+        };
+      }
+      // How much luminance contrast a pair needs before it
+      // reads as two layers: the full amount (base) when
+      // the hues are close, or either colour is too pale
+      // for its hue to count, like a white; less (down to
+      // far) when the hues already stand far apart — a red
+      // on a blue of nearly the same luminance is still
+      // plainly red on blue. Pattern against background
+      // keeps a higher far floor than the two pattern
+      // colours against each other, so the background
+      // always keeps a light / dark step from the pattern.
+      function paletteContrastNeed(a, b, base, far) {
+        if (a.hue === null || b.hue === null || a.sat < 14 || b.sat < 14) {
+          return base;
+        }
+        var gap = Math.abs(a.hue - b.hue) % 360;
+        gap = Math.min(gap, 360 - gap);
+        if (gap >= 120) return far;
+        if (gap >= 90) return Math.min(base, far + 0.08);
+        if (gap >= 60) return Math.min(base, far + 0.18);
+        return base;
+      }
+      // One separation step: move the tone's brightness
+      // away from the other colour's luminance (brighter
+      // when already the lighter, deeper when the darker),
+      // saturation following a point the same way. A
+      // locked tone never moves; a tone already at its
+      // bound reports false so the other member of the
+      // pair can move instead.
+      function nudgePaletteTone(tone, other) {
+        if (tone.locked) return false;
+        var step = luminance(tone.hex) >= luminance(other.hex) ? 2 : -2;
+        var bright = clampPalette(
+          tone.bright + step, tone.floorB, tone.ceilB
+        );
+        if (bright === tone.bright) return false;
+        tone.bright = bright;
+        tone.sat = clampPalette(
+          tone.sat + (step < 0 ? 1 : -1),
+          tone.satFloor, tone.satCeil
+        );
+        tone.hex = hsbToHex(tone.hue, tone.sat, tone.bright);
+        return true;
+      }
+      // Separate a pair, preferring to move the first
+      // member (the pattern colour, when the pair is
+      // pattern against background) and falling back to
+      // the second when the first is locked or at its
+      // bound.
+      function separatePaletteTones(a, b, base, far) {
+        var need = paletteContrastNeed(a, b, base, far);
+        var guard = 0;
+        while (contrastRatio(a.hex, b.hex) < need && guard < 48) {
+          if (!nudgePaletteTone(a, b) && !nudgePaletteTone(b, a)) break;
+          guard++;
+        }
+      }
+      function applyPaletteColors(palette) {
+        if (colorLocks.first && colorLocks.second && colorLocks.bg) return;
+        var toneMode = document.querySelector(
+          'input[name="colorTone"]:checked'
+        ).value;
+        var comboIndex = randInt(0, palette.combos.length - 1);
+        if (comboIndex === lastPaletteCombo[palette.id]) {
+          comboIndex = (comboIndex + randInt(1, palette.combos.length - 1)) %
+            palette.combos.length;
+        }
+        lastPaletteCombo[palette.id] = comboIndex;
+        var combo = palette.combos[comboIndex];
+        var inputs = [lineColor, secondColor, bgColor];
+        var locks = [colorLocks.first, colorLocks.second, colorLocks.bg];
+        var plans = paletteRolePlans(palette, combo, toneMode, locks, inputs);
+        var tones = combo.map(function (toneIndex, i) {
+          if (locks[i]) {
+            return {
+              hue: hexHue(inputs[i].value),
+              sat: hexSaturation(inputs[i].value),
+              hex: inputs[i].value,
+              locked: true
+            };
+          }
+          return rollPaletteTone(palette, toneIndex, plans[i]);
+        });
+        // Keep the layers apart at whatever the 明暗 plan
+        // rolled: the two pattern colours against each
+        // other, then each pattern colour against the
+        // background — in that order, repeated until all
+        // three pairs read apart, so separating the pattern
+        // pair can never leave the second colour sitting on
+        // the background: the background pairs always have
+        // the last word. 淺色 asks for a gentler step than
+        // 深色 / 全域, so the pastel layering stays soft
+        // instead of deepening toward a mid tone; 鮮豔 asks
+        // for a clear step too, a touch gentler than
+        // 深色 / 全域 so a vivid yellow deepens toward gold
+        // rather than mustard.
+        var bgNeed = toneMode === "light" ? [1.32, 1.14] :
+          toneMode === "vivid" ? [1.5, 1.22] : [1.62, 1.3];
+        var pairNeed = toneMode === "light" ? [1.28, 1.1] :
+          toneMode === "vivid" ? [1.38, 1.1] : [1.45, 1.1];
+        for (var round = 0; round < 6; round++) {
+          separatePaletteTones(tones[1], tones[0], pairNeed[0], pairNeed[1]);
+          separatePaletteTones(tones[0], tones[2], bgNeed[0], bgNeed[1]);
+          separatePaletteTones(tones[1], tones[2], bgNeed[0], bgNeed[1]);
+          if (
+            contrastRatio(tones[0].hex, tones[2].hex) >=
+              paletteContrastNeed(tones[0], tones[2], bgNeed[0], bgNeed[1]) &&
+            contrastRatio(tones[1].hex, tones[2].hex) >=
+              paletteContrastNeed(tones[1], tones[2], bgNeed[0], bgNeed[1]) &&
+            contrastRatio(tones[1].hex, tones[0].hex) >=
+              paletteContrastNeed(tones[1], tones[0], pairNeed[0], pairNeed[1])
+          ) {
+            break;
+          }
+        }
+        tones.forEach(function (tone, i) {
+          if (!locks[i]) inputs[i].value = tone.hex;
+        });
         render();
       }
-      var christmasButton = document.getElementById("christmasButton");
-      var christmasToday = new Date();
-      if (
-        christmasToday.getMonth() === 11 &&
-        christmasToday.getDate() >= 1 &&
-        christmasToday.getDate() <= 25
-      ) {
-        christmasButton.hidden = false;
+      function paletteIsCurrent(palette, today) {
+        if (palette.months.indexOf(today.getMonth() + 1) === -1) return false;
+        if (palette.days) {
+          var date = today.getDate();
+          return date >= palette.days[0] && date <= palette.days[1];
+        }
+        return true;
       }
-      christmasButton.addEventListener("click", applyChristmasColors);
+      function makePaletteButton(palette) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "palette-button";
+        button.setAttribute(
+          "aria-label",
+          palette.name + "配色：依目前明暗隨機套用一組" + palette.name +
+            "配色到未鎖定的第一色、第二色與背景色"
+        );
+        var dots = document.createElement("span");
+        dots.className = "palette-dots";
+        dots.setAttribute("aria-hidden", "true");
+        palette.dots.forEach(function (dot) {
+          var span = document.createElement("span");
+          span.style.background = dot;
+          dots.appendChild(span);
+        });
+        button.appendChild(dots);
+        button.appendChild(document.createTextNode(palette.name));
+        button.addEventListener("click", function () {
+          applyPaletteColors(palette);
+        });
+        return button;
+      }
+      var paletteCurrent = document.getElementById("paletteCurrent");
+      var paletteOthers = document.getElementById("paletteOthers");
+      var paletteToday = new Date();
+      var paletteGroup = null;
+      PALETTES.forEach(function (palette) {
+        if (paletteIsCurrent(palette, paletteToday)) {
+          paletteCurrent.appendChild(makePaletteButton(palette));
+        }
+        if (palette.group !== paletteGroup) {
+          paletteGroup = palette.group;
+          var label = document.createElement("p");
+          label.className = "palette-group-label";
+          label.textContent = paletteGroup;
+          paletteOthers.appendChild(label);
+        }
+        paletteOthers.appendChild(makePaletteButton(palette));
+      });
+      var paletteToggle = document.getElementById("paletteToggle");
+      paletteToggle.addEventListener("click", function () {
+        var open = paletteOthers.hidden;
+        paletteOthers.hidden = !open;
+        paletteToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
       document.getElementById("randomColors").addEventListener("click", randomizeColors);
       document.getElementById("randomValues").addEventListener("click", randomizeValues);
       render();
@@ -8391,13 +9097,16 @@
       // One PNG for bug reports: the site's own pattern
       // (pattern and filters, background included) on top, and
       // the current settings as readable text below it in two
-      // columns. Placed images are left out entirely — neither
-      // drawn into the pattern square nor listed in the text,
-      // and the 九宮格 guide state is not listed either — so a
-      // report never carries the visitor's own images. The
-      // button lives at the bottom of the controls; the modal
-      // reuses the export modal's panel, share and download
-      // actions.
+      // columns. 送出回報 sends that same settings text, and
+      // nothing else, through the report form: the prefilled
+      // link below opens in a new tab so the visitor confirms
+      // the text and submits it themselves. Placed images are
+      // left out entirely — neither drawn into the pattern
+      // square nor listed in the text, and the 九宮格 guide
+      // state is not listed either — so a report never carries
+      // the visitor's own images. The button lives at the
+      // bottom of the controls; the modal reuses the export
+      // modal's panel and download action.
       var reportButton = document.getElementById("reportButton");
       var reportOverlay = document.getElementById("reportOverlay");
       var reportClose = document.getElementById("reportClose");
@@ -8406,7 +9115,7 @@
       var reportFilename = document.getElementById("reportFilename");
       var reportMeta = document.getElementById("reportMeta");
       var reportStatus = document.getElementById("reportStatus");
-      var reportShare = document.getElementById("reportShare");
+      var reportSubmit = document.getElementById("reportSubmit");
       var reportDownload = document.getElementById("reportDownload");
       var reportHint = document.getElementById("reportHint");
       var reportFile = null;
@@ -8445,7 +9154,7 @@
           'input[name="colorTone"]:checked'
         ).value;
         var toneLabel = {
-          light: "淺色", dark: "深色", global: "全域"
+          light: "淺色", dark: "深色", vivid: "鮮豔", global: "全域"
         }[tone] || tone;
         var viewLabel = colorView
           ? "顏色設定"
@@ -8566,6 +9275,28 @@
 
         return blocks;
       }
+
+      // The same settings as plain text for the report form:
+      // the image's title and blocks, one label：value per
+      // line, so the form carries exactly what the image
+      // shows — no device information, no placed images.
+      function reportSettingsText(blocks) {
+        var lines = ["回報問題", ""];
+        blocks.forEach(function (block, blockIndex) {
+          if (blockIndex) lines.push("");
+          lines.push(block.title);
+          block.rows.forEach(function (row) {
+            lines.push(row.label + "：" + row.value);
+          });
+        });
+        return lines.join("\n");
+      }
+
+      // Prefilled report form; the settings text goes into
+      // its one field, URL-encoded, and the visitor confirms
+      // and submits it in the new tab.
+      var REPORT_FORM_URL =
+        "https://docs.google.com/forms/d/e/1FAIpQLSfkrTknaEZbLohHw4GgTjEyJAeZMqJZmXZNgmc_5FKGmLfFNA/viewform?usp=pp_url&entry.1381226620=";
 
       // The pattern square for the top of the report: only the
       // site's own pattern, filters included, drawn the same
@@ -8773,9 +9504,17 @@
       }
 
       function setReportActionsEnabled(on) {
-        reportShare.disabled = !on;
         reportDownload.classList.toggle("is-disabled", !on);
         reportDownload.setAttribute("aria-disabled", on ? "false" : "true");
+      }
+
+      // 送出回報 enables as soon as the settings text is
+      // collected, without waiting for the image, so the
+      // form path still works if drawing the image fails.
+      function setReportSubmitEnabled(on) {
+        reportSubmit.classList.toggle("is-disabled", !on);
+        reportSubmit.setAttribute("aria-disabled", on ? "false" : "true");
+        if (!on) reportSubmit.href = "#";
       }
 
       function closeReport() {
@@ -8801,8 +9540,9 @@
         reportMeta.textContent = "PNG";
         reportStatus.textContent = "產生中";
         reportHint.textContent =
-          "未開始下載時，請長按圖片儲存，或右鍵圖片另存";
+          "送出回報會在新分頁開啟表單，設定文字已自動填入，確認後提交即可。未開始下載時，請長按圖片儲存，或右鍵圖片另存";
         setReportActionsEnabled(false);
+        setReportSubmitEnabled(false);
         reportClose.focus();
 
         var blocks;
@@ -8813,6 +9553,10 @@
           reportStatus.textContent = "圖片產生失敗。請再試一次";
           return;
         }
+        reportSubmit.href =
+          REPORT_FORM_URL +
+          encodeURIComponent(reportSettingsText(blocks));
+        setReportSubmitEnabled(true);
         // Let the 產生中 state paint before the drawing starts.
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
@@ -8880,26 +9624,12 @@
         if (event.key === "Escape" && !reportOverlay.hidden) closeReport();
       });
 
-      // 分享： the report file alone, no site link or invitation
-      // text — it is meant for whoever fixes the problem.
-      reportShare.addEventListener("click", function () {
-        if (!reportFile) return;
-        var payload = { files: [reportFile], title: "回報問題" };
-        if (!navigator.share ||
-            (navigator.canShare && !navigator.canShare(payload))) {
-          reportHint.textContent =
-            "此裝置不支援分享。請下載檔案，或長按圖片儲存";
-          return;
+      // 送出回報 is a plain link to the prefilled form once
+      // enabled; while disabled it goes nowhere.
+      reportSubmit.addEventListener("click", function (event) {
+        if (reportSubmit.classList.contains("is-disabled")) {
+          event.preventDefault();
         }
-        navigator.share(payload)
-          .then(function () {
-            reportHint.textContent = "分享完成";
-          })
-          .catch(function (err) {
-            if (err && err.name === "AbortError") return;
-            reportHint.textContent =
-              "分享失敗。請下載檔案，或長按圖片儲存";
-          });
       });
 
       // Same save path as the export download: the save picker
