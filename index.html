@@ -151,9 +151,6 @@
         display: flex;
         flex-direction: column;
         width: 100%;
-        /* Lets the action bar size itself against the column's
-           own width (cqw) on narrow screens. */
-        container-type: inline-size;
       }
       .preview-wrap {
         position: relative;
@@ -350,6 +347,18 @@
          設定's left edge and 輸出's right edge sit on the
          same vertical lines as the pattern frame, the
          section titles and the control cards below. */
+      /* The wrapper sticks to the top of the controls scroll
+         area, above the sticky tab bar (which sticks under
+         it): on phones the bar sits flush under the preview
+         edge to edge; on desktop the wrapper takes the
+         controls column's width and gutter (see the desktop
+         rules) so the bar aligns with the tabs and cards. */
+      .action-bar-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 7;
+        background: var(--action-bar-bg);
+      }
       .action-bar {
         flex: none;
         display: flex;
@@ -358,6 +367,9 @@
         height: 44px;
         padding: 7px 16px;
         background: var(--action-bar-bg);
+        /* Lets the buttons size against the bar's own width
+           (cqw) when the column is narrow. */
+        container-type: inline-size;
       }
       /* 配色方式 picker （同色 / 類似 / 對比 / 互補） and the
          明暗 picker below it （淺色 / 深色 / 鮮豔 / 全域） inside the
@@ -604,8 +616,10 @@
          so the four buttons always fit on the one row. The
          bar's 16px side padding stays, so 設定 and 輸出
          keep their shared gutter with the rows below. */
-      @container (max-width: 372px) {
+      @media (max-width: 372px) {
         .action-bar { gap: 8px; }
+      }
+      @container (max-width: 372px) {
         .random-toggle { padding: 0 7px; font-size: 12.5px; }
         .random-toggle.color-settings-toggle { padding: 0 9px; }
         .export-toggle { padding: 0 10px; font-size: 13px; }
@@ -1255,7 +1269,9 @@
          bar buttons, so all four gaps are equal. */
       .mode-section {
         position: sticky;
-        top: 0;
+        /* Under the sticky action bar (44px tall here;
+           64px with its top padding on desktop). */
+        top: 44px;
         z-index: 6;
         background: var(--bg);
         /* The 36px tab row plus 7px above and below it.
@@ -1696,19 +1712,19 @@
       }
 
       /* ---- Desktop layout ----
-         Wide screens split into two columns: the preview column
-         (square preview plus its flat action bar) on the left,
-         the controls scrolling on the right. The bar just sits
-         under the rounded preview on its white row background,
-         same buttons, same order,
-         same flat height as on phones. The column width leaves room for
-         the bar vertically and for a usable controls column
-         horizontally. Phones keep the stacked layout above. */
+         Wide screens split into two columns: only the square
+         preview, centred, on the left, and the controls
+         scrolling on the right with the flat action bar
+         sticky at their top, above the heading and tab bar,
+         same buttons, same order, same flat height as on
+         phones. The preview column width leaves room for a
+         usable controls column horizontally. Phones keep the
+         stacked layout above. */
       @media (min-width: 960px) {
         .app { flex-direction: row; align-items: stretch; }
         .preview-column {
           align-self: center;
-          width: min(54vw, calc(100dvh - 144px));
+          width: min(54vw, calc(100dvh - 80px));
           margin: 0 clamp(20px, 2.5vw, 36px) 0 clamp(20px, 3vw, 44px);
         }
         /* Desktop keeps the square at the column's full width;
@@ -1721,13 +1737,26 @@
         }
         .preview::after { border-radius: inherit; }
         .image-layer, .guide-grid { border-radius: 20px; }
+        .action-bar-wrap {
+          /* Same width and gutter as .controls-inner, so the
+             bar's edges line up with the tab frame and the
+             control cards below it. The top padding is part
+             of the sticky wrapper (opaque page background),
+             so scrolled content never shows above the bar;
+             wrapper plus bar is 64px, which is where the
+             tab bar sticks underneath. */
+          max-width: 780px;
+          margin: 0 auto;
+          padding: 20px 28px 0;
+          background: var(--bg);
+        }
         .action-bar {
           /* Same 44px row and 7px gaps as on phones, only
              the side padding narrows to the column. On
              phones the bar runs edge to edge, so its square
-             corners never show; here it floats inside the
-             column under the rounded preview, so it takes
-             the same 11px radius as its buttons. */
+             corners never show; here it floats at the top
+             of the controls column, so it takes the same
+             11px radius as its buttons. */
           padding: 7px 2px;
           border-radius: 11px;
         }
@@ -1743,11 +1772,13 @@
           padding: 0 28px 32px;
         }
         .control-section { margin-bottom: 24px; }
-        .mode-head { padding-top: 20px; }
-        .color-section { padding-top: 20px; }
-        /* Same 7px outer gaps as on phones, so scrolled
-           content keeps the resting gap under the frame. */
-        .mode-section { height: 50px; padding: 7px 0; }
+        .mode-head { padding-top: 16px; }
+        .color-section { padding-top: 16px; }
+        /* Sticks under the action bar wrapper (20px top
+           padding + 44px bar). Same 7px outer gaps as on
+           phones, so scrolled content keeps the resting
+           gap under the frame. */
+        .mode-section { top: 64px; height: 50px; padding: 7px 0; }
         /* The right column is narrower than the old full-width
            strip, so cards sit two across; 整體旋轉 takes the
            full row in dot / star mode (in line mode it pairs
@@ -1779,48 +1810,9 @@
           <div class="image-layer" id="imageLayer"></div>
           <div class="guide-grid" id="guideGrid" hidden aria-hidden="true"></div>
         </div>
-
-        <!-- Flat action bar under the preview: 設定 / 顏色 /
-             數值 on the left, 輸出 on the right, so nothing
-             floats over the pattern. -->
-        <div class="action-bar">
-          <button
-            type="button"
-            class="random-toggle color-settings-toggle"
-            id="colorSettingsToggle"
-            aria-label="顏色設定"
-            aria-expanded="false"
-            aria-controls="colorSection"
-          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a2.5 2.5 0 0 0 2.5-2.5"/></svg>設定</button>
-          <div class="random-buttons">
-            <button
-              type="button"
-              class="random-toggle"
-              id="randomColors"
-              aria-label="顏色隨機：依配色與明暗方式更換未鎖定的第一色、第二色與背景色"
-            ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>顏色</button>
-            <button
-              type="button"
-              class="random-toggle"
-              id="randomValues"
-              aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外"
-            ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>數值</button>
-          </div>
-          <button
-            type="button"
-            class="export-toggle"
-            id="exportToggle"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-controls="exportPanel"
-          ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>輸出</button>
-        </div>
       </div>
 
-      <!-- Kept outside .preview-column: its container-type
-           containment would trap a fixed overlay inside the
-           preview square instead of centring it on the viewport.
-           One modal for the whole export: live preview on top,
+      <!-- One modal for the whole export: live preview on top,
            size / DPI / format choice below it, save actions last. -->
       <div class="export-overlay" id="exportOverlay" hidden>
         <div class="export-panel" id="exportPanel" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
@@ -1947,6 +1939,48 @@
       </div>
 
       <main class="controls">
+        <div class="action-bar-wrap">
+        <!-- Flat action bar: 設定 / 顏色 / 數值 on the left,
+             輸出 on the right, so nothing floats over the
+             pattern. It sticks to the top of the controls
+             scroll area: on phones that is directly under
+             the preview (the fixed stack), on desktop it
+             heads the right-hand controls column, aligned
+             with the tab bar and cards below it, while the
+             left column holds only the centred preview. -->
+        <div class="action-bar">
+          <button
+            type="button"
+            class="random-toggle color-settings-toggle"
+            id="colorSettingsToggle"
+            aria-label="顏色設定"
+            aria-expanded="false"
+            aria-controls="colorSection"
+          ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a2.5 2.5 0 0 0 2.5-2.5"/></svg>設定</button>
+          <div class="random-buttons">
+            <button
+              type="button"
+              class="random-toggle"
+              id="randomColors"
+              aria-label="顏色隨機：依配色與明暗方式更換未鎖定的第一色、第二色與背景色"
+            ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>顏色</button>
+            <button
+              type="button"
+              class="random-toggle"
+              id="randomValues"
+              aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外"
+            ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>數值</button>
+          </div>
+          <button
+            type="button"
+            class="export-toggle"
+            id="exportToggle"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="exportPanel"
+          ><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>輸出</button>
+        </div>
+        </div>
         <div class="controls-inner">
           <!-- On desktop the heading scrolls away and the
                switch bar in .mode-section sticks to the top of
