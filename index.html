@@ -5010,23 +5010,13 @@
       // with its own checkbox (off by default) and 強度 slider
       // (0-100%, greyed out while its checkbox is off): 模糊
       // alone softens the pattern, 噪點 alone adds grain over
-      // the sharp pattern, and both together give the frosted
-      // glass look. In design units 模糊 drives a blur of up
-      // to 10 plus a slight white fog (the matte part of the
-      // old combined 毛玻璃）. The blur is a weighted sum of
-      // three Gaussian layers — a small radius that keeps the
-      // shapes readable, a mid radius, and a wide, faint halo
-      // whose alpha is lifted by a soft decay curve
-      // (1 - (1 - a)^1.6) so the glow fades out like mist
-      // instead of ending at one Gaussian's shoulder; the
-      // weights sum to 1, so opaque areas stay opaque and
-      // transparent areas keep a smooth alpha falloff. A very
-      // fine multiplicative dither (grey turbulence, scaled
-      // by the 強度） is folded into the blurred image to
-      // break up the visible contour bands that 8-bit colour
-      // quantisation leaves in such shallow pastel gradients;
-      // being multiplicative it vanishes where the alpha is 0,
-      // so transparent exports gain no speckle. 噪點 is a black-and-
+      // the sharp pattern, and both together blur the pattern
+      // under the grain. 模糊 is a plain Gaussian blur and
+      // nothing else — no white fog, glow layer or colour
+      // adjustment — with a standard deviation of up to 10
+      // design units at full 強度, so colours only mix with
+      // their neighbours the way a Gaussian kernel mixes them
+      // and are never washed toward white. 噪點 is a black-and-
       // white grain blended in Color Burn （色彩加深） mode:
       // per channel the result is 1 - (1 - base) / grain, so
       // white areas (base 1) come through untouched whatever
@@ -5054,10 +5044,7 @@
       // transparent with no grain left behind, semi-transparent
       // blurred edges burn by their underlying colour without
       // darkening extra, and only the drawn pattern is
-      // deepened. The fog is likewise composited "in" the
-      // halo layer's curved alpha, so over transparency the
-      // white mist spreads with the glow instead of stopping
-      // at the pattern's edge.
+      // deepened.
       // The fixed turbulence seed keeps the grain identical
       // between redraws and between preview and export. While
       // 模糊 is on the filtered drawing is expanded past the
@@ -5071,7 +5058,7 @@
       }
       function blurParams() {
         var s = Number(blurStrength.value) / 100;
-        return { blur: 10 * s, fog: 0.22 * s, strength: s };
+        return { blur: 10 * s };
       }
       function noiseParams() {
         var s = Number(noiseStrength.value) / 100;
@@ -5085,11 +5072,11 @@
         return { depth: 0.5 * s };
       }
       function filterMargin() {
-        // Three halo sigmas (halo radius is 2.3x the blur), so
-        // the wide glow layer still has pattern to sample at
-        // the canvas edge instead of fading to transparent.
+        // Three sigmas, so the blur still has pattern to
+        // sample at the canvas edge instead of fading to
+        // transparent.
         return blurToggle.checked
-          ? Math.ceil(blurParams().blur * 2.3 * 3) + 2
+          ? Math.ceil(blurParams().blur * 3) + 2
           : 0;
       }
       // 大小漸變 (size gradient): pattern elements scale by
@@ -5376,75 +5363,14 @@
           '<filter id="patternFilter" filterUnits="userSpaceOnUse" x="' + (-m) +
           '" y="' + (-m) + '" width="' + (w + 2 * m) + '" height="' +
           (h + 2 * m) + '" color-interpolation-filters="sRGB">';
-        // Base image: blurred with its fog merged in when 模糊
-        // is on, otherwise the sharp drawing itself. The noise
-        // burns over this whole base (fog included), so both
-        // effects on still reads as frosted glass.
+        // Base image: the plain Gaussian blur when 模糊 is
+        // on, otherwise the sharp drawing itself. The noise
+        // burns over this whole base.
         var base = "SourceGraphic";
         if (blurToggle.checked) {
-          var bp = blurParams();
-          // Soft alpha decay for the halo layer: a table for
-          // 1 - (1 - a)^1.6 lifts the faint tail (so the glow
-          // reaches further) and saturates gently at a = 1.
-          // Only the alpha channel is remapped; the colours
-          // pass through, so over an opaque drawing the curve
-          // changes nothing and only the transparent falloff
-          // is reshaped.
-          var haloAlpha = [];
-          for (var hi = 0; hi <= 32; hi++) {
-            haloAlpha.push(num(1 - Math.pow(1 - hi / 32, 1.6)));
-          }
-          // Dither depth: grows with the 強度 (shallower
-          // gradients band more), capped near one colour step
-          // so it breaks contours without reading as grain.
-          var dither = Math.round(0.011 * Math.sqrt(bp.strength) * 100000) / 100000;
           def +=
-            // Three Gaussian layers summed with weights
-            // 0.46 / 0.34 / 0.20 (arithmetic composites on
-            // premultiplied values): the small radius keeps
-            // the shapes, the wide halo spreads the glow, and
-            // the mixture kernel has no single shoulder for
-            // contour bands to form on.
-            '<feGaussianBlur in="SourceGraphic" stdDeviation="' + num(bp.blur * 0.55) +
-            '" result="blurCore"/>' +
-            '<feGaussianBlur in="SourceGraphic" stdDeviation="' + num(bp.blur * 1.05) +
-            '" result="blurMid"/>' +
-            '<feGaussianBlur in="SourceGraphic" stdDeviation="' + num(bp.blur * 2.3) +
-            '" result="blurHaloRaw"/>' +
-            '<feComponentTransfer in="blurHaloRaw" result="blurHalo">' +
-            '<feFuncA type="table" tableValues="' + haloAlpha.join(" ") + '"/>' +
-            "</feComponentTransfer>" +
-            '<feComposite in="blurCore" in2="blurMid" operator="arithmetic" k1="0" k2="0.46" k3="0.34" k4="0" result="blurMix"/>' +
-            '<feComposite in="blurMix" in2="blurHalo" operator="arithmetic" k1="0" k2="1" k3="0.2" k4="0" result="blurred"/>' +
-            '<feFlood flood-color="#ffffff" flood-opacity="' + num(bp.fog) +
-            '" result="fogColor"/>' +
-            '<feComposite in="fogColor" in2="blurHalo" operator="in" result="fog"/>' +
-            '<feMerge result="' + (dither > 0 ? "fogged" : "baseImage") +
-            '"><feMergeNode in="blurred"/>' +
-            '<feMergeNode in="fog"/></feMerge>';
-          if (dither > 0) {
-            // Fine dither, folded in multiplicatively:
-            // grey turbulence (desaturated, contrast-stretched
-            // around mid grey, alpha forced opaque) multiplies
-            // the fogged image by 1 + dither * (v - 0.5) via
-            // an arithmetic composite (k1 = dither, k2 =
-            // 1 - dither / 2). The same v drives R, G and B, so
-            // it is luminance-only with no colour speckle, and
-            // transparent pixels (premultiplied colour 0) stay
-            // exactly transparent.
-            def +=
-              '<feTurbulence type="turbulence" baseFrequency="1.4" numOctaves="2" seed="19" result="ditherNoise"/>' +
-              '<feColorMatrix in="ditherNoise" type="saturate" values="0" result="ditherGrayRaw"/>' +
-              '<feComponentTransfer in="ditherGrayRaw" result="ditherGray">' +
-              '<feFuncR type="linear" slope="1.7" intercept="-0.35"/>' +
-              '<feFuncG type="linear" slope="1.7" intercept="-0.35"/>' +
-              '<feFuncB type="linear" slope="1.7" intercept="-0.35"/>' +
-              '<feFuncA type="linear" slope="0" intercept="1"/>' +
-              "</feComponentTransfer>" +
-              '<feComposite in="fogged" in2="ditherGray" operator="arithmetic" k1="' +
-              dither + '" k2="' + (1 - dither / 2) +
-              '" k3="0" k4="0" result="baseImage"/>';
-          }
+            '<feGaussianBlur in="SourceGraphic" stdDeviation="' +
+            num(blurParams().blur) + '" result="baseImage"/>';
           base = "baseImage";
         }
         if (noiseToggle.checked) {
@@ -5506,8 +5432,7 @@
             '<feFuncA type="linear" slope="1" intercept="0"/>' +
             "</feComponentTransfer>";
         }
-        // With 模糊 alone the baseImage above (fog merge, plus
-        // dither when the 強度 is above 0) is the last
+        // With 模糊 alone the Gaussian blur above is the last
         // primitive and so the filter output; with 噪點 the
         // final component transfer of the burn is.
         def += "</filter>";
@@ -12150,7 +12075,7 @@
       // export use (with the backdrop the 背景 switch picks:
       // background colour, white for JPG off, transparent
       // for PNG off), so the sampled cells / dots,
-      // blur, fog
+      // blur
       // and color-burn grain — alpha preservation included —
       // match exactly instead of depending on canvas filter
       // support, which some mobile browsers still lack. The
