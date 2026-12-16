@@ -1723,8 +1723,13 @@
         .image-layer, .guide-grid { border-radius: 20px; }
         .action-bar {
           /* Same 44px row and 7px gaps as on phones, only
-             the side padding narrows to the column. */
+             the side padding narrows to the column. On
+             phones the bar runs edge to edge, so its square
+             corners never show; here it floats inside the
+             column under the rounded preview, so it takes
+             the same 11px radius as its buttons. */
           padding: 7px 2px;
+          border-radius: 11px;
         }
 
         .controls {
@@ -1935,7 +1940,7 @@
         <div class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
           <button type="button" class="welcome-close" id="welcomeClose" aria-label="關閉">×</button>
           <h2 class="welcome-title" id="welcomeTitle">歡迎光臨！</h2>
-          <p class="welcome-text">首先！感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，平時不會蒐集資料<br />僅在主動回報問題時，蒐集回報的文字<br />加入的圖片只會在自己的裝置上處理，請放心遊玩<br /><strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎填寫表單或是到<a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
+          <p class="welcome-text">首先！感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，平時不會蒐集資料<br />僅在主動回報問題時，蒐集回報的文字<br />加入的圖片僅在自己的裝置上處理，請放心使用<br /><br /><strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎填寫表單或是到<a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
           <p class="welcome-text">感謝你的閱讀</p>
           <button type="button" class="welcome-confirm" id="welcomeConfirm">確認</button>
         </div>
