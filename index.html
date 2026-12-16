@@ -63,6 +63,15 @@
         --action-btn-active-bg: #545454;
         --action-btn-ink: #ffffff;
         --action-btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+        /* 輸出 is plain black in both modes so it stands apart
+           from the bar behind it: on the near-black light-mode
+           bar a pale inner ring separates it, on the pale
+           dark-mode bar the black fill alone does. */
+        --export-btn-bg: #000000;
+        --export-btn-hover: #2b2b2b;
+        --export-btn-ink: #ffffff;
+        --export-btn-ring: rgba(255, 255, 255, 0.72);
+        --export-btn-focus: #ffffff;
         --name-pink: #c6108d;
         --shadow: 0 10px 28px rgba(28, 30, 44, 0.16);
         --shadow-sm: 0 2px 10px rgba(28, 30, 44, 0.12);
@@ -98,6 +107,9 @@
           --action-btn-active-bg: #cfcfcf;
           --action-btn-ink: #21232c;
           --action-btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+          --export-btn-hover: #262626;
+          --export-btn-ring: rgba(0, 0, 0, 0.28);
+          --export-btn-focus: #000000;
           --name-pink: #ffc9ee;
           --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
           --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
@@ -124,6 +136,17 @@
         -webkit-font-smoothing: antialiased;
       }
       button { font: inherit; }
+      html[lang="zh-Hans"] body {
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      html[lang="ja"] body {
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+          "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+      }
+      html[lang="ko"] body {
+        font-family: "Apple SD Gothic Neo", "Malgun Gothic",
+          "Noto Sans KR", system-ui, sans-serif;
+      }
       .app {
         display: flex;
         flex-direction: column;
@@ -582,12 +605,70 @@
         outline-offset: 2px;
       }
 
+      /* Language switcher, immediately left of 輸出: same
+         rounded rectangle and bar colours as 設定 / 顏色 /
+         數值 (globe + the current language's short name), with
+         a small menu dropping below it. The menu always lists
+         each language in its own name. */
+      .lang-wrap {
+        flex: none;
+        position: relative;
+        margin-left: auto;
+      }
+      .lang-toggle { padding: 0 11px; }
+      .lang-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        z-index: 50;
+        min-width: 172px;
+        padding: 6px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        display: grid;
+        gap: 2px;
+      }
+      .lang-menu[hidden] { display: none; }
+      .lang-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 14.5px;
+        font-weight: 600;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .lang-option:hover { background: var(--soft); }
+      .lang-option:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .lang-option .lang-check {
+        flex: none;
+        width: 16px;
+        text-align: center;
+        visibility: hidden;
+      }
+      .lang-option[aria-checked="true"] .lang-check { visibility: visible; }
+      .lang-option[aria-checked="true"] { font-weight: 700; }
+
       /* 輸出 closes the bar on the right, same 30px height
-         and same rounded rectangle as the rest of the row;
-         its heavier text alone sets it apart. */
+         and same rounded rectangle as the rest of the row,
+         but plain black with white text in both modes, so it
+         never blends into the bar behind it (a pale inner
+         ring separates it from the near-black light-mode
+         bar). */
       .export-toggle {
         flex: none;
-        margin-left: auto;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -596,19 +677,21 @@
         padding: 0 18px;
         border: 0;
         border-radius: 11px;
-        background: var(--action-btn-bg);
-        color: var(--action-btn-ink);
+        background: var(--export-btn-bg);
+        color: var(--export-btn-ink);
         font-size: 14px;
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
-        box-shadow: var(--action-btn-shadow);
+        box-shadow:
+          inset 0 0 0 1.5px var(--export-btn-ring),
+          var(--action-btn-shadow);
         transition: background 140ms ease, transform 80ms ease;
       }
       .export-toggle svg { flex: none; }
       .export-toggle:active { transform: scale(0.97); }
       .export-toggle:focus-visible {
-        outline: 2px solid var(--action-btn-ink);
+        outline: 2px solid var(--export-btn-focus);
         outline-offset: 2px;
       }
       /* A narrow column (short viewport) squeezes the
@@ -616,13 +699,35 @@
          so the four buttons always fit on the one row. The
          bar's 16px side padding stays, so 設定 and 輸出
          keep their shared gutter with the rows below. */
-      @media (max-width: 372px) {
+      @media (max-width: 440px) {
         .action-bar { gap: 8px; }
+      }
+      @container (max-width: 440px) {
+        .random-toggle { padding: 0 9px; font-size: 12.5px; }
+        .random-toggle.color-settings-toggle { padding: 0 10px; }
+        .lang-toggle { padding: 0 9px; }
+        .export-toggle { padding: 0 12px; font-size: 13px; }
+        /* English labels run longest: drop the 設定 / 顏色 /
+           數值 icons and step the text down so all five
+           buttons still fit one phone row. */
+        html[lang="en"] .random-toggle { padding: 0 6px; font-size: 11.5px; }
+        html[lang="en"] .random-toggle:not(.lang-toggle) svg { display: none; }
+        html[lang="en"] .export-toggle { padding: 0 9px; font-size: 12px; }
+      }
+      @container (max-width: 340px) {
+        html[lang="ko"] .random-toggle:not(.lang-toggle) svg { display: none; }
+        html[lang="ko"] .export-toggle { padding: 0 9px; font-size: 12.5px; }
       }
       @container (max-width: 372px) {
         .random-toggle { padding: 0 7px; font-size: 12.5px; }
         .random-toggle.color-settings-toggle { padding: 0 9px; }
+        .lang-toggle { padding: 0 7px; }
         .export-toggle { padding: 0 10px; font-size: 13px; }
+        html[lang="en"] .random-toggle { padding: 0 5px; font-size: 11px; }
+        html[lang="en"] .export-toggle { padding: 0 8px; font-size: 11.5px; }
+      }
+      @container (max-width: 340px) {
+        html[lang="en"] .export-toggle svg { display: none; }
       }
       @container (max-width: 300px) {
         .action-bar svg { display: none; }
@@ -925,7 +1030,7 @@
         cursor: pointer;
       }
       .format-name { font-size: 15px; font-weight: 700; line-height: 1.2; }
-      .format-sub { font-size: 11px; font-weight: 600; line-height: 1.2; opacity: 0.78; white-space: nowrap; }
+      .format-sub { font-size: 11px; font-weight: 600; line-height: 1.2; opacity: 0.78; text-align: center; padding: 0 4px; }
       .format-option:has(input:checked) {
         background: var(--accent);
         color: var(--accent-ink);
@@ -1064,7 +1169,12 @@
          Shown on every entry (nothing is remembered between
          visits): the same centred panel over a dim backdrop as
          the export modal, closed by the × at its top-right, the
-         確認 button, a tap on the backdrop, or Escape. */
+         確認 button, a tap on the backdrop, or Escape. The top
+         row carries the five language buttons (each in its own
+         name, so a first-time visitor can pick before reading
+         anything) beside the ×; picking one translates the
+         welcome text and the whole site at once, in sync with
+         the language menu left of 輸出. */
       .welcome-overlay {
         position: fixed;
         inset: 0;
@@ -1089,8 +1199,49 @@
       @media (prefers-reduced-motion: no-preference) {
         .welcome-panel { animation: pop 140ms ease-out; }
       }
+      .welcome-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .welcome-langs {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        gap: 5px;
+      }
+      .welcome-lang {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 32px;
+        padding: 0 2px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--soft);
+        color: var(--ink);
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 140ms ease, transform 80ms ease;
+      }
+      /* English runs longest, so its button takes a wider
+         share and all five stay on one row beside the ×. */
+      .welcome-lang[data-lang="en"] { flex-grow: 1.3; }
+      .welcome-lang:active { transform: scale(0.97); }
+      .welcome-lang:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .welcome-lang[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+      }
       .welcome-title {
-        margin: 0 40px 10px 0;
+        margin: 0 0 10px;
         font-size: 19px;
         font-weight: 700;
         line-height: 1.4;
@@ -1113,9 +1264,7 @@
         border-radius: 4px;
       }
       .welcome-close {
-        position: absolute;
-        top: 14px;
-        right: 14px;
+        flex: none;
         width: 34px;
         height: 34px;
         border: 1px solid var(--line);
@@ -1149,7 +1298,7 @@
         outline-offset: 2px;
       }
       @media (prefers-reduced-motion: reduce) {
-        .welcome-confirm { transition: none; }
+        .welcome-confirm, .welcome-lang { transition: none; }
       }
 
       /* ---- Controls below the preview ----
@@ -1676,8 +1825,11 @@
         /* Every action-bar button hovers a step deeper into
            grey. 設定 while open keeps its deeper active
            shade — that rule outranks any hover. */
-        .random-toggle:hover, .export-toggle:hover {
+        .random-toggle:hover {
           background: var(--action-btn-hover);
+        }
+        .export-toggle:hover {
+          background: var(--export-btn-hover);
         }
         .mode-option:hover, .scheme-option:hover, .format-option:hover { color: var(--ink); }
         .mode-option:has(input:checked):hover,
@@ -1977,10 +2129,22 @@
 
       <!-- Welcome notice: visible on every entry, closed by
            the × or the 確認 button (backdrop tap and Escape
-           also close it, like the export modal). -->
+           also close it, like the export modal). The language
+           buttons at the top (data-no-i18n: each stays in its
+           own name) switch the welcome text and the whole site
+           immediately, in sync with the menu left of 輸出. -->
       <div class="welcome-overlay" id="welcomeOverlay">
         <div class="welcome-panel" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-          <button type="button" class="welcome-close" id="welcomeClose" aria-label="關閉">×</button>
+          <div class="welcome-top">
+            <div class="welcome-langs" id="welcomeLangs" role="group" aria-label="語言" data-no-i18n>
+              <button type="button" class="welcome-lang" data-lang="zh-Hant" aria-label="繁體中文" aria-pressed="true">繁體</button>
+              <button type="button" class="welcome-lang" data-lang="zh-Hans" aria-label="简体中文" aria-pressed="false">简体</button>
+              <button type="button" class="welcome-lang" data-lang="en" aria-label="English" aria-pressed="false">English</button>
+              <button type="button" class="welcome-lang" data-lang="ja" aria-label="日本語" aria-pressed="false">日本語</button>
+              <button type="button" class="welcome-lang" data-lang="ko" aria-label="한국어" aria-pressed="false">한국어</button>
+            </div>
+            <button type="button" class="welcome-close" id="welcomeClose" aria-label="關閉">×</button>
+          </div>
           <h2 class="welcome-title" id="welcomeTitle">歡迎光臨！</h2>
           <p class="welcome-text">首先！感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，平時不會蒐集資料<br />僅在主動回報問題時，蒐集回報的文字<br />加入的圖片僅在自己的裝置上處理，請放心使用<br /><br /><strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎填寫表單或是到<a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
           <p class="welcome-text">感謝你的閱讀</p>
@@ -2020,6 +2184,24 @@
               id="randomValues"
               aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外"
             ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>數值</button>
+          </div>
+          <div class="lang-wrap" data-no-i18n>
+            <button
+              type="button"
+              class="random-toggle lang-toggle"
+              id="langToggle"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="langMenu"
+              aria-label="語言：繁體中文"
+            ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/></svg><span id="langShort">繁</span></button>
+            <div class="lang-menu" id="langMenu" role="menu" aria-label="語言" hidden>
+              <button type="button" class="lang-option" role="menuitemradio" aria-checked="true" data-lang="zh-Hant"><span class="lang-check" aria-hidden="true">✓</span>繁體中文</button>
+              <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="zh-Hans"><span class="lang-check" aria-hidden="true">✓</span>简体中文</button>
+              <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en"><span class="lang-check" aria-hidden="true">✓</span>English</button>
+              <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ja"><span class="lang-check" aria-hidden="true">✓</span>日本語</button>
+              <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="ko"><span class="lang-check" aria-hidden="true">✓</span>한국어</button>
+            </div>
           </div>
           <button
             type="button"
@@ -2808,6 +2990,1864 @@
       </main>
     </div>
 
+
+    <script>
+      /* ---- Language switcher （繁體中文 / 简体中文 / English /
+         日本語 / 한국어） ----
+         The interface is authored in Traditional Chinese; this
+         script translates it in place. Every text node and
+         aria-label / title / alt keeps its authored string, so
+         switching back restores the original wording exactly,
+         and a MutationObserver translates strings the main
+         script writes later (status lines, palette buttons,
+         format labels, lock labels…). The starting language
+         follows the browser (navigator.languages); nothing is
+         stored between visits, like the rest of the site.
+         The language menu itself (data-no-i18n) always shows
+         each language's own name. */
+      (function () {
+        var LANGS = [
+          { code: "zh-Hant", short: "繁", name: "繁體中文", aria: "語言：繁體中文" },
+          { code: "zh-Hans", short: "简", name: "简体中文", aria: "语言：简体中文" },
+          { code: "en", short: "EN", name: "English", aria: "Language: English" },
+          { code: "ja", short: "日", name: "日本語", aria: "言語：日本語" },
+          { code: "ko", short: "한", name: "한국어", aria: "언어: 한국어" }
+        ];
+        /* Translations keyed by the authored zh-Hant string,
+           in LANGS order after zh-Hant: [zh-Hans, en, ja, ko]. */
+        var DICT = {
+  "輸出設定": [
+    "输出设置",
+    "Export settings",
+    "書き出し設定",
+    "내보내기 설정"
+  ],
+  "預覽產生中": [
+    "预览生成中",
+    "Generating preview…",
+    "プレビュー生成中",
+    "미리보기 생성 중"
+  ],
+  "輸出寬度": [
+    "输出宽度",
+    "Width",
+    "書き出し幅",
+    "너비"
+  ],
+  "輸出高度": [
+    "输出高度",
+    "Height",
+    "書き出し高さ",
+    "높이"
+  ],
+  "檔案格式": [
+    "文件格式",
+    "File format",
+    "ファイル形式",
+    "파일 형식"
+  ],
+  "含背景": [
+    "含背景",
+    "With background",
+    "背景あり",
+    "배경 포함"
+  ],
+  "透明": [
+    "透明",
+    "Transparent",
+    "透明",
+    "투명"
+  ],
+  "透明背景": [
+    "透明背景",
+    "Transparent background",
+    "透明背景",
+    "투명 배경"
+  ],
+  "向量": [
+    "向量",
+    "Vector",
+    "ベクター",
+    "벡터"
+  ],
+  "向量・透明": [
+    "向量・透明",
+    "Vector · Transparent",
+    "ベクター・透明",
+    "벡터 · 투명"
+  ],
+  "向量・含背景": [
+    "向量・含背景",
+    "Vector · With background",
+    "ベクター・背景あり",
+    "벡터 · 배경 포함"
+  ],
+  "背景": [
+    "背景",
+    "Background",
+    "背景",
+    "배경"
+  ],
+  "分享": [
+    "分享",
+    "Share",
+    "共有",
+    "공유"
+  ],
+  "下載檔案": [
+    "下载文件",
+    "Download file",
+    "ファイルをダウンロード",
+    "파일 다운로드"
+  ],
+  "未開始下載時，請長按圖片儲存，或右鍵圖片另存": [
+    "未开始下载时，请长按图片保存，或右键图片另存为",
+    "If the download doesn't start, long-press the image to save it, or right-click and save it as.",
+    "ダウンロードが始まらない場合は、画像を長押しして保存するか、右クリックで名前を付けて保存してください。",
+    "다운로드가 시작되지 않으면 이미지를 길게 눌러 저장하거나 마우스 오른쪽 버튼으로 다른 이름으로 저장하세요."
+  ],
+  "回報問題": [
+    "报告问题",
+    "Report a problem",
+    "問題を報告",
+    "문제 신고"
+  ],
+  "回報": [
+    "回报",
+    "Report",
+    "報告",
+    "신고"
+  ],
+  "圖片產生中": [
+    "图片生成中",
+    "Generating image…",
+    "画像生成中",
+    "이미지 생성 중"
+  ],
+  "送出回報": [
+    "发送报告",
+    "Send report",
+    "報告を送信",
+    "신고 보내기"
+  ],
+  "送出回報會在新分頁開啟表單，設定文字已自動填入，確認後提交即可。未開始下載時，請長按圖片儲存，或右鍵圖片另存": [
+    "发送报告会在新标签页打开表单，设置文字已自动填入，确认后提交即可。未开始下载时，请长按图片保存，或右键图片另存为",
+    "Sending the report opens a form in a new tab with the settings text filled in automatically — just check it and submit. If the download doesn't start, long-press the image to save it, or right-click and save it as.",
+    "報告を送信すると新しいタブでフォームが開き、設定テキストが自動入力されます。確認して送信してください。ダウンロードが始まらない場合は、画像を長押しして保存するか、右クリックで名前を付けて保存してください。",
+    "신고를 보내면 새 탭에서 양식이 열리고 설정 텍스트가 자동으로 입력됩니다. 확인 후 제출하세요. 다운로드가 시작되지 않으면 이미지를 길게 눌러 저장하거나 마우스 오른쪽 버튼으로 다른 이름으로 저장하세요."
+  ],
+  "生成包含目前底圖（不含放置圖片）與設定資料的回報，可直接送出，或下載圖片後傳送。": [
+    "生成包含目前底图（不含放置图片）与设置资料的报告，可直接发送，或下载图片后传送。",
+    "Generates a report with the current background (without placed images) and settings data. Send it directly, or download the image and send it yourself.",
+    "現在の背景（配置画像を含まない）と設定データを含む報告を生成します。そのまま送信するか、画像をダウンロードして送ってください。",
+    "현재 배경(배치한 이미지 제외)과 설정 데이터가 담긴 신고를 생성합니다. 바로 보내거나 이미지를 다운로드해 전송하세요."
+  ],
+  "歡迎光臨！": [
+    "欢迎光临！",
+    "Welcome!",
+    "ようこそ！",
+    "환영합니다!"
+  ],
+  "首先！感謝你打開了向量背景圖樣工坊！": [
+    "首先！感谢你打开了向量背景图案工坊！",
+    "First, thank you for opening the Vector Background Pattern Workshop!",
+    "まず、ベクター背景パターン工房を開いてくれてありがとうございます！",
+    "먼저 벡터 배경 패턴 공방을 열어 주셔서 감사합니다!"
+  ],
+  "本網站無任何盈利，平時不會蒐集資料": [
+    "本网站无任何盈利，平时不会收集资料",
+    "This site makes no profit and normally collects no data.",
+    "このサイトは一切収益化しておらず、通常はデータを収集しません。",
+    "이 사이트는 수익을 내지 않으며 평소에는 데이터를 수집하지 않습니다."
+  ],
+  "僅在主動回報問題時，蒐集回報的文字": [
+    "仅在主动报告问题时，收集报告的文字",
+    "It only collects the text you send when you report a problem.",
+    "問題を報告するときに送信されるテキストのみを収集します。",
+    "문제를 신고할 때 보내는 텍스트만 수집합니다."
+  ],
+  "加入的圖片僅在自己的裝置上處理，請放心使用": [
+    "加入的图片仅在自己的设备上处理，请放心使用",
+    "Images you add are processed only on your own device, so please use it with peace of mind.",
+    "追加した画像は自分のデバイス上でのみ処理されますので、安心してお使いください。",
+    "추가한 이미지는 본인 기기에서만 처리되니 안심하고 사용하세요."
+  ],
+  "禁止": [
+    "禁止",
+    "Do not ",
+    "禁止：",
+    "금지: "
+  ],
+  "將網站": [
+    "将网站",
+    "",
+    "このサイトの",
+    "이 사이트의 "
+  ],
+  "重新發布": [
+    "重新发布",
+    "republish this site ",
+    "再公開",
+    "재게시"
+  ],
+  "及": [
+    "及",
+    "or use it for ",
+    "および",
+    "및 "
+  ],
+  "商業盈利": [
+    "商业盈利",
+    "commercial profit",
+    "商業利用",
+    "상업적 이용"
+  ],
+  "如有bug及功能提議歡迎填寫表單或是到": [
+    "如有bug及功能提议欢迎填写表单或是到",
+    "If you find a bug or have a feature idea, please fill out the form or contact me at ",
+    "バグや機能の提案があれば、フォームに記入するか、",
+    "버그나 기능 제안이 있으면 양식을 작성하거나 "
+  ],
+  "聯絡我ㄛ！": [
+    "联系我哦！",
+    "!",
+    "までご連絡ください！",
+    "로 연락해 주세요!"
+  ],
+  "感謝你的閱讀": [
+    "感谢你的阅读",
+    "Thank you for reading.",
+    "読んでくれてありがとうございます。",
+    "읽어 주셔서 감사합니다."
+  ],
+  "確認": [
+    "确认",
+    "OK",
+    "確認",
+    "확인"
+  ],
+  "設定": [
+    "设置",
+    "Settings",
+    "設定",
+    "설정"
+  ],
+  "顏色": [
+    "颜色",
+    "Colors",
+    "カラー",
+    "색상"
+  ],
+  "數值": [
+    "数值",
+    "Values",
+    "数値",
+    "값"
+  ],
+  "輸出": [
+    "输出",
+    "Export",
+    "書き出し",
+    "내보내기"
+  ],
+  "語言": [
+    "语言",
+    "Language",
+    "言語",
+    "언어"
+  ],
+  "圖案、濾鏡與圖片": [
+    "图案、滤镜与图片",
+    "Pattern, filters & images",
+    "パターン・フィルター・画像",
+    "패턴, 필터 및 이미지"
+  ],
+  "圖案": [
+    "图案",
+    "Pattern",
+    "パターン",
+    "패턴"
+  ],
+  "線條": [
+    "线条",
+    "Lines",
+    "ライン",
+    "선"
+  ],
+  "圓點": [
+    "圆点",
+    "Dots",
+    "ドット",
+    "점"
+  ],
+  "星型": [
+    "星型",
+    "Stars",
+    "星",
+    "별"
+  ],
+  "濾鏡": [
+    "滤镜",
+    "Filter",
+    "フィルター",
+    "필터"
+  ],
+  "圖片": [
+    "图片",
+    "Image",
+    "画像",
+    "이미지"
+  ],
+  "同色": [
+    "同色",
+    "Mono",
+    "同色",
+    "단색"
+  ],
+  "類似": [
+    "类似",
+    "Similar",
+    "類似",
+    "유사"
+  ],
+  "對比": [
+    "对比",
+    "Contrast",
+    "コントラスト",
+    "대비"
+  ],
+  "互補": [
+    "互补",
+    "Complement",
+    "補色",
+    "보색"
+  ],
+  "淺色": [
+    "浅色",
+    "Light",
+    "ライト",
+    "밝게"
+  ],
+  "深色": [
+    "深色",
+    "Dark",
+    "ダーク",
+    "어둡게"
+  ],
+  "鮮豔": [
+    "鲜艳",
+    "Vivid",
+    "ビビッド",
+    "선명하게"
+  ],
+  "全域": [
+    "全域",
+    "All",
+    "すべて",
+    "전체"
+  ],
+  "其他配色": [
+    "其他配色",
+    "More palettes",
+    "その他の配色",
+    "다른 팔레트"
+  ],
+  "雙色交替": [
+    "双色交替",
+    "Two-color alternating",
+    "2色交互",
+    "두 색상 교대"
+  ],
+  "第一色": [
+    "第一色",
+    "First color",
+    "1色目",
+    "첫 번째 색상"
+  ],
+  "第二色": [
+    "第二色",
+    "Second color",
+    "2色目",
+    "두 번째 색상"
+  ],
+  "背景色": [
+    "背景色",
+    "Background color",
+    "背景色",
+    "배경색"
+  ],
+  "拖移右側把手到另一顏色放開，兩者互換；或點選把手，再點另一顏色的把手。左側鎖頭跟著顏色：交換後，鎖定跟著顏色一起移動，顏色隨機不改變被鎖定的顏色。": [
+    "拖移右侧把手到另一颜色放开，两者互换；或点选把手，再点另一颜色的把手。左侧锁头跟着颜色：交换后，锁定跟着颜色一起移动，颜色随机不改变被锁定的颜色。",
+    "Drag the handle on the right onto another color and release to swap them, or tap a handle, then tap another color's handle. The lock on the left follows the color: after swapping, the lock moves with its color, and random colors never change a locked color.",
+    "右側のハンドルを別の色までドラッグして離すと入れ替わります。またはハンドルをタップしてから別の色のハンドルをタップしてください。左側の鍵は色についてきます：入れ替え後も鍵は色と一緒に移動し、ランダムカラーでロックされた色は変わりません。",
+    "오른쪽 핸들을 다른 색상으로 드래그해 놓으면 서로 바뀝니다. 또는 핸들을 누른 뒤 다른 색상의 핸들을 누르세요. 왼쪽 자물쇠는 색상을 따라갑니다. 바꾼 뒤에도 자물쇠가 색상과 함께 이동하며, 색상 랜덤은 잠긴 색상을 바꾸지 않습니다."
+  ],
+  "馬賽克": [
+    "马赛克",
+    "Mosaic",
+    "モザイク",
+    "모자이크"
+  ],
+  "格子大小": [
+    "格子大小",
+    "Cell size",
+    "セルサイズ",
+    "격자 크기"
+  ],
+  "網點": [
+    "网点",
+    "Halftone",
+    "ハーフトーン",
+    "하프톤"
+  ],
+  "網點大小": [
+    "网点大小",
+    "Dot size",
+    "ドットサイズ",
+    "점 크기"
+  ],
+  "模糊": [
+    "模糊",
+    "Blur",
+    "ぼかし",
+    "블러"
+  ],
+  "模糊強度": [
+    "模糊强度",
+    "Blur strength",
+    "ぼかしの強さ",
+    "블러 강도"
+  ],
+  "噪點": [
+    "噪点",
+    "Noise",
+    "ノイズ",
+    "노이즈"
+  ],
+  "噪點強度": [
+    "噪点强度",
+    "Noise strength",
+    "ノイズの強さ",
+    "노이즈 강도"
+  ],
+  "大小漸變": [
+    "大小渐变",
+    "Size gradient",
+    "サイズグラデーション",
+    "크기 그라데이션"
+  ],
+  "方向漸變": [
+    "方向渐变",
+    "Directional gradient",
+    "方向グラデーション",
+    "방향 그라데이션"
+  ],
+  "啟用中央": [
+    "启用中央",
+    "Enable center",
+    "中央を有効化",
+    "중앙 활성화"
+  ],
+  "上方": [
+    "上方",
+    "Top",
+    "上",
+    "위"
+  ],
+  "左方": [
+    "左方",
+    "Left",
+    "左",
+    "왼쪽"
+  ],
+  "中央": [
+    "中央",
+    "Center",
+    "中央",
+    "중앙"
+  ],
+  "右方": [
+    "右方",
+    "Right",
+    "右",
+    "오른쪽"
+  ],
+  "下方": [
+    "下方",
+    "Bottom",
+    "下",
+    "아래"
+  ],
+  "漸變上方": [
+    "渐变上方",
+    "Gradient top",
+    "グラデーション上",
+    "그라데이션 위"
+  ],
+  "漸變左方": [
+    "渐变左方",
+    "Gradient left",
+    "グラデーション左",
+    "그라데이션 왼쪽"
+  ],
+  "漸變中央": [
+    "渐变中央",
+    "Gradient center",
+    "グラデーション中央",
+    "그라데이션 중앙"
+  ],
+  "漸變右方": [
+    "渐变右方",
+    "Gradient right",
+    "グラデーション右",
+    "그라데이션 오른쪽"
+  ],
+  "漸變下方": [
+    "渐变下方",
+    "Gradient bottom",
+    "グラデーション下",
+    "그라데이션 아래"
+  ],
+  "加入與縮圖": [
+    "加入与缩略图",
+    "Add & thumbnails",
+    "追加とサムネイル",
+    "추가 및 썸네일"
+  ],
+  "加入圖片": [
+    "加入图片",
+    "Add image",
+    "画像を追加",
+    "이미지 추가"
+  ],
+  "尚未加入圖片": [
+    "尚未加入图片",
+    "No images added yet",
+    "まだ画像が追加されていません",
+    "아직 추가된 이미지가 없습니다"
+  ],
+  "位置與大小": [
+    "位置与大小",
+    "Position & size",
+    "位置とサイズ",
+    "위치 및 크기"
+  ],
+  "左右位置": [
+    "左右位置",
+    "Horizontal position",
+    "左右位置",
+    "좌우 위치"
+  ],
+  "上下位置": [
+    "上下位置",
+    "Vertical position",
+    "上下位置",
+    "상하 위치"
+  ],
+  "大小": [
+    "大小",
+    "Size",
+    "サイズ",
+    "크기"
+  ],
+  "變形": [
+    "变形",
+    "Deformation",
+    "変形",
+    "변형"
+  ],
+  "數值同步": [
+    "数值同步",
+    "Sync values",
+    "数値同期",
+    "값 동기화"
+  ],
+  "數值同步（間距）": [
+    "数值同步（间距）",
+    "Sync values (spacing)",
+    "数値同期（間隔）",
+    "값 동기화 (간격)"
+  ],
+  "左右變形": [
+    "左右变形",
+    "Horizontal deformation",
+    "左右変形",
+    "좌우 변형"
+  ],
+  "上下變形": [
+    "上下变形",
+    "Vertical deformation",
+    "上下変形",
+    "상하 변형"
+  ],
+  "旋轉與外觀": [
+    "旋转与外观",
+    "Rotation & appearance",
+    "回転と外観",
+    "회전 및 외관"
+  ],
+  "旋轉": [
+    "旋转",
+    "Rotation",
+    "回転",
+    "회전"
+  ],
+  "旋轉角度": [
+    "旋转角度",
+    "Rotation angle",
+    "回転角度",
+    "회전 각도"
+  ],
+  "不透明度": [
+    "不透明度",
+    "Opacity",
+    "不透明度",
+    "불투명도"
+  ],
+  "水平翻轉": [
+    "水平翻转",
+    "Flip horizontally",
+    "左右反転",
+    "좌우 반전"
+  ],
+  "圖層與操作": [
+    "图层与操作",
+    "Layers & actions",
+    "レイヤーと操作",
+    "레이어 및 작업"
+  ],
+  "上移一層": [
+    "上移一层",
+    "Move up",
+    "一つ上へ",
+    "한 층 위로"
+  ],
+  "下移一層": [
+    "下移一层",
+    "Move down",
+    "一つ下へ",
+    "한 층 아래로"
+  ],
+  "複製": [
+    "复制",
+    "Duplicate",
+    "複製",
+    "복제"
+  ],
+  "刪除": [
+    "删除",
+    "Delete",
+    "削除",
+    "삭제"
+  ],
+  "九宮格": [
+    "九宫格",
+    "Rule-of-thirds grid",
+    "三分割グリッド",
+    "삼분할 격자"
+  ],
+  "基本調整": [
+    "基本调整",
+    "Basic adjustments",
+    "基本調整",
+    "기본 조정"
+  ],
+  "線條粗細": [
+    "线条粗细",
+    "Line thickness",
+    "線の太さ",
+    "선 굵기"
+  ],
+  "透明度": [
+    "透明度",
+    "Opacity",
+    "透明度",
+    "투명도"
+  ],
+  "線條間距": [
+    "线条间距",
+    "Line spacing",
+    "線の間隔",
+    "선 간격"
+  ],
+  "交叉間距": [
+    "交叉间距",
+    "Cross spacing",
+    "交差間隔",
+    "교차 간격"
+  ],
+  "圓點大小": [
+    "圆点大小",
+    "Dot size",
+    "ドットの大きさ",
+    "점 크기"
+  ],
+  "圓點間距": [
+    "圆点间距",
+    "Dot spacing",
+    "ドットの間隔",
+    "점 간격"
+  ],
+  "星型大小": [
+    "星型大小",
+    "Star size",
+    "星の大きさ",
+    "별 크기"
+  ],
+  "左右間距": [
+    "左右间距",
+    "Horizontal spacing",
+    "左右間隔",
+    "좌우 간격"
+  ],
+  "上下間距": [
+    "上下间距",
+    "Vertical spacing",
+    "上下間隔",
+    "상하 간격"
+  ],
+  "旋轉與排列": [
+    "旋转与排列",
+    "Rotation & arrangement",
+    "回転と配置",
+    "회전 및 배열"
+  ],
+  "線條旋轉": [
+    "线条旋转",
+    "Line rotation",
+    "線の回転",
+    "선 회전"
+  ],
+  "整體旋轉": [
+    "整体旋转",
+    "Overall rotation",
+    "全体の回転",
+    "전체 회전"
+  ],
+  "鏡像交叉": [
+    "镜像交叉",
+    "Mirrored crossing",
+    "ミラー交差",
+    "거울 교차"
+  ],
+  "棋盤格": [
+    "棋盘格",
+    "Checkerboard",
+    "チェッカーボード",
+    "체커보드"
+  ],
+  "放射線": [
+    "放射线",
+    "Radial lines",
+    "放射線",
+    "방사선"
+  ],
+  "放射數量": [
+    "放射数量",
+    "Radial count",
+    "放射の数",
+    "방사 개수"
+  ],
+  "排列與變形": [
+    "排列与变形",
+    "Arrangement & deformation",
+    "配置と変形",
+    "배열 및 변형"
+  ],
+  "排列": [
+    "排列",
+    "Arrangement",
+    "配置",
+    "배열"
+  ],
+  "同心圓": [
+    "同心圆",
+    "Concentric circles",
+    "同心円",
+    "동심원"
+  ],
+  "左右錯開": [
+    "左右错开",
+    "Horizontal stagger",
+    "左右ずらし",
+    "좌우 어긋남"
+  ],
+  "上下錯開": [
+    "上下错开",
+    "Vertical stagger",
+    "上下ずらし",
+    "상하 어긋남"
+  ],
+  "斜鄰等距": [
+    "斜邻等距",
+    "Equal diagonal spacing",
+    "斜め隣接等間隔",
+    "대각선 등간격"
+  ],
+  "視覺同間距": [
+    "视觉同间距",
+    "Visual equal spacing",
+    "見た目の等間隔",
+    "시각적 등간격"
+  ],
+  "星型形狀": [
+    "星型形状",
+    "Star shape",
+    "星の形",
+    "별 모양"
+  ],
+  "尖角數量": [
+    "尖角数量",
+    "Number of points",
+    "尖りの数",
+    "꼭짓점 수"
+  ],
+  "內凹程度": [
+    "内凹程度",
+    "Inner depth",
+    "内側の凹み",
+    "안쪽 깊이"
+  ],
+  "內角平滑": [
+    "内角平滑",
+    "Smooth inner corners",
+    "内角スムージング",
+    "안쪽 모서리 부드럽게"
+  ],
+  "尖角平滑": [
+    "尖角平滑",
+    "Tip smoothing",
+    "先端スムージング",
+    "끝 부드럽게"
+  ],
+  "節點亂數": [
+    "节点乱数",
+    "Node randomness",
+    "ノードランダム",
+    "노드 무작위"
+  ],
+  "亂數強度": [
+    "乱数强度",
+    "Randomness strength",
+    "ランダムの強さ",
+    "무작위 강도"
+  ],
+  "樣式細節": [
+    "样式细节",
+    "Style details",
+    "スタイル詳細",
+    "스타일 세부"
+  ],
+  "虛線": [
+    "虚线",
+    "Dashed line",
+    "破線",
+    "점선"
+  ],
+  "虛線長度": [
+    "虚线长度",
+    "Dash length",
+    "破線の長さ",
+    "점선 길이"
+  ],
+  "虛線間隔": [
+    "虚线间隔",
+    "Dash gap",
+    "破線の間隔",
+    "점선 간격"
+  ],
+  "虛線錯開": [
+    "虚线错开",
+    "Dash offset",
+    "破線のずらし",
+    "점선 어긋남"
+  ],
+  "波浪": [
+    "波浪",
+    "Wave",
+    "波浪",
+    "물결"
+  ],
+  "波浪幅度": [
+    "波浪幅度",
+    "Wave amplitude",
+    "波の振幅",
+    "물결 진폭"
+  ],
+  "波浪長度": [
+    "波浪长度",
+    "Wave length",
+    "波長",
+    "물결 길이"
+  ],
+  "波浪錯開": [
+    "波浪错开",
+    "Wave offset",
+    "波のずらし",
+    "물결 어긋남"
+  ],
+  "星型旋轉": [
+    "星型旋转",
+    "Star rotation",
+    "星の回転",
+    "별 회전"
+  ],
+  "旋轉對稱": [
+    "旋转对称",
+    "Rotational symmetry",
+    "回転対称",
+    "회전 대칭"
+  ],
+  "環寬": [
+    "环宽",
+    "Ring width",
+    "リング幅",
+    "링 너비"
+  ],
+  "環間隔": [
+    "环间隔",
+    "Ring spacing",
+    "リング間隔",
+    "링 간격"
+  ],
+  "扇形寬度": [
+    "扇形宽度",
+    "Sector width",
+    "扇形の幅",
+    "부채꼴 너비"
+  ],
+  "白色背景": [
+    "白色背景",
+    "White background",
+    "白背景",
+    "흰색 배경"
+  ],
+  "三色棋盤": [
+    "三色棋盘",
+    "Three-color checkerboard",
+    "3色チェッカー",
+    "삼색 체커보드"
+  ],
+  "產生中": [
+    "生成中",
+    "Generating…",
+    "生成中",
+    "생성 중"
+  ],
+  "預覽產生失敗": [
+    "预览生成失败",
+    "Preview failed to generate",
+    "プレビュー生成に失敗",
+    "미리보기 생성 실패"
+  ],
+  "SVG 產生失敗。請縮小輸出尺寸後重試": [
+    "SVG 生成失败。请缩小输出尺寸后重试",
+    "SVG generation failed. Reduce the export size and try again.",
+    "SVGの生成に失敗しました。書き出しサイズを小さくして再試行してください。",
+    "SVG 생성에 실패했습니다. 내보내기 크기를 줄여 다시 시도하세요."
+  ],
+  "圖片產生失敗。請縮小輸出尺寸後重試": [
+    "图片生成失败。请缩小输出尺寸后重试",
+    "Image generation failed. Reduce the export size and try again.",
+    "画像生成に失敗しました。書き出しサイズを小さくして再試行してください。",
+    "이미지 생성에 실패했습니다. 내보내기 크기를 줄여 다시 시도하세요."
+  ],
+  "SVG 超過輸出上限。請放大馬賽克／網點格子或縮小長寬比": [
+    "SVG 超过输出上限。请放大马赛克／网点格子或缩小长宽比",
+    "SVG exceeds the export limit. Enlarge the mosaic/halftone cells or reduce the aspect ratio.",
+    "SVGが書き出し上限を超えています。モザイク／ハーフトーンのセルを大きくするか、縦横比を小さくしてください。",
+    "SVG가 내보내기 한도를 초과했습니다. 모자이크/하프톤 셀을 키우거나 가로세로 비율을 줄이세요."
+  ],
+  "JPG／PNG 超過輸出上限。請縮小尺寸或改選 SVG": [
+    "JPG／PNG 超过输出上限。请缩小尺寸或改选 SVG",
+    "JPG/PNG exceed the export limit. Reduce the size or choose SVG.",
+    "JPG／PNGが書き出し上限を超えています。サイズを小さくするかSVGを選んでください。",
+    "JPG/PNG가 내보내기 한도를 초과했습니다. 크기를 줄이거나 SVG를 선택하세요."
+  ],
+  "來看看我做的背景圖吧！": [
+    "来看看我做的背景图吧！",
+    "Come see the background I made!",
+    "私が作った背景を見てみて！",
+    "제가 만든 배경을 보세요!"
+  ],
+  "已複製網站連結。請先下載圖片，再貼上連結一起分享": [
+    "已复制网站链接。请先下载图片，再粘贴链接一起分享",
+    "Site link copied. Download the image first, then paste the link to share them together.",
+    "サイトリンクをコピーしました。まず画像をダウンロードして、リンクを貼って一緒に共有してください。",
+    "사이트 링크가 복사되었습니다. 먼저 이미지를 다운로드한 뒤 링크를 붙여 함께 공유하세요."
+  ],
+  "向量背景圖樣工坊": [
+    "向量背景图案工坊",
+    "Vector Background Pattern Workshop",
+    "ベクター背景パターン工房",
+    "벡터 배경 패턴 공방"
+  ],
+  "分享完成": [
+    "分享完成",
+    "Shared",
+    "共有完了",
+    "공유 완료"
+  ],
+  "儲存完成": [
+    "保存完成",
+    "Saved",
+    "保存完了",
+    "저장 완료"
+  ],
+  "開": [
+    "开",
+    "On",
+    "オン",
+    "켜짐"
+  ],
+  "關": [
+    "关",
+    "Off",
+    "オフ",
+    "꺼짐"
+  ],
+  "（停用）": [
+    "（停用）",
+    " (disabled)",
+    "（無効）",
+    " (비활성)"
+  ],
+  "模式與顏色": [
+    "模式与颜色",
+    "Mode & colors",
+    "モードとカラー",
+    "모드 및 색상"
+  ],
+  "模式": [
+    "模式",
+    "Mode",
+    "モード",
+    "모드"
+  ],
+  "目前檢視": [
+    "目前检视",
+    "Current view",
+    "現在の表示",
+    "현재 보기"
+  ],
+  "配色方式": [
+    "配色方式",
+    "Color scheme",
+    "配色方式",
+    "배색 방식"
+  ],
+  "明暗": [
+    "明暗",
+    "Tone",
+    "明暗",
+    "밝기"
+  ],
+  "是": [
+    "是",
+    "Yes",
+    "はい",
+    "예"
+  ],
+  "否": [
+    "否",
+    "No",
+    "いいえ",
+    "아니요"
+  ],
+  "開（含背景）": [
+    "开（含背景）",
+    "On (with background)",
+    "オン（背景あり）",
+    "켜짐 (배경 포함)"
+  ],
+  "關（白色背景）": [
+    "关（白色背景）",
+    "Off (white background)",
+    "オフ（白背景）",
+    "꺼짐 (흰색 배경)"
+  ],
+  "關（三色棋盤）": [
+    "关（三色棋盘）",
+    "Off (three-color checkerboard)",
+    "オフ（3色チェッカー）",
+    "꺼짐 (삼색 체커보드)"
+  ],
+  "關（透明）": [
+    "关（透明）",
+    "Off (transparent)",
+    "オフ（透明）",
+    "꺼짐 (투명)"
+  ],
+  "底圖產生失敗": [
+    "底图生成失败",
+    "Background failed to generate",
+    "背景の生成に失敗",
+    "배경 생성 실패"
+  ],
+  "圖片產生失敗": [
+    "图片生成失败",
+    "Image failed to generate",
+    "画像生成に失敗",
+    "이미지 생성 실패"
+  ],
+  "圖片產生失敗。請再試一次": [
+    "图片生成失败。请再试一次",
+    "Image failed to generate. Please try again.",
+    "画像生成に失敗しました。もう一度お試しください。",
+    "이미지 생성에 실패했습니다. 다시 시도하세요."
+  ],
+  "底圖產生失敗，設定資料仍已列出": [
+    "底图生成失败，设置资料仍已列出",
+    "Background failed to generate; settings are still listed.",
+    "背景の生成に失敗しましたが、設定は表示されています。",
+    "배경 생성에 실패했지만 설정은 표시되어 있습니다."
+  ],
+  "圖片讀取失敗": [
+    "图片读取失败",
+    "Failed to read image",
+    "画像の読み込みに失敗",
+    "이미지를 읽지 못했습니다"
+  ],
+  "JPG（含背景）": [
+    "JPG（含背景）",
+    "JPG (with background)",
+    "JPG（背景あり）",
+    "JPG (배경 포함)"
+  ],
+  "JPG（白色背景）": [
+    "JPG（白色背景）",
+    "JPG (white background)",
+    "JPG（白背景）",
+    "JPG (흰색 배경)"
+  ],
+  "PNG（三色棋盤・含背景）": [
+    "PNG（三色棋盘・含背景）",
+    "PNG (three-color checkerboard, with background)",
+    "PNG（3色チェッカー・背景あり）",
+    "PNG (삼색 체커보드, 배경 포함)"
+  ],
+  "PNG（含背景）": [
+    "PNG（含背景）",
+    "PNG (with background)",
+    "PNG（背景あり）",
+    "PNG (배경 포함)"
+  ],
+  "PNG（透明背景）": [
+    "PNG（透明背景）",
+    "PNG (transparent background)",
+    "PNG（透明背景）",
+    "PNG (투명 배경)"
+  ],
+  "SVG（向量・三色棋盤・含背景）": [
+    "SVG（向量・三色棋盘・含背景）",
+    "SVG (vector, three-color checkerboard, with background)",
+    "SVG（ベクター・3色チェッカー・背景あり）",
+    "SVG (벡터, 삼색 체커보드, 배경 포함)"
+  ],
+  "SVG（向量）": [
+    "SVG（向量）",
+    "SVG (vector)",
+    "SVG（ベクター）",
+    "SVG (벡터)"
+  ],
+  "SVG（向量・含背景）": [
+    "SVG（向量・含背景）",
+    "SVG (vector, with background)",
+    "SVG（ベクター・背景あり）",
+    "SVG (벡터, 배경 포함)"
+  ],
+  "SVG（向量・透明背景）": [
+    "SVG（向量・透明背景）",
+    "SVG (vector, transparent background)",
+    "SVG（ベクター・透明背景）",
+    "SVG (벡터, 투명 배경)"
+  ],
+  "新年": [
+    "新年",
+    "New Year",
+    "新年",
+    "새해"
+  ],
+  "節慶": [
+    "节庆",
+    "Holidays",
+    "祝日",
+    "명절"
+  ],
+  "情人節": [
+    "情人节",
+    "Valentine's Day",
+    "バレンタインデー",
+    "밸런타인데이"
+  ],
+  "白色情人節": [
+    "白色情人节",
+    "White Day",
+    "ホワイトデー",
+    "화이트데이"
+  ],
+  "復活節": [
+    "复活节",
+    "Easter",
+    "イースター",
+    "부활절"
+  ],
+  "母親節": [
+    "母亲节",
+    "Mother's Day",
+    "母の日",
+    "어머니날"
+  ],
+  "端午節": [
+    "端午节",
+    "Dragon Boat Festival",
+    "端午の節句",
+    "단오"
+  ],
+  "中秋": [
+    "中秋",
+    "Mid-Autumn Festival",
+    "中秋",
+    "추석"
+  ],
+  "萬聖節": [
+    "万圣节",
+    "Halloween",
+    "ハロウィン",
+    "할로윈"
+  ],
+  "聖誕": [
+    "圣诞",
+    "Christmas",
+    "クリスマス",
+    "크리스마스"
+  ],
+  "春季": [
+    "春季",
+    "Spring",
+    "春",
+    "봄"
+  ],
+  "四季": [
+    "四季",
+    "Seasons",
+    "四季",
+    "사계절"
+  ],
+  "夏季": [
+    "夏季",
+    "Summer",
+    "夏",
+    "여름"
+  ],
+  "秋季": [
+    "秋季",
+    "Autumn",
+    "秋",
+    "가을"
+  ],
+  "冬季": [
+    "冬季",
+    "Winter",
+    "冬",
+    "겨울"
+  ],
+  "線條背景-": [
+    "线条背景-",
+    "line-background-",
+    "ライン背景-",
+    "선배경-"
+  ],
+  "圓點背景-": [
+    "圆点背景-",
+    "dot-background-",
+    "ドット背景-",
+    "점배경-"
+  ],
+  "星型背景-": [
+    "星型背景-",
+    "star-background-",
+    "星背景-",
+    "별배경-"
+  ],
+  "回報問題-": [
+    "报告问题-",
+    "report-",
+    "問題報告-",
+    "문제신고-"
+  ],
+  "關閉": [
+    "关闭",
+    "Close",
+    "閉じる",
+    "닫기"
+  ],
+  "顏色設定": [
+    "颜色设置",
+    "Color settings",
+    "カラー設定",
+    "색상 설정"
+  ],
+  "背景預覽": [
+    "背景预览",
+    "Background preview",
+    "背景プレビュー",
+    "배경 미리보기"
+  ],
+  "線條背景預覽": [
+    "线条背景预览",
+    "Line background preview",
+    "ライン背景プレビュー",
+    "선 배경 미리보기"
+  ],
+  "圓點背景預覽": [
+    "圆点背景预览",
+    "Dot background preview",
+    "ドット背景プレビュー",
+    "점 배경 미리보기"
+  ],
+  "星型背景預覽": [
+    "星型背景预览",
+    "Star background preview",
+    "星背景プレビュー",
+    "별 배경 미리보기"
+  ],
+  "回報問題圖片預覽": [
+    "报告问题图片预览",
+    "Report image preview",
+    "報告画像プレビュー",
+    "신고 이미지 미리보기"
+  ],
+  "數值隨機不影響此開關": [
+    "数值随机不影响此开关",
+    "Random values don't affect this switch",
+    "数値ランダムはこのスイッチに影響しません",
+    "값 랜덤은 이 스위치에 영향을 주지 않습니다"
+  ],
+  "數值隨機不影響濾鏡開關與強度": [
+    "数值随机不影响滤镜开关与强度",
+    "Random values don't affect filter switches or strengths",
+    "数値ランダムはフィルターのスイッチと強さに影響しません",
+    "값 랜덤은 필터 스위치와 강도에 영향을 주지 않습니다"
+  ],
+  "數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外": [
+    "数值随机：随机目前模式数值与勾选；双色交替、节点乱数开关与滤镜除外",
+    "Random values: randomize the current mode's values and toggles, except two-color alternating, node randomness, and filters",
+    "数値ランダム：現在のモードの数値とチェックをランダム化（2色交互、ノードランダム、フィルターを除く）",
+    "값 랜덤: 두 색상 교대, 노드 무작위, 필터를 제외하고 현재 모드의 값과 토글을 무작위로 바꿉니다"
+  ],
+  "顏色隨機：依配色與明暗方式更換未鎖定的第一色、第二色與背景色": [
+    "颜色随机：依配色与明暗方式更换未锁定的第一色、第二色与背景色",
+    "Random colors: replace unlocked first, second, and background colors by scheme and tone",
+    "ランダムカラー：配色と明暗に沿って、ロックされていない1色目・2色目・背景色を変更",
+    "색상 랜덤: 배색과 밝기에 따라 잠기지 않은 첫 번째, 두 번째, 배경 색상을 바꿉니다"
+  ],
+  "配色方式：同色、類似、對比、互補": [
+    "配色方式：同色、类似、对比、互补",
+    "Color scheme: Mono, Similar, Contrast, Complement",
+    "配色方式：同色、類似、コントラスト、補色",
+    "배색 방식: 단색, 유사, 대비, 보색"
+  ],
+  "明暗：淺色、深色、鮮豔、全域": [
+    "明暗：浅色、深色、鲜艳、全域",
+    "Tone: Light, Dark, Vivid, All",
+    "明暗：ライト、ダーク、ビビッド、すべて",
+    "밝기: 밝게, 어둡게, 선명하게, 전체"
+  ],
+  "交換第一色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手": [
+    "交换第一色：拖移到另一颜色放开，或点选后再点另一颜色的交换把手",
+    "Swap first color: drag onto another color and release, or select then tap another color's swap handle",
+    "1色目を交換：別の色までドラッグして離すか、選択してから別の色の交換ハンドルをタップ",
+    "첫 번째 색상 바꾸기: 다른 색상으로 드래그해 놓거나, 선택한 뒤 다른 색상의 바꾸기 핸들을 누르세요"
+  ],
+  "交換第二色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手": [
+    "交换第二色：拖移到另一颜色放开，或点选后再点另一颜色的交换把手",
+    "Swap second color: drag onto another color and release, or select then tap another color's swap handle",
+    "2色目を交換：別の色までドラッグして離すか、選択してから別の色の交換ハンドルをタップ",
+    "두 번째 색상 바꾸기: 다른 색상으로 드래그해 놓거나, 선택한 뒤 다른 색상의 바꾸기 핸들을 누르세요"
+  ],
+  "交換背景色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手": [
+    "交换背景色：拖移到另一颜色放开，或点选后再点另一颜色的交换把手",
+    "Swap background color: drag onto another color and release, or select then tap another color's swap handle",
+    "背景色を交換：別の色までドラッグして離すか、選択してから別の色の交換ハンドルをタップ",
+    "배경색 바꾸기: 다른 색상으로 드래그해 놓거나, 선택한 뒤 다른 색상의 바꾸기 핸들을 누르세요"
+  ],
+  "鎖定第一色：顏色隨機不改變第一色": [
+    "锁定第一色：颜色随机不改变第一色",
+    "Lock first color: random colors won't change it",
+    "1色目をロック：ランダムカラーで変わりません",
+    "첫 번째 색상 잠금: 색상 랜덤으로 바뀌지 않습니다"
+  ],
+  "鎖定第二色：顏色隨機不改變第二色": [
+    "锁定第二色：颜色随机不改变第二色",
+    "Lock second color: random colors won't change it",
+    "2色目をロック：ランダムカラーで変わりません",
+    "두 번째 색상 잠금: 색상 랜덤으로 바뀌지 않습니다"
+  ],
+  "鎖定背景色：顏色隨機不改變背景色": [
+    "锁定背景色：颜色随机不改变背景色",
+    "Lock background color: random colors won't change it",
+    "背景色をロック：ランダムカラーで変わりません",
+    "배경색 잠금: 색상 랜덤으로 바뀌지 않습니다"
+  ]
+};
+        var LANG_INDEX = { "zh-Hans": 0, en: 1, ja: 2, ko: 3 };
+        var currentLang = "zh-Hant";
+
+        function detectLang() {
+          var prefs = navigator.languages && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || ""];
+          for (var i = 0; i < prefs.length; i++) {
+            var tag = String(prefs[i]).toLowerCase();
+            if (/^zh-(hant|tw|hk|mo)/.test(tag)) return "zh-Hant";
+            if (/^zh/.test(tag)) return "zh-Hans";
+            if (/^en/.test(tag)) return "en";
+            if (/^ja/.test(tag)) return "ja";
+            if (/^ko/.test(tag)) return "ko";
+          }
+          return "zh-Hant";
+        }
+
+        function dictValue(source, lang) {
+          var row = DICT[source];
+          if (!row) return null;
+          var value = row[LANG_INDEX[lang]];
+          return value == null ? null : value;
+        }
+        /* "1.6 萬" in the export-limit warning, per language. */
+        function wanText(text, lang) {
+          return text.replace(/([\d.]+) 萬/g, function (_, n) {
+            if (lang === "zh-Hans") return n + " 万";
+            if (lang === "ja") return n + "万";
+            if (lang === "ko") return n + "만";
+            var k = Math.round(parseFloat(n) * 10);
+            return k >= 1000 ? (k / 1000) + "M" : k + "k";
+          });
+        }
+        var PATTERNS = [
+          [/^圖片 (\d+)$/, function (m, lang) {
+            return { "zh-Hans": "图片 ", en: "Image ", ja: "画像 ", ko: "이미지 " }[lang] + m[1];
+          }],
+          [/^圖片數量上限 (\d+) 張$/, function (m, lang) {
+            return {
+              "zh-Hans": "图片数量上限 " + m[1] + " 张",
+              en: "Image limit: " + m[1],
+              ja: "画像の上限 " + m[1] + "枚",
+              ko: "이미지 최대 " + m[1] + "장"
+            }[lang];
+          }],
+          [/^([\d.]+)\s*角$/, function (m, lang) {
+            return {
+              "zh-Hans": m[1] + " 角", en: m[1] + " points",
+              ja: m[1] + " 角", ko: m[1] + "각"
+            }[lang];
+          }],
+          [/^(\d+)\s*條$/, function (m, lang) {
+            return {
+              "zh-Hans": m[1] + " 条", en: m[1] + " lines",
+              ja: m[1] + "本", ko: m[1] + "개"
+            }[lang];
+          }],
+          [/^(解除鎖定|鎖定)(第一色|第二色|背景色)：顏色隨機(可以改變|不改變)(第一色|第二色|背景色)$/,
+            function (m, lang) {
+              var name = dictValue(m[2], lang) || m[2];
+              var unlock = m[1] === "解除鎖定";
+              return {
+                "zh-Hans": (unlock ? "解除锁定" : "锁定") + name +
+                  "：颜色随机" + (unlock ? "可以改变" : "不改变") + name,
+                en: (unlock ? "Unlock " : "Lock ") + name.toLowerCase() +
+                  ": random colors " + (unlock ? "can" : "won't") + " change it",
+                ja: name + (unlock ? "のロック解除" : "をロック") +
+                  "：ランダムカラーで" + (unlock ? "変更できます" : "変わりません"),
+                ko: name + (unlock ? " 잠금 해제" : " 잠금") +
+                  ": 색상 랜덤으로 " + (unlock ? "바꿀 수 있습니다" : "바뀌지 않습니다")
+              }[lang];
+            }],
+          [/^(.+)配色：依目前明暗隨機套用一組(.+)配色到未鎖定的第一色、第二色與背景色$/,
+            function (m, lang) {
+              var name = dictValue(m[1], lang) || m[1];
+              return {
+                "zh-Hans": name + "配色：依目前明暗随机套用一组" + name +
+                  "配色到未锁定的第一色、第二色与背景色",
+                en: name + " palette: apply a random " + name +
+                  " palette by the current tone to the unlocked first, second, and background colors",
+                ja: name + "配色：現在の明暗に沿って、ロックされていない1色目・2色目・背景色に" +
+                  name + "配色をランダムに適用",
+                ko: name + " 팔레트: 현재 밝기에 따라 잠기지 않은 첫 번째, 두 번째, 배경 색상에 " +
+                  name + " 팔레트를 무작위로 적용"
+              }[lang];
+            }],
+          [/^輸出量超過上限：約 (.+)像素、繪製量約 (.+)，上限 1600 萬像素／20 萬。調整方式：(.+)$/,
+            function (m, lang) {
+              var pixels = wanText(m[1], lang);
+              var units = wanText(m[2], lang);
+              var svgToo = m[3].indexOf("放大格子") === 0;
+              return {
+                "zh-Hans": "输出量超过上限：约 " + pixels + "像素、绘制量约 " + units +
+                  "，上限 1600 万像素／20 万。调整方式：" +
+                  (svgToo
+                    ? "放大格子或间隔、缩小长宽比；SVG／JPG／PNG 已停用"
+                    : "缩小尺寸或放大间距；SVG 可输出；JPG／PNG 已停用"),
+                en: "Export exceeds the limit: about " + pixels + " pixels and " +
+                  units + " drawing units; limit is 16M pixels / 200k units. To fix: " +
+                  (svgToo
+                    ? "enlarge cells or spacing and reduce the aspect ratio; SVG/JPG/PNG disabled"
+                    : "reduce the size or enlarge spacing; SVG available, JPG/PNG disabled"),
+                ja: "書き出し量が上限を超えています：約" + pixels + "ピクセル、描画量約" +
+                  units + "、上限は1600万ピクセル／20万です。調整方法：" +
+                  (svgToo
+                    ? "セルや間隔を大きくし、縦横比を小さくしてください。SVG／JPG／PNGは無効です"
+                    : "サイズを小さくするか間隔を大きくしてください。SVGは書き出せます。JPG／PNGは無効です"),
+                ko: "내보내기 양이 한도를 초과했습니다: 약 " + pixels + "픽셀, 그리기 양 약 " +
+                  units + ", 한도는 1600만 픽셀/20만입니다. 조정 방법: " +
+                  (svgToo
+                    ? "셀 또는 간격을 키우고 가로세로 비율을 줄이세요. SVG/JPG/PNG 비활성화됨"
+                    : "크기를 줄이거나 간격을 키우세요. SVG는 내보낼 수 있고 JPG/PNG는 비활성화됨")
+              }[lang];
+            }],
+          [/^複製失敗。網站連結：(.+)$/, function (m, lang) {
+            return {
+              "zh-Hans": "复制失败。网站链接：" + m[1],
+              en: "Copy failed. Site link: " + m[1],
+              ja: "コピーに失敗しました。サイトリンク：" + m[1],
+              ko: "복사 실패. 사이트 링크: " + m[1]
+            }[lang];
+          }],
+          [/^(線條|圓點|星型)背景-(.+)$/, function (m, lang) {
+            return (dictValue(m[1] + "背景-", lang) || m[1] + "背景-") + m[2];
+          }],
+          [/^回報問題-(.+)$/, function (m, lang) {
+            return (dictValue("回報問題-", lang) || "回報問題-") + m[1];
+          }],
+          [/^圖案設定（(.+)）$/, function (m, lang) {
+            var name = dictValue(m[1], lang) || m[1];
+            return {
+              "zh-Hans": "图案设置（" + name + "）",
+              en: "Pattern settings (" + name + ")",
+              ja: "パターン設定（" + name + "）",
+              ko: "패턴 설정 (" + name + ")"
+            }[lang];
+          }],
+          [/^(.+)%（粗細 (.+)）$/, function (m, lang) {
+            return {
+              "zh-Hans": m[1] + "%（粗细 " + m[2] + "）",
+              en: m[1] + "% (thickness " + m[2] + ")",
+              ja: m[1] + "%（太さ " + m[2] + "）",
+              ko: m[1] + "% (굵기 " + m[2] + ")"
+            }[lang];
+          }],
+          [/^(#[0-9A-Fa-f]+)（鎖定：(是|否)）$/, function (m, lang) {
+            var yes = dictValue(m[2], lang) || m[2];
+            return {
+              "zh-Hans": m[1] + "（锁定：" + yes + "）",
+              en: m[1] + " (locked: " + yes + ")",
+              ja: m[1] + "（ロック：" + yes + "）",
+              ko: m[1] + " (잠금: " + yes + ")"
+            }[lang];
+          }]
+        ];
+        /* Longest keys first, for composed strings the patterns
+           don't cover (export meta line, report values…). */
+        var SUBSTRING_KEYS = Object.keys(DICT)
+          .filter(function (key) { return key.length >= 2; })
+          .sort(function (a, b) { return b.length - a.length; });
+
+        function translateString(source, lang) {
+          lang = lang || currentLang;
+          if (lang === "zh-Hant" || !source) return source;
+          if (!/[㐀-鿿]/.test(source)) return source;
+          var exact = dictValue(source, lang);
+          if (exact != null) return exact;
+          for (var i = 0; i < PATTERNS.length; i++) {
+            var match = source.match(PATTERNS[i][0]);
+            if (match) return PATTERNS[i][1](match, lang);
+          }
+          if (source.slice(-4) === "（停用）") {
+            return translateString(source.slice(0, -4), lang) +
+              (dictValue("（停用）", lang) || "（停用）");
+          }
+          var result = source;
+          for (var j = 0; j < SUBSTRING_KEYS.length; j++) {
+            var key = SUBSTRING_KEYS[j];
+            if (result.indexOf(key) !== -1) {
+              result = result.split(key).join(dictValue(key, lang));
+            }
+          }
+          return result;
+        }
+        /* Hooks for strings the main script generates outside
+           the DOM: filenames, share text, the report image. */
+        window.__i18nT = function (source) {
+          return translateString(source, currentLang);
+        };
+        window.__i18nReport = function (blocks) {
+          if (currentLang === "zh-Hant") return blocks;
+          return blocks.map(function (block) {
+            return {
+              title: translateString(block.title, currentLang),
+              sub: block.sub,
+              rows: block.rows.map(function (row) {
+                return {
+                  label: translateString(row.label, currentLang),
+                  value: translateString(row.value, currentLang),
+                  swatch: row.swatch
+                };
+              })
+            };
+          });
+        };
+
+        /* ---- DOM translation ---- */
+        var textRecords = new WeakMap();
+        var attrRecords = new WeakMap();
+        var ATTRS = ["aria-label", "title", "alt", "placeholder"];
+        var originalTitle = document.title;
+
+        function isSkipped(node) {
+          var el = node.nodeType === 1 ? node : node.parentElement;
+          if (!el) return true;
+          if (el.closest("[data-no-i18n], script, style, svg")) return true;
+          var preview = el.closest(".preview");
+          if (preview && el !== preview) return true;
+          return false;
+        }
+        function translateTextNode(node) {
+          if (isSkipped(node)) return;
+          var record = textRecords.get(node);
+          if (record && node.data === record.out &&
+              record.lang === currentLang) return;
+          /* Re-translate from the authored string when the
+             node still shows our previous translation. */
+          var source = record && node.data === record.out
+            ? record.src
+            : node.data;
+          var parts = source.match(/^(\s*)([\s\S]*?)(\s*)$/);
+          if (!parts || !parts[2]) return;
+          var lead = parts[1];
+          /* The contact fragment follows the @handle link with
+             a space in the authored text; English/Japanese/
+             Korean attach it directly to the handle. */
+          if (parts[2] === "聯絡我ㄛ！" && currentLang !== "zh-Hans") {
+            lead = "";
+          }
+          var translated = lead +
+            translateString(parts[2], currentLang) + parts[3];
+          textRecords.set(node, { src: source, out: translated, lang: currentLang });
+          if (node.data !== translated) node.data = translated;
+        }
+        function restoreTextNode(node) {
+          var record = textRecords.get(node);
+          if (record && node.data === record.out && node.data !== record.src) {
+            node.data = record.src;
+            record.out = record.src;
+            record.lang = "zh-Hant";
+          }
+        }
+        function translateAttr(el, attr) {
+          if (isSkipped(el)) return;
+          var value = el.getAttribute(attr);
+          if (value == null) return;
+          var records = attrRecords.get(el);
+          if (!records) { records = {}; attrRecords.set(el, records); }
+          var record = records[attr];
+          if (record && value === record.out &&
+              record.lang === currentLang) return;
+          var source = record && value === record.out ? record.src : value;
+          var translated = translateString(source, currentLang);
+          records[attr] = { src: source, out: translated, lang: currentLang };
+          if (value !== translated) el.setAttribute(attr, translated);
+        }
+        function restoreAttr(el, attr) {
+          var records = attrRecords.get(el);
+          var record = records && records[attr];
+          if (record && el.getAttribute(attr) === record.out &&
+              record.out !== record.src) {
+            el.setAttribute(attr, record.src);
+            record.out = record.src;
+            record.lang = "zh-Hant";
+          }
+        }
+        function walkSubtree(root) {
+          if (root.nodeType === 3) {
+            if (currentLang === "zh-Hant") restoreTextNode(root);
+            else translateTextNode(root);
+            return;
+          }
+          if (root.nodeType !== 1 || isSkipped(root)) return;
+          ATTRS.forEach(function (attr) {
+            if (root.hasAttribute(attr)) {
+              if (currentLang === "zh-Hant") restoreAttr(root, attr);
+              else translateAttr(root, attr);
+            }
+          });
+          var walker = document.createTreeWalker(
+            root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
+          );
+          var node;
+          while ((node = walker.nextNode())) {
+            if (node.nodeType === 3) {
+              if (currentLang === "zh-Hant") restoreTextNode(node);
+              else translateTextNode(node);
+            } else if (!isSkipped(node)) {
+              ATTRS.forEach(function (attr) {
+                if (node.hasAttribute(attr)) {
+                  if (currentLang === "zh-Hant") restoreAttr(node, attr);
+                  else translateAttr(node, attr);
+                }
+              });
+            }
+          }
+        }
+
+        var observer = new MutationObserver(function (mutations) {
+          if (currentLang === "zh-Hant") return;
+          mutations.forEach(function (mutation) {
+            if (mutation.type === "characterData") {
+              translateTextNode(mutation.target);
+            } else if (mutation.type === "attributes") {
+              translateAttr(mutation.target, mutation.attributeName);
+            } else {
+              mutation.addedNodes.forEach(walkSubtree);
+            }
+          });
+        });
+        observer.observe(document.body, {
+          childList: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ATTRS,
+          subtree: true
+        });
+
+        /* ---- Menu ---- */
+        var langToggle = document.getElementById("langToggle");
+        var langMenu = document.getElementById("langMenu");
+        var langShort = document.getElementById("langShort");
+        var langOptions = Array.prototype.slice.call(
+          langMenu.querySelectorAll("[data-lang]")
+        );
+        /* The welcome modal's language row: the same five
+           languages as plain buttons at its top, kept in sync
+           with the menu by applyLang. */
+        var welcomeLangs = document.getElementById("welcomeLangs");
+        var welcomeLangOptions = Array.prototype.slice.call(
+          welcomeLangs.querySelectorAll("[data-lang]")
+        );
+
+        function applyLang(code) {
+          currentLang = code;
+          document.documentElement.lang = code;
+          document.title = translateString(originalTitle, code);
+          var meta = LANGS.filter(function (l) { return l.code === code; })[0];
+          langShort.textContent = meta.short;
+          langToggle.setAttribute("aria-label", meta.aria);
+          langMenu.setAttribute("aria-label", translateString("語言", code));
+          langOptions.forEach(function (option) {
+            option.setAttribute(
+              "aria-checked",
+              option.getAttribute("data-lang") === code ? "true" : "false"
+            );
+          });
+          welcomeLangs.setAttribute(
+            "aria-label", translateString("語言", code)
+          );
+          welcomeLangOptions.forEach(function (option) {
+            option.setAttribute(
+              "aria-pressed",
+              option.getAttribute("data-lang") === code ? "true" : "false"
+            );
+          });
+          walkSubtree(document.body);
+        }
+        function setMenuOpen(open, focusOption) {
+          langMenu.hidden = !open;
+          langToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          if (open && focusOption) {
+            var current = langOptions.filter(function (option) {
+              return option.getAttribute("data-lang") === currentLang;
+            })[0] || langOptions[0];
+            current.focus();
+          }
+        }
+        langToggle.addEventListener("click", function () {
+          setMenuOpen(langMenu.hidden, false);
+        });
+        langOptions.forEach(function (option, index) {
+          option.addEventListener("click", function () {
+            applyLang(option.getAttribute("data-lang"));
+            setMenuOpen(false, false);
+            langToggle.focus();
+          });
+          option.addEventListener("keydown", function (event) {
+            var next = null;
+            if (event.key === "ArrowDown") {
+              next = langOptions[(index + 1) % langOptions.length];
+            } else if (event.key === "ArrowUp") {
+              next = langOptions[
+                (index - 1 + langOptions.length) % langOptions.length
+              ];
+            } else if (event.key === "Home") {
+              next = langOptions[0];
+            } else if (event.key === "End") {
+              next = langOptions[langOptions.length - 1];
+            } else if (event.key === "Escape") {
+              setMenuOpen(false, false);
+              langToggle.focus();
+              return;
+            } else if (event.key === "Tab") {
+              setMenuOpen(false, false);
+              return;
+            } else {
+              return;
+            }
+            event.preventDefault();
+            next.focus();
+          });
+        });
+        welcomeLangOptions.forEach(function (option, index) {
+          option.addEventListener("click", function () {
+            applyLang(option.getAttribute("data-lang"));
+          });
+          option.addEventListener("keydown", function (event) {
+            var next = null;
+            if (event.key === "ArrowRight") {
+              next = welcomeLangOptions[
+                (index + 1) % welcomeLangOptions.length
+              ];
+            } else if (event.key === "ArrowLeft") {
+              next = welcomeLangOptions[
+                (index - 1 + welcomeLangOptions.length) %
+                  welcomeLangOptions.length
+              ];
+            } else if (event.key === "Home") {
+              next = welcomeLangOptions[0];
+            } else if (event.key === "End") {
+              next = welcomeLangOptions[welcomeLangOptions.length - 1];
+            } else {
+              return;
+            }
+            event.preventDefault();
+            applyLang(next.getAttribute("data-lang"));
+            next.focus();
+          });
+        });
+        document.addEventListener("click", function (event) {
+          if (!langMenu.hidden &&
+              !event.target.closest(".lang-wrap")) {
+            setMenuOpen(false, false);
+          }
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape" && !langMenu.hidden) {
+            setMenuOpen(false, false);
+            langToggle.focus();
+          }
+        });
+
+        applyLang(detectLang());
+      })();
+    </script>
     <script>
       var thickness = document.getElementById("thickness");
       var lineOpacity = document.getElementById("lineOpacity");
@@ -4753,7 +6793,9 @@
         return opacity >= 1 ? "" : ' opacity="' + opacity + '"';
       }
       function modeFilePrefix() {
-        return isStars() ? "星型背景-" : isDots() ? "圓點背景-" : "線條背景-";
+        var prefix =
+          isStars() ? "星型背景-" : isDots() ? "圓點背景-" : "線條背景-";
+        return window.__i18nT ? window.__i18nT(prefix) : prefix;
       }
       // 虛線上下錯開 is a checkbox (on by default, like the dot /
       // star stagger): checked, odd stripes shift along the line by
@@ -9949,14 +11991,14 @@
           var payloads = [
             {
               files: [currentFile],
-              title: "向量背景圖樣工坊",
-              text: SHARE_TEXT,
+              title: window.__i18nT ? window.__i18nT("向量背景圖樣工坊") : "向量背景圖樣工坊",
+              text: window.__i18nT ? window.__i18nT(SHARE_TEXT) : SHARE_TEXT,
               url: SITE_URL
             },
             {
               files: [currentFile],
-              title: "向量背景圖樣工坊",
-              text: SHARE_TEXT + "\n" + SITE_URL
+              title: window.__i18nT ? window.__i18nT("向量背景圖樣工坊") : "向量背景圖樣工坊",
+              text: (window.__i18nT ? window.__i18nT(SHARE_TEXT) : SHARE_TEXT) + "\n" + SITE_URL
             }
           ];
           var payload = null;
@@ -11174,7 +13216,7 @@
           ]
         });
 
-        return blocks;
+        return window.__i18nReport ? window.__i18nReport(blocks) : blocks;
       }
 
       // The same settings as plain text for the report form:
@@ -11182,7 +13224,7 @@
       // line, so the form carries exactly what the image
       // shows — no device information, no placed images.
       function reportSettingsText(blocks) {
-        var lines = ["回報問題", ""];
+        var lines = [window.__i18nT ? window.__i18nT("回報問題") : "回報問題", ""];
         blocks.forEach(function (block, blockIndex) {
           if (blockIndex) lines.push("");
           lines.push(block.title);
@@ -11338,7 +13380,7 @@
           ctx.fillStyle = "#b42318";
           ctx.font = "700 36px " + REPORT_FONT;
           ctx.textAlign = "center";
-          ctx.fillText("底圖產生失敗", W / 2, W / 2);
+          ctx.fillText(window.__i18nT ? window.__i18nT("底圖產生失敗") : "底圖產生失敗", W / 2, W / 2);
           ctx.textAlign = "left";
         }
         ctx.fillStyle = "#d9d9d9";
@@ -11347,7 +13389,7 @@
         var y = W + 44;
         ctx.fillStyle = "#1a1a1a";
         ctx.font = "700 46px " + REPORT_FONT;
-        ctx.fillText("回報問題", PAD, y + 46);
+        ctx.fillText(window.__i18nT ? window.__i18nT("回報問題") : "回報問題", PAD, y + 46);
 
         var columns = [
           { x: PAD, items: laidOut.slice(0, split) },
@@ -11429,7 +13471,8 @@
         var token = ++reportToken;
         var now = new Date();
         var filename =
-          "回報問題-" + now.getFullYear() + reportPad(now.getMonth() + 1) +
+          (window.__i18nT ? window.__i18nT("回報問題-") : "回報問題-") +
+          now.getFullYear() + reportPad(now.getMonth() + 1) +
           reportPad(now.getDate()) + "-" + reportPad(now.getHours()) +
           reportPad(now.getMinutes()) + reportPad(now.getSeconds()) + ".png";
         reportOverlay.hidden = false;
