@@ -1751,13 +1751,15 @@
           background: var(--bg);
         }
         .action-bar {
-          /* Same 44px row and 7px gaps as on phones, only
-             the side padding narrows to the column. On
-             phones the bar runs edge to edge, so its square
-             corners never show; here it floats at the top
-             of the controls column, so it takes the same
-             11px radius as its buttons. */
-          padding: 7px 2px;
+          /* Same 44px row as on phones, with the same 7px
+             gap on every side — top, bottom, left and
+             right — so 設定 and 輸出 sit clear of the bar's
+             edges instead of hugging them. On phones the
+             bar runs edge to edge, so its square corners
+             never show; here it floats at the top of the
+             controls column, so it takes the same 11px
+             radius as its buttons. */
+          padding: 7px;
           border-radius: 11px;
         }
 
