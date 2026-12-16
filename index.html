@@ -639,8 +639,9 @@
          icon-only drag handle on the right (drag it onto
          another block, or tap it then tap the other block's
          handle, to swap the two colours).
-         The lock belongs to the position, not the colour:
-         swapping colours never moves a lock.
+         The lock belongs to the colour, not the position:
+         swapping colours moves each lock along with its
+         colour.
          Everything here is sized like the pattern controls:
          the section keeps .control-section's 10px gap, each
          block takes the .control card's padding, min-height
@@ -991,6 +992,25 @@
         line-height: 1.5;
         color: var(--ink-2);
       }
+      /* 背景 switch under the format choice: the same toggle
+         card as the pattern controls, framed like the format
+         options above it, with the current result （含背景 /
+         透明 / 白色背景） as a value chip beside the switch. */
+      .export-panel .control--toggle.export-bg-control {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--card);
+        min-height: 0;
+      }
+      .export-bg-control .checkbox-field {
+        min-height: 48px;
+        padding: 8px 14px 8px 16px;
+      }
+      .export-bg-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
 
       /* ---- Report modal ----
          The export modal's panel, a step wider with a taller
@@ -1134,7 +1154,7 @@
 
       /* ---- Controls below the preview ----
          Grouped into titled sections by job, per mode (lines:
-         基本調整 / 旋轉與交叉 / 樣式細節； dots: 基本調整 /
+         基本調整 / 旋轉與排列 / 樣式細節； dots: 基本調整 /
          排列與變形 / 樣式細節 / 旋轉； stars: 基本調整 /
          排列 / 變形 / 星型形狀 / 旋轉 / 樣式細節）; every
          control is the same card: label row with a value chip,
@@ -1193,7 +1213,7 @@
         gap: 12px;
       }
       /* Two-column sections hold related pairs side by side at
-         every width （基本調整 / 旋轉與交叉 / 變形 / 樣式細節 /
+         every width （基本調整 / 旋轉與排列 / 變形 / 樣式細節 /
          樣式細節）; the one-column variant is the dot mode's lone
          旋轉 slider. In 基本調整 線條粗細 pairs with 透明度 on
          one row above the 間距 sync pair, while 星型大小 takes
@@ -1208,6 +1228,22 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
+      /* 大小漸變 sliders sit in a cross matching the canvas
+         positions they control: 上方 above 中央， 左方 and
+         右方 beside it, 下方 below, the corners left empty.
+         The two switches （方向漸變 / 啟用中央） pair up in a
+         .filter-group row above the cross. */
+      .size-gradient-head { margin-top: 10px; }
+      .size-gradient-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .size-gradient-top { grid-column: 2; grid-row: 1; }
+      .size-gradient-left { grid-column: 1; grid-row: 2; }
+      .size-gradient-center { grid-column: 2; grid-row: 2; }
+      .size-gradient-right { grid-column: 3; grid-row: 2; }
+      .size-gradient-bottom { grid-column: 2; grid-row: 3; }
 
       .control {
         border: 1px solid var(--line);
@@ -1534,7 +1570,8 @@
       input[type="checkbox"]:disabled { cursor: default; }
       /* Lock mark: this switch is left alone by 數值隨機.
          Only the switches 數值隨機 never touches carry it
-         （雙色交替 / 節點亂數 / 馬賽克 / 網點 / 模糊 / 噪點）, so the
+         （雙色交替 / 節點亂數 / 馬賽克 / 網點 / 模糊 / 噪點 /
+         方向漸變 / 啟用中央）, so the
          mark itself is the distinction. */
       .toggle-label {
         display: inline-flex;
@@ -1691,14 +1728,15 @@
         }
         .section-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .section-grid--one { grid-template-columns: minmax(0, 1fr); }
-        .filter-group, .style-subgroup, .color-blocks { gap: 10px; }
+        .filter-group, .style-subgroup, .color-blocks,
+        .size-gradient-grid { gap: 10px; }
         #imageSection, #imageAdjust { gap: 18px; }
         /* Colour blocks shrink with the control cards. */
         .control, .color-block { padding: 12px 14px 8px; min-height: 74px; }
         .control--toggle { padding: 0; min-height: 56px; }
         /* 整體旋轉 takes the full row in dot / star mode; in
            line mode applyMode drops the class so it pairs with
-           線條旋轉 in 旋轉與交叉， above 鏡像交叉 / 棋盤格. */
+           線條旋轉 in 旋轉與排列， above 鏡像交叉 / 棋盤格. */
         .control--angle { grid-column: 1 / -1; }
         .sync-pair { gap: 10px; }
         /* 配色 / 明暗 options match the tab text size here. */
@@ -1787,7 +1825,7 @@
            with 線條旋轉 instead). Very wide windows (or short
            ones, where the preview shrinks and the column grows)
            get three across again via the controls' own width;
-           the paired sections （基本調整 / 旋轉與交叉 / 變形 /
+           the paired sections （基本調整 / 旋轉與排列 / 變形 /
            樣式細節） stay two across so related controls
            keep their pairing, and the dot 旋轉 stays one. */
         .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1864,7 +1902,7 @@
               <label class="format-option">
                 <input type="radio" name="exportFormat" value="jpg" checked />
                 <span class="format-name">JPG</span>
-                <span class="format-sub">含背景</span>
+                <span class="format-sub" id="formatSubJpg">含背景</span>
               </label>
               <label class="format-option">
                 <input type="radio" name="exportFormat" value="png" />
@@ -1877,6 +1915,16 @@
                 <span class="format-sub" id="formatSubSvg">向量・透明</span>
               </label>
             </div>
+          </div>
+
+          <div class="control control--toggle export-bg-control" id="exportBgControl">
+            <label class="checkbox-field" for="exportBgToggle">
+              <span>背景</span>
+              <span class="export-bg-right">
+                <span class="value" id="exportBgState">含背景</span>
+                <input id="exportBgToggle" type="checkbox" role="switch" aria-label="背景" checked />
+              </span>
+            </label>
           </div>
 
           <p class="export-status export-warning" id="exportWarning" aria-live="polite"></p>
@@ -2114,7 +2162,7 @@
                 <button type="button" class="color-handle" data-swap-handle="bg" aria-pressed="false" aria-label="交換背景色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg></button>
               </div>
             </div>
-            <p class="color-hint">拖移右側把手到另一顏色放開，兩者互換；或點選把手，再點另一顏色的把手。左側鎖頭跟著位置：交換後，該位置仍為鎖定，顏色隨機不改變鎖定的位置。</p>
+            <p class="color-hint">拖移右側把手到另一顏色放開，兩者互換；或點選把手，再點另一顏色的把手。左側鎖頭跟著顏色：交換後，鎖定跟著顏色一起移動，顏色隨機不改變被鎖定的顏色。</p>
           </section>
 
           <section class="control-section filter-section" id="filterSection" hidden>
@@ -2177,6 +2225,58 @@
                   <span class="value" id="noiseStrengthValue"></span>
                 </div>
                 <input id="noiseStrength" type="range" min="0" max="100" step="5" value="50" disabled />
+              </div>
+            </div>
+            <div class="section-head size-gradient-head"><h2>大小漸變</h2></div>
+            <div class="filter-group">
+              <div class="control control--toggle" id="sizeGradientDirToggleControl">
+                <label class="checkbox-field" for="sizeGradientDirToggle">
+                  <span class="toggle-label">方向漸變<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
+                  <input id="sizeGradientDirToggle" type="checkbox" role="switch" aria-controls="sizeGradientTop sizeGradientLeft sizeGradientRight sizeGradientBottom" />
+                </label>
+              </div>
+              <div class="control control--toggle" id="sizeGradientCenterToggleControl">
+                <label class="checkbox-field" for="sizeGradientCenterToggle">
+                  <span class="toggle-label">啟用中央<span class="lock-mark" title="數值隨機不影響濾鏡開關與強度"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
+                  <input id="sizeGradientCenterToggle" type="checkbox" role="switch" aria-controls="sizeGradientCenter" />
+                </label>
+              </div>
+            </div>
+            <div class="size-gradient-grid">
+              <div class="control is-disabled size-gradient-top" id="sizeGradientTopControl">
+                <div class="control-head">
+                  <label for="sizeGradientTop">上方</label>
+                  <span class="value" id="sizeGradientTopValue"></span>
+                </div>
+                <input id="sizeGradientTop" type="range" min="0" max="200" step="5" value="10" disabled />
+              </div>
+              <div class="control is-disabled size-gradient-left" id="sizeGradientLeftControl">
+                <div class="control-head">
+                  <label for="sizeGradientLeft">左方</label>
+                  <span class="value" id="sizeGradientLeftValue"></span>
+                </div>
+                <input id="sizeGradientLeft" type="range" min="0" max="200" step="5" value="50" disabled />
+              </div>
+              <div class="control is-disabled size-gradient-center" id="sizeGradientCenterControl">
+                <div class="control-head">
+                  <label for="sizeGradientCenter">中央</label>
+                  <span class="value" id="sizeGradientCenterValue"></span>
+                </div>
+                <input id="sizeGradientCenter" type="range" min="0" max="200" step="5" value="50" disabled />
+              </div>
+              <div class="control is-disabled size-gradient-right" id="sizeGradientRightControl">
+                <div class="control-head">
+                  <label for="sizeGradientRight">右方</label>
+                  <span class="value" id="sizeGradientRightValue"></span>
+                </div>
+                <input id="sizeGradientRight" type="range" min="0" max="200" step="5" value="50" disabled />
+              </div>
+              <div class="control is-disabled size-gradient-bottom" id="sizeGradientBottomControl">
+                <div class="control-head">
+                  <label for="sizeGradientBottom">下方</label>
+                  <span class="value" id="sizeGradientBottomValue"></span>
+                </div>
+                <input id="sizeGradientBottom" type="range" min="0" max="200" step="5" value="100" disabled />
               </div>
             </div>
           </section>
@@ -2298,7 +2398,7 @@
             <div class="section-grid section-grid--two">
               <div class="control" id="thicknessControl">
                 <div class="control-head">
-                  <label for="thickness">線條粗細</label>
+                  <label for="thickness" id="thicknessLabel">線條粗細</label>
                   <span class="value" id="thicknessValue"></span>
                 </div>
                 <input id="thickness" type="range" min="1" max="50" step="1" value="10" />
@@ -2312,11 +2412,11 @@
               </div>
               <div class="sync-pair" id="lineGapPair">
                 <span class="sync-link" aria-hidden="true"></span>
-                <label class="sync-toggle" for="lineGapSync">
+                <label class="sync-toggle" id="lineGapSyncControl" for="lineGapSync">
                   <span>數值同步</span>
                   <input id="lineGapSync" type="checkbox" role="switch" aria-controls="gap crossGap" checked />
                 </label>
-                <div class="control">
+                <div class="control" id="gapControl">
                   <div class="control-head">
                     <label for="gap">線條間距</label>
                     <span class="value" id="gapValue"></span>
@@ -2333,14 +2433,14 @@
               </div>
               <div class="control" hidden>
                 <div class="control-head">
-                  <label for="dotSize">圓點大小</label>
+                  <label for="dotSize" id="dotSizeLabel">圓點大小</label>
                   <span class="value" id="dotSizeValue"></span>
                 </div>
                 <input id="dotSize" type="range" min="1" max="150" step="1" value="28" />
               </div>
               <div class="control" hidden>
                 <div class="control-head">
-                  <label for="dotGap">圓點間距</label>
+                  <label for="dotGap" id="dotGapLabel">圓點間距</label>
                   <span class="value" id="dotGapValue"></span>
                 </div>
                 <input id="dotGap" type="range" min="-100" max="100" step="1" value="24" />
@@ -2377,7 +2477,7 @@
           </section>
 
           <section class="control-section pattern-section" data-modes="lines">
-            <div class="section-head"><h2>旋轉與交叉</h2></div>
+            <div class="section-head"><h2>旋轉與排列</h2></div>
             <div class="section-grid section-grid--two" id="lineRotateGrid">
               <div class="control" id="lineAngleControl">
                 <div class="control-head">
@@ -2393,7 +2493,7 @@
                 </div>
                 <input id="angle" type="range" min="0" max="180" step="5" value="0" />
               </div>
-              <div class="control control--toggle">
+              <div class="control control--toggle" id="mirrorControl">
                 <label class="checkbox-field" for="mirrorToggle">
                   <span>鏡像交叉</span>
                   <input id="mirrorToggle" type="checkbox" role="switch" aria-controls="crossGap checkerToggle" />
@@ -2405,13 +2505,32 @@
                   <input id="checkerToggle" type="checkbox" role="switch" aria-controls="thickness lineOpacity dashToggle" disabled />
                 </label>
               </div>
+              <div class="control control--toggle" id="radialControl">
+                <label class="checkbox-field" for="radialToggle">
+                  <span>放射線</span>
+                  <input id="radialToggle" type="checkbox" role="switch" aria-controls="radialCount mirrorToggle checkerToggle lineAngle gap crossGap" />
+                </label>
+              </div>
+              <div class="control is-disabled" id="radialCountControl">
+                <div class="control-head">
+                  <label for="radialCount">放射數量</label>
+                  <span class="value" id="radialCountValue"></span>
+                </div>
+                <input id="radialCount" type="range" min="3" max="120" step="1" value="24" disabled />
+              </div>
             </div>
           </section>
 
           <section class="control-section pattern-section" data-modes="dots" hidden>
             <div class="section-head"><h2>排列與變形</h2></div>
-            <div class="section-grid">
+            <div class="section-grid section-grid--two">
               <div class="control control--toggle" hidden>
+                <label class="checkbox-field" for="concentricToggle">
+                  <span>同心圓</span>
+                  <input id="concentricToggle" type="checkbox" role="switch" aria-controls="dotOffset angle" />
+                </label>
+              </div>
+              <div class="control control--toggle" id="dotOffsetControl" hidden>
                 <label class="checkbox-field" for="dotOffset">
                   <span>左右錯開</span>
                   <input id="dotOffset" type="checkbox" role="switch"  checked />
@@ -2587,7 +2706,7 @@
 
           <section class="control-section pattern-section" data-modes="dots" hidden>
             <div class="section-head"><h2>樣式細節</h2></div>
-            <div class="section-grid section-grid--two">
+            <div class="style-subgroup">
               <div class="control control--toggle" hidden>
                 <label class="checkbox-field" for="dotLineToggle">
                   <span>線條</span>
@@ -2600,6 +2719,35 @@
                   <span class="value" id="dotLineWidthValue"></span>
                 </div>
                 <input id="dotLineWidth" type="range" min="1" max="50" step="1" value="2" disabled />
+              </div>
+            </div>
+            <div class="style-subgroup">
+              <div class="control control--toggle" hidden>
+                <label class="checkbox-field" for="dotDashToggle">
+                  <span>虛線</span>
+                  <input id="dotDashToggle" type="checkbox" role="switch" aria-controls="dotDashLength dotDashGap dotDashOffset" />
+                </label>
+              </div>
+              <div class="control is-disabled" id="dotDashLengthControl" hidden>
+                <div class="control-head">
+                  <label for="dotDashLength">虛線長度</label>
+                  <span class="value" id="dotDashLengthValue"></span>
+                </div>
+                <input id="dotDashLength" type="range" min="2" max="200" step="1" value="12" disabled />
+              </div>
+              <div class="control is-disabled" id="dotDashGapControl" hidden>
+                <div class="control-head">
+                  <label for="dotDashGap">虛線間隔</label>
+                  <span class="value" id="dotDashGapValue"></span>
+                </div>
+                <input id="dotDashGap" type="range" min="2" max="200" step="1" value="8" disabled />
+              </div>
+              <div class="control is-disabled" id="dotDashOffsetControl" hidden>
+                <div class="control-head">
+                  <label for="dotDashOffset">虛線錯開</label>
+                  <span class="value" id="dotDashOffsetValue"></span>
+                </div>
+                <input id="dotDashOffset" type="range" min="0" max="100" step="1" value="50" disabled />
               </div>
             </div>
           </section>
@@ -2668,6 +2816,8 @@
       var lineGapSync = document.getElementById("lineGapSync");
       var lineGapPair = document.getElementById("lineGapPair");
       var mirrorToggle = document.getElementById("mirrorToggle");
+      var radialToggle = document.getElementById("radialToggle");
+      var radialCount = document.getElementById("radialCount");
       var lineAngle = document.getElementById("lineAngle");
       var angle = document.getElementById("angle");
       var dashToggle = document.getElementById("dashToggle");
@@ -2687,8 +2837,13 @@
       var dotDeformX = document.getElementById("dotDeformX");
       var dotDeformY = document.getElementById("dotDeformY");
       var dotOffset = document.getElementById("dotOffset");
+      var concentricToggle = document.getElementById("concentricToggle");
       var dotLineToggle = document.getElementById("dotLineToggle");
       var dotLineWidth = document.getElementById("dotLineWidth");
+      var dotDashToggle = document.getElementById("dotDashToggle");
+      var dotDashLength = document.getElementById("dotDashLength");
+      var dotDashGap = document.getElementById("dotDashGap");
+      var dotDashOffset = document.getElementById("dotDashOffset");
       var starSize = document.getElementById("starSize");
       var starGapX = document.getElementById("starGapX");
       var starGapY = document.getElementById("starGapY");
@@ -2728,6 +2883,13 @@
       var blurStrength = document.getElementById("blurStrength");
       var noiseToggle = document.getElementById("noiseToggle");
       var noiseStrength = document.getElementById("noiseStrength");
+      var sizeGradientDirToggle = document.getElementById("sizeGradientDirToggle");
+      var sizeGradientCenterToggle = document.getElementById("sizeGradientCenterToggle");
+      var sizeGradientTop = document.getElementById("sizeGradientTop");
+      var sizeGradientLeft = document.getElementById("sizeGradientLeft");
+      var sizeGradientCenter = document.getElementById("sizeGradientCenter");
+      var sizeGradientRight = document.getElementById("sizeGradientRight");
+      var sizeGradientBottom = document.getElementById("sizeGradientBottom");
       var imageTab = document.getElementById("imageTab");
       var imageSection = document.getElementById("imageSection");
       var imageLayer = document.getElementById("imageLayer");
@@ -2876,6 +3038,279 @@
         return blurToggle.checked
           ? Math.ceil(blurParams().blur * 2.3 * 3) + 2
           : 0;
+      }
+      // 大小漸變 (size gradient): pattern elements scale by
+      // where they sit on the canvas, so dots / stars grow
+      // or shrink across the picture and line thickness
+      // tapers along each stripe, while every centre and
+      // pitch stays where the pattern put it. Two switches
+      // in the 濾鏡 tab drive it, each with its own sliders
+      // (0-200%, the element size at that place as a share
+      // of its unscaled size): 方向漸變 reads the four edge
+      // sliders （上方 / 左方 / 右方 / 下方） and 啟用中央 adds
+      // the 中央 slider at the canvas centre. The defaults
+      // are 上方 10%, 下方 100% and 左方 / 右方 / 中央 50%, a
+      // top-small / bottom-big gradient, so switching
+      // 方向漸變 on shows what the feature does at once.
+      // Either switch alone works; both off is no gradient
+      // at all.
+      //
+      // The scale field sizeGradientScale(x, y, w, h) is one
+      // smooth function every drawing path shares — the
+      // explicit SVG shapes, the wave polygons and the
+      // canvas export all read it, and the sampled filters
+      // inherit it through the canvas sampler — so preview,
+      // JPG / PNG and SVG agree. Coordinates are design
+      // units on the w x h canvas (the preview square, or
+      // an export's design rect, so 上方 is always the top
+      // of the picture being made); points outside the
+      // canvas clamp to the nearest edge, so elements
+      // bleeding in from the margin take the edge scale.
+      //
+      // Directional part: a vertical profile lerps 上方 to
+      // 下方 down the canvas and a horizontal profile lerps
+      // 左方 to 右方 across it, and the field is their
+      // weighted average, each profile weighted by how
+      // much it varies (plus one, so a flat profile still
+      // counts a little). A profile that does not vary
+      // therefore barely pulls the field toward its level:
+      // the defaults (flat 50% sides under 上方 10% /
+      // 下方 100%) give a clean top-small / bottom-big
+      // gradient with uniform rows, lowering only 左方
+      // from all-100% gives a left-small gradient, both
+      // profiles varying gives a diagonal gradient, and
+      // all four edges equal is a uniform scale. Centre
+      // part: the field blends toward the 中央 value with
+      // a cosine weight that is 1 at the centre and 0 at
+      // the edge midpoints (distance read in axis-
+      // normalised coordinates, so the contours follow the
+      // canvas shape), leaving the edge values in charge
+      // at the borders; the default 中央 50% sits near the
+      // middle of the default gradient, so enabling it
+      // barely disturbs that shape. With 方向漸變 off the
+      // directional part is the four edges' average — a
+      // uniform base the centre rises from or sinks to.
+      //
+      // 放射線 / 同心圓 / 棋盤格 are centred or cell-filled
+      // forms with no per-element size to taper, so the
+      // gradient does not combine with them: while one is
+      // on, sizeGradientActive() is false and render()
+      // greys the gradient controls out (values kept), and
+      // while the gradient is active render() greys those
+      // three switches out instead, so the combination
+      // cannot be set up from the controls. It can still
+      // arrive by switching pattern mode (a centred form
+      // left checked in the other mode); the field then
+      // simply stays off until one side is switched off.
+      // 數值隨機 leaves the gradient alone like the other
+      // filters, and while it is checked the roll never
+      // turns a conflicting form on.
+      function sizeGradientConflict() {
+        return radialActive() || concentricActive() || checkerActive();
+      }
+      function sizeGradientChecked() {
+        return (
+          sizeGradientDirToggle.checked ||
+          sizeGradientCenterToggle.checked
+        );
+      }
+      function sizeGradientActive() {
+        return sizeGradientChecked() && !sizeGradientConflict();
+      }
+      // The largest scale the field can reach (at least 1),
+      // for the drawing margins: an element scaled up past
+      // its nominal size can bleed in from farther out, so
+      // the explicit shapes and the canvas loops widen
+      // their reach by this factor while the gradient is
+      // on. The weighted average never passes the largest
+      // edge and the centre blend never passes the larger
+      // of the base and 中央， so the slider values bound it.
+      function sizeGradientMaxScale() {
+        if (!sizeGradientActive()) return 1;
+        var top = Number(sizeGradientTop.value);
+        var left = Number(sizeGradientLeft.value);
+        var right = Number(sizeGradientRight.value);
+        var bottom = Number(sizeGradientBottom.value);
+        var peak = sizeGradientDirToggle.checked
+          ? Math.max(top, left, right, bottom)
+          : (top + left + right + bottom) / 4;
+        if (sizeGradientCenterToggle.checked) {
+          peak = Math.max(peak, Number(sizeGradientCenter.value));
+        }
+        return Math.max(1, peak / 100);
+      }
+      function sizeGradientScale(x, y, w, h) {
+        if (!sizeGradientActive()) return 1;
+        var u = Math.min(1, Math.max(0, x / w));
+        var v = Math.min(1, Math.max(0, y / h));
+        var top = Number(sizeGradientTop.value);
+        var left = Number(sizeGradientLeft.value);
+        var right = Number(sizeGradientRight.value);
+        var bottom = Number(sizeGradientBottom.value);
+        var base;
+        if (sizeGradientDirToggle.checked) {
+          var vertical = top + (bottom - top) * v;
+          var horizontal = left + (right - left) * u;
+          var weightV = Math.abs(bottom - top) + 1;
+          var weightH = Math.abs(right - left) + 1;
+          base =
+            (weightV * vertical + weightH * horizontal) /
+            (weightV + weightH);
+        } else {
+          base = (top + left + right + bottom) / 4;
+        }
+        if (sizeGradientCenterToggle.checked) {
+          var dx = (u - 0.5) * 2;
+          var dy = (v - 0.5) * 2;
+          var r = Math.min(1, Math.sqrt(dx * dx + dy * dy));
+          var weight = (Math.cos(Math.PI * r) + 1) / 2;
+          base += (Number(sizeGradientCenter.value) - base) * weight;
+        }
+        return Math.max(0, base) / 100;
+      }
+      // The field at a point given in a rotated frame (the
+      // dot / star grid turned by 整體旋轉， a stripe family
+      // turned by its own angle): rotate the point back
+      // into canvas coordinates first, so 上方 always means
+      // the top of the picture, never the top of the grid.
+      function sizeGradientScaleRotated(u, v, angleDeg, w, h) {
+        var rad = (angleDeg * Math.PI) / 180;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        return sizeGradientScale(
+          u * cos - v * sin, u * sin + v * cos, w, h
+        );
+      }
+      // Sampling step along a stripe for the tapered
+      // polygons below: fine enough that the thickness
+      // reads smooth across the preview square, coarse
+      // enough that a very long export aspect ratio does
+      // not explode the point count (the field itself
+      // stretches with the canvas, so a longer canvas
+      // needs no finer step to stay smooth).
+      function sizeGradientStep(w, h) {
+        return Math.max(6, Math.min(24, Math.hypot(w, h) / 56));
+      }
+      // One straight stripe (or one dash of it) under the
+      // gradient, as a filled polygon in its family frame:
+      // the centreline stays at centerU, the half-width at
+      // each sampled v is half the thickness times the
+      // field there, so the stripe tapers smoothly along
+      // its length and neighbouring stripes keep their
+      // pitch. Shared by the SVG shapes and the canvas
+      // export. A dash passes its scaled length as the
+      // v range, so dashes shrink and grow as whole
+      // elements around their centres, gaps included.
+      function gradientStripePolygon(angleDeg, centerU, t, v0, v1, w, h) {
+        var step = sizeGradientStep(w, h);
+        var steps = Math.max(1, Math.ceil((v1 - v0) / step));
+        var left = [];
+        var right = [];
+        for (var k = 0; k <= steps; k++) {
+          var v = v0 + ((v1 - v0) * k) / steps;
+          var half =
+            (t / 2) * sizeGradientScaleRotated(centerU, v, angleDeg, w, h);
+          left.push([centerU - half, v]);
+          right.push([centerU + half, v]);
+        }
+        return left.concat(right.reverse());
+      }
+      // One wave stripe under the gradient, as filled
+      // polygons along its sampled centreline: a stroked
+      // path has one width, so the tapered stripe is the
+      // centreline offset by the field-scaled half-width
+      // along the local normal, forward on one side and
+      // back on the other. While 虛線 is on the centreline
+      // is first cut into its dash-on intervals by arc
+      // length (the same phase convention the stroke's
+      // dashoffset and waveRepairSegments use), one
+      // polygon per dash with flat ends where the dash
+      // caps sat. Shared by the SVG paths and the canvas
+      // export; the tight-bend repair strokes ride on top
+      // of these polygons in both, at the scaled width.
+      function gradientWavePolygons(points, t, angleDeg, w, h, dash) {
+        var arc = [0];
+        for (var j = 1; j < points.length; j++) {
+          var du = points[j][0] - points[j - 1][0];
+          var dv = points[j][1] - points[j - 1][1];
+          arc.push(arc[j - 1] + Math.sqrt(du * du + dv * dv));
+        }
+        var total = arc[arc.length - 1];
+        var intervals = [];
+        if (!dash) {
+          intervals.push([0, total]);
+        } else {
+          var pos = 0;
+          while (pos < total) {
+            var phase =
+              (((pos + dash.offset) % dash.pitch) + dash.pitch) %
+              dash.pitch;
+            if (phase < dash.length) {
+              var end = Math.min(total, pos + (dash.length - phase));
+              intervals.push([pos, end]);
+              pos = end;
+            } else {
+              pos = Math.min(total, pos + (dash.pitch - phase));
+            }
+          }
+        }
+        // Centreline point (and tangent) at an arc length,
+        // interpolated inside its sampled segment.
+        function pointAt(s) {
+          var i = 1;
+          while (i < arc.length - 1 && arc[i] < s) i++;
+          var segLen = arc[i] - arc[i - 1] || 1;
+          var f = Math.min(1, Math.max(0, (s - arc[i - 1]) / segLen));
+          var p0 = points[i - 1];
+          var p1 = points[i];
+          return {
+            u: p0[0] + (p1[0] - p0[0]) * f,
+            v: p0[1] + (p1[1] - p0[1]) * f,
+            tu: (p1[0] - p0[0]) / segLen,
+            tv: (p1[1] - p0[1]) / segLen
+          };
+        }
+        var polygons = [];
+        intervals.forEach(function (interval) {
+          var a = interval[0];
+          var b = interval[1];
+          if (b - a < 0.01) return;
+          var samples = [pointAt(a)];
+          for (var i = 1; i < points.length - 1; i++) {
+            if (arc[i] > a && arc[i] < b) {
+              var before = points[i - 1];
+              var after = points[i + 1];
+              var tLen =
+                Math.hypot(after[0] - before[0], after[1] - before[1]) || 1;
+              samples.push({
+                u: points[i][0],
+                v: points[i][1],
+                tu: (after[0] - before[0]) / tLen,
+                tv: (after[1] - before[1]) / tLen
+              });
+            }
+          }
+          samples.push(pointAt(b));
+          var left = [];
+          var right = [];
+          var widest = 0;
+          samples.forEach(function (sample) {
+            var half =
+              (t / 2) *
+              sizeGradientScaleRotated(sample.u, sample.v, angleDeg, w, h);
+            widest = Math.max(widest, half);
+            left.push([
+              sample.u - sample.tv * half,
+              sample.v + sample.tu * half
+            ]);
+            right.push([
+              sample.u + sample.tv * half,
+              sample.v - sample.tu * half
+            ]);
+          });
+          if (widest >= 0.01) polygons.push(left.concat(right.reverse()));
+        });
+        return polygons;
       }
       function patternFilterAttr() {
         return filterActive() ? ' filter="url(#patternFilter)"' : "";
@@ -3585,15 +4020,57 @@
         // Over the explicit limit the tile fallback takes
         // over, so don't build a huge shape string just to
         // throw it away (a very long export aspect ratio can
-        // mean millions of dashes).
-        if (stripeCount * dashCount > EXPLICIT_SHAPE_LIMIT) {
+        // mean millions of dashes). The size gradient has no
+        // tile to fall back to — a repeating tile cannot
+        // taper — so under it the explicit polygons are
+        // built however many there are, and the export
+        // safety estimate blocks the truly huge ones.
+        var gradient = sizeGradientActive();
+        if (!gradient && stripeCount * dashCount > EXPLICIT_SHAPE_LIMIT) {
           return { shapes: "", count: stripeCount * dashCount };
         }
         var shapes = "";
         for (var n = nStart; n * pitch < maxU; n++) {
           var u = n * pitch;
           var stripeColor = patternColor(n);
-          if (!dashed) {
+          if (gradient) {
+            // Tapered polygon(s) around the stripe centreline
+            // (gradientStripePolygon): one for a solid stripe,
+            // one per dash — scaled around its centre — while
+            // 虛線 is on.
+            var centerU = u + t / 2;
+            var polygons = [];
+            if (!dashed) {
+              polygons.push(
+                gradientStripePolygon(angleDeg, centerU, t, minV, maxV, w, h)
+              );
+            } else {
+              var gradShift = (((n % 2) + 2) % 2) * offsetPct * dashPitch / 100;
+              var gradStart =
+                Math.floor((minV - gradShift) / dashPitch) * dashPitch + gradShift;
+              for (var gv = gradStart; gv < maxV; gv += dashPitch) {
+                var dashCenter = gv + dashLen / 2;
+                var dashScale = sizeGradientScaleRotated(
+                  centerU, dashCenter, angleDeg, w, h
+                );
+                if (dashScale < 0.005) continue;
+                var halfLen = (dashLen * dashScale) / 2;
+                polygons.push(
+                  gradientStripePolygon(
+                    angleDeg, centerU, t,
+                    dashCenter - halfLen, dashCenter + halfLen, w, h
+                  )
+                );
+              }
+            }
+            polygons.forEach(function (polygon) {
+              var d = "";
+              polygon.forEach(function (pt, k) {
+                d += (k === 0 ? "M" : "L") + fmt(pt[0]) + " " + fmt(pt[1]);
+              });
+              shapes += '<path d="' + d + 'Z" fill="' + stripeColor + '"/>';
+            });
+          } else if (!dashed) {
             shapes +=
               '<rect x="' + u + '" y="' + fmt(minV) + '" width="' + t +
               '" height="' + fmt(maxV - minV) + '" fill="' + stripeColor + '"/>';
@@ -3611,13 +4088,30 @@
       }
       function explicitPatternGroup(w, h, pointCap) {
         var m = filterMargin();
+        // 放射線 is always explicit paths (never the tile
+        // fallback): the fan is centred on the canvas, so no
+        // repeating tile could draw it.
+        if (radialActive()) {
+          return radialPathsSvg(w, h, pointCap || 140000, function (v) {
+            return Math.round(v * 100) / 100;
+          });
+        }
+        // 同心圓 is likewise always explicit rings, centred
+        // on the canvas, never the dot tile.
+        if (concentricActive()) {
+          return concentricRingsSvg(w, h, function (v) {
+            return Math.round(v * 100) / 100;
+          });
+        }
         if (checkerActive()) return explicitCheckerGroup(w, h, m, pointCap);
         if (!isStars() && !isDots()) {
           var family = stripeFamilyShapes(
             lineFamilyAngleDeg(), linePitch(), w, h, m
           );
           if (!mirrorActive()) {
-            if (family.count > EXPLICIT_SHAPE_LIMIT) return null;
+            if (!sizeGradientActive() && family.count > EXPLICIT_SHAPE_LIMIT) {
+              return null;
+            }
             return (
               '<g transform="rotate(' + lineFamilyAngleDeg() + ')"' +
               lineOpacityAttr() + ">" + family.shapes + "</g>"
@@ -3626,7 +4120,10 @@
           var mirrorFamily = stripeFamilyShapes(
             mirrorFamilyAngleDeg(), crossPitch(), w, h, m
           );
-          if (family.count + mirrorFamily.count > EXPLICIT_SHAPE_LIMIT) {
+          if (
+            !sizeGradientActive() &&
+            family.count + mirrorFamily.count > EXPLICIT_SHAPE_LIMIT
+          ) {
             return null;
           }
           return (
@@ -3660,31 +4157,49 @@
           var starGeo = starGeometry();
           var starPitch = starGeo.colPitch;
           var starRowPitch = starGeo.rowPitch;
-          var starMarginX = Math.ceil(starGeo.extentX / starPitch) + 1;
-          var starMarginY = Math.ceil(starGeo.extentY / starRowPitch) + 1;
+          // Under the size gradient a star can grow past its
+          // nominal extent, so the reach widens by the
+          // field's peak scale (1 without the gradient), and
+          // the explicit shapes are built past the usual
+          // limit — no tile can taper.
+          var starGradient = sizeGradientActive();
+          var starPeak = sizeGradientMaxScale();
+          var starMarginX = Math.ceil((starGeo.extentX * starPeak) / starPitch) + 1;
+          var starMarginY = Math.ceil((starGeo.extentY * starPeak) / starRowPitch) + 1;
           var snStart = Math.floor(minU / starPitch) - starMarginX;
           var smStart = Math.floor(minV / starRowPitch) - starMarginY;
           var starCols = Math.ceil((maxU + starMarginX * starPitch) / starPitch) - snStart;
           var starRows = Math.ceil((maxV + starMarginY * starRowPitch) / starRowPitch) - smStart;
-          if (starCols * starRows > EXPLICIT_SHAPE_LIMIT) return null;
+          if (!starGradient && starCols * starRows > EXPLICIT_SHAPE_LIMIT) {
+            return null;
+          }
           for (var sn = snStart; sn * starPitch < maxU + starMarginX * starPitch; sn++) {
             for (var sm = smStart; sm * starRowPitch < maxV + starMarginY * starRowPitch; sm++) {
               var scx = sn * starPitch + starPitch / 2 + (((sm % 2) + 2) % 2) * starGeo.shift;
               var scy = sm * starRowPitch + starRowPitch / 2;
-              var starParity = (((sn + sm) % 2) + 2) % 2;
               var seedCol =
                 ((sn % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
                 STAR_NODE_JITTER_REPEAT;
               var seedRow =
                 ((sm % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
                 STAR_NODE_JITTER_REPEAT;
-              var starColor = patternColor(starParity);
-              var starAttrs = starGeo.line
+              var starColor = starPatternColor(sn, sm);
+              // The star scaled around its own centre by the
+              // field there (scaledStarGeometry); a scale of
+              // (near) zero draws nothing.
+              var starScale = starGradient
+                ? sizeGradientScaleRotated(scx, scy, Number(angle.value), w, h)
+                : 1;
+              if (starScale < 0.005) continue;
+              var drawnStarGeo = starGradient
+                ? scaledStarGeometry(starGeo, starScale)
+                : starGeo;
+              var starAttrs = drawnStarGeo.line
                 ? 'fill="none" stroke="' + starColor + '" stroke-width="' +
-                  starGeo.lineWidth + '" stroke-miterlimit="4"'
+                  fmt(drawnStarGeo.lineWidth) + '" stroke-miterlimit="4"'
                 : 'fill="' + starColor + '"';
               shapes +=
-                '<path d="' + starPathData(scx, scy, starGeo, seedCol, seedRow) +
+                '<path d="' + starPathData(scx, scy, drawnStarGeo, seedCol, seedRow) +
                 '" ' + starAttrs + "/>";
             }
           }
@@ -3694,27 +4209,58 @@
           var dotPitch = dotGeo.pitch;
           var dotRowPitch = dotGeo.rowPitch;
           var dotLine = dotLineToggle.checked;
-          var dotLineW = Math.min(Number(dotLineWidth.value), dotD / 2);
+          var dotLineW = dotOutlineWidth(dotGeo);
           var dotRx = Math.max(0.1, dotGeo.extentX - (dotLine ? dotLineW / 2 : 0));
           var dotRy = Math.max(0.1, dotGeo.extentY - (dotLine ? dotLineW / 2 : 0));
-          var dotMarginX = Math.ceil(dotGeo.extentX / dotPitch) + 1;
-          var dotMarginY = Math.ceil(dotGeo.extentY / dotRowPitch) + 1;
+          // As with the stars: the reach widens by the
+          // gradient's peak scale and the explicit shapes
+          // are built past the usual limit under it.
+          var dotGradient = sizeGradientActive();
+          var dotPeak = sizeGradientMaxScale();
+          var dotMarginX = Math.ceil((dotGeo.extentX * dotPeak) / dotPitch) + 1;
+          var dotMarginY = Math.ceil((dotGeo.extentY * dotPeak) / dotRowPitch) + 1;
           var dnStart = Math.floor(minU / dotPitch) - dotMarginX;
           var dmStart = Math.floor(minV / dotRowPitch) - dotMarginY;
           var dotCols = Math.ceil((maxU + dotMarginX * dotPitch) / dotPitch) - dnStart;
           var dotRows = Math.ceil((maxV + dotMarginY * dotRowPitch) / dotRowPitch) - dmStart;
-          if (dotCols * dotRows > EXPLICIT_SHAPE_LIMIT) return null;
+          // A filled dashed dot costs its wedge segments, so
+          // they count toward the explicit limit and a dense
+          // dashed grid falls back to the tile like a dense
+          // plain grid does.
+          var dotSegs = !dotLine && dotDashActive()
+            ? dotWedgeSegmentCount(dotD / 2)
+            : 1;
+          if (!dotGradient && dotCols * dotRows * dotSegs > EXPLICIT_SHAPE_LIMIT) {
+            return null;
+          }
           for (var dn = dnStart; dn * dotPitch < maxU + dotMarginX * dotPitch; dn++) {
             for (var dm = dmStart; dm * dotRowPitch < maxV + dotMarginY * dotRowPitch; dm++) {
               var dcx = dn * dotPitch + dotPitch / 2 + (((dm % 2) + 2) % 2) * dotGeo.shift;
               var dcy = dm * dotRowPitch + dotRowPitch / 2;
               var dotColor = patternColor(dn + dm);
+              // The dot scaled around its centre by the field
+              // there: radii, outline width and dash lengths
+              // all scale together (the wedge angles need no
+              // change — dash and radius scale alike, so the
+              // segment angles come out the same).
+              var dotScale = dotGradient
+                ? sizeGradientScaleRotated(dcx, dcy, Number(angle.value), w, h)
+                : 1;
+              if (dotScale < 0.005) continue;
+              var drawnRx = Math.max(0.05, dotRx * dotScale);
+              var drawnRy = Math.max(0.05, dotRy * dotScale);
               var dotAttrs = dotLine
-                ? 'fill="none" stroke="' + dotColor + '" stroke-width="' + dotLineW + '"'
+                ? 'fill="none" stroke="' + dotColor + '" stroke-width="' +
+                  fmt(dotLineW * dotScale) + '"' +
+                  dotDashAttrs(dn + dm, dotScale)
                 : 'fill="' + dotColor + '"';
-              shapes +=
-                '<ellipse cx="' + fmt(dcx) + '" cy="' + fmt(dcy) + '" rx="' +
-                fmt(dotRx) + '" ry="' + fmt(dotRy) + '" ' + dotAttrs + "/>";
+              var wedge = !dotLine && dotDashActive()
+                ? dotWedgePath(dcx, dcy, drawnRx, drawnRy, dn + dm, fmt)
+                : null;
+              shapes += wedge !== null
+                ? '<path d="' + wedge + '" ' + dotAttrs + "/>"
+                : '<ellipse cx="' + fmt(dcx) + '" cy="' + fmt(dcy) + '" rx="' +
+                  fmt(drawnRx) + '" ry="' + fmt(drawnRy) + '" ' + dotAttrs + "/>";
             }
           }
         }
@@ -3723,6 +4269,19 @@
           shapes + "</g>"
         );
       }
+      // The includeBg argument shared by every drawing path
+      // below (preview, canvas export, SVG export, sampled
+      // filters): true keeps the background colour, false
+      // leaves transparency, and a hex string fills that
+      // colour instead — the JPG export with 背景 off, which
+      // cannot be transparent and falls back to white.
+      // backdropColor resolves it to the fill, or null for
+      // transparency.
+      function backdropColor(includeBg) {
+        if (includeBg === true) return bgColor.value;
+        return typeof includeBg === "string" ? includeBg : null;
+      }
+
       // Defs plus drawing for one pattern surface: the explicit
       // shapes when they fit the limit, otherwise the repeating
       // tile (tilePattern builds its <pattern> def, shapes only —
@@ -3730,9 +4289,10 @@
       // backdrop.
       function patternDrawing(id, tilePattern, w, h, includeBg, pointCap) {
         var m = filterMargin();
-        var backdrop = includeBg
+        var backdropFill = backdropColor(includeBg);
+        var backdrop = backdropFill
           ? '<rect x="' + (-m) + '" y="' + (-m) + '" width="' + (w + 2 * m) +
-            '" height="' + (h + 2 * m) + '" fill="' + bgColor.value + '"/>'
+            '" height="' + (h + 2 * m) + '" fill="' + backdropFill + '"/>'
           : "";
         var explicit = explicitPatternGroup(w, h, pointCap);
         var defs;
@@ -3810,19 +4370,28 @@
       // sampled pixels under half alpha vote transparent, the
       // rest vote for the nearest pattern colour, and the cell
       // is either a pattern-colour rect or nothing — never a
-      // background-colour rect. The one exception is the
-      // three-colour checkerboard, whose background-colour
-      // cells are real drawn cells in every output: there the
-      // palette keeps all three colours and no transparency,
-      // exactly as the unfiltered export behaves.
+      // background-colour rect. The three-colour checkerboard
+      // is the exception, because its background-colour cells
+      // are real drawn pieces in every output: its palette
+      // keeps all three colours and no transparency, exactly
+      // as the unfiltered export behaves.
       function mosaicActive() {
         return mosaicToggle.checked;
       }
       function mosaicPalette(includeBg) {
         var entries = [{ hex: lineColor.value }];
         if (dualToggle.checked) entries.push({ hex: secondColor.value });
-        if (includeBg || isCheckerThreeColor()) {
+        // The background entry is the backdrop colour (the
+        // background colour, or white for JPG with 背景 off),
+        // or transparency. The three-colour checkerboard is
+        // the exception: its background-colour cells are real
+        // pattern cells, so the entry stays the background
+        // colour whatever the backdrop is.
+        var backdropFill = backdropColor(includeBg);
+        if (isCheckerThreeColor()) {
           entries.push({ hex: bgColor.value });
+        } else if (backdropFill) {
+          entries.push({ hex: backdropFill });
         } else {
           entries.push({ hex: null }); // transparency
         }
@@ -3971,7 +4540,7 @@
       // while 雙色交替 is on, whichever covers more of the
       // cell — over the background colour (or transparency in
       // the transparent outputs, where only the dots are
-      // drawn), so no mixed colour is introduced. The one
+      // drawn), so no mixed colour is introduced. The
       // exception mirrors 馬賽克： in the three-colour
       // checkerboard's transparent output the background-colour
       // cells are real cells, so they become background-colour
@@ -3994,7 +4563,10 @@
         // The last palette entry is the background colour, or
         // transparency when includeBg is false. It only takes
         // part as a dot colour for the three-colour
-        // checkerboard's transparent output (see above).
+        // checkerboard's transparent output (see above), so
+        // the dot colours are every palette entry but the
+        // last, except in that checkerboard case, where the
+        // last entry is a dot colour too.
         var keepBgDots = !includeBg && isCheckerThreeColor();
         var dotEntries = keepBgDots ? palette.length : palette.length - 1;
         function fmt(v) { return Math.round(v * 100) / 100; }
@@ -4040,9 +4612,10 @@
               '<path fill="' + entry.hex + '" d="' + paths[i] + '"/>';
           }
         });
-        var baseRect = includeBg
+        var backdropFill = backdropColor(includeBg);
+        var baseRect = backdropFill
           ? '<rect x="' + (-m) + '" y="' + (-m) + '" width="' + (w + 2 * m) +
-            '" height="' + (h + 2 * m) + '" fill="' + bgColor.value + '"/>'
+            '" height="' + (h + 2 * m) + '" fill="' + backdropFill + '"/>'
           : "";
         return (
           "<g" + patternFilterAttr() + ">" +
@@ -4099,8 +4672,53 @@
       // alternating colours. 虛線 does not combine — render()
       // greys it out while 棋盤格 is on and the board ignores
       // it, so it only returns when 棋盤格 turns off.
+      // 放射線 replaces the stripe families altogether:
+      // filled sectors radiate from the canvas centre, so
+      // 鏡像交叉 / 棋盤格 (and 線條旋轉 and the two 間距
+      // sliders) do not apply while it is on — render() greys
+      // them out with their values kept, and mirrorActive()
+      // stays false so every drawing path ignores the
+      // crossing and the board until 放射線 turns off again.
+      // 粗細 (read as each sector's angular width share) /
+      // 透明度 / 雙色交替 / 虛線 (上下錯開 included: it
+      // staggers neighbouring sectors' concentric ring
+      // segments by half a dash cycle) / 波浪 and 整體旋轉
+      // (which turns the whole fan) keep working on the
+      // sectors.
+      function radialActive() {
+        return isLines() && radialToggle.checked;
+      }
+      // 同心圓 is the dot mode's centred counterpart to 放射線:
+      // ring bands radiate from the exact canvas centre
+      // instead of dots on a grid, so 左右錯開 and the
+      // rotation slider do not apply while it is on —
+      // render() greys them out with their values kept, and
+      // every drawing path ignores them until it turns off
+      // again. 圓點大小 reads as the ring width and 圓點間距
+      // as the interval between rings (their labels switch
+      // to 環寬 / 環間隔）, 雙色交替 colours band by band,
+      // 左右 / 上下變形 stretch the whole target into an
+      // ellipse, 線條 thins each band to its centreline
+      // ring, and 虛線 cuts the bands into arc segments.
+      function concentricActive() {
+        return isDots() && concentricToggle.checked;
+      }
+      // Dot 虛線 cuts along the circumference in every dot
+      // form: a filled dot becomes wedge (sector) segments
+      // whose rim arc is 虛線長度, a line dot's outline
+      // becomes a dashed ellipse, and a concentric band
+      // becomes arc segments measured along its centreline.
+      // 虛線錯開 is a percentage slider like 波浪錯開:
+      // neighbouring dots (checkerboard parity) and
+      // neighbouring ring bands (band parity) shift their
+      // dash phase by that share of one dash cycle, so 50%
+      // puts neighbours exactly half a cycle apart and 0%
+      // lines every dash up.
+      function dotDashActive() {
+        return isDots() && dotDashToggle.checked;
+      }
       function mirrorActive() {
-        return isLines() && mirrorToggle.checked;
+        return isLines() && mirrorToggle.checked && !radialToggle.checked;
       }
       function checkerActive() {
         return mirrorActive() && checkerToggle.checked;
@@ -4141,6 +4759,9 @@
       // star stagger): checked, odd stripes shift along the line by
       // a fixed 50% of the dash cycle so neighbours sit one up, one
       // down; unchecked, the shift is 0% and every dash lines up.
+      // 放射線 reads the same shift radially: odd sectors' ring
+      // segments move half a cycle outward, so neighbouring
+      // sectors stagger instead of joining into full rings.
       // Preview, canvas export and SVG export all read this, so
       // they match; render() greys it out while 虛線 is off.
       function dashOffsetPct() {
@@ -4153,16 +4774,33 @@
       // wave sub-controls). While it is on, neighbouring pattern
       // pieces alternate between the theme colour (even parity)
       // and the second colour (odd parity): lines stripe by
-      // stripe in each family, dots and stars checkerboard-style
-      // by column + row. The checkerboard is the one exception,
-      // coloured through checkerCellColor() below so it can
-      // cycle three colours.
+      // stripe in each family, and dots checkerboard-style by
+      // column + row. Stars do the same while 左右錯開 is off;
+      // with the stagger on, starPatternColor below colours
+      // them row by row instead. The checkerboard cycles three
+      // colours instead, through checkerCellColor below.
       // Preview, canvas export and SVG export all colour through
       // these helpers, so they match.
       function patternColor(parity) {
         return dualToggle.checked && ((parity % 2) + 2) % 2 === 1
           ? secondColor.value
           : lineColor.value;
+      }
+
+      // Star colour by grid column / row. With 左右錯開 on, odd
+      // rows sit shifted half a pitch sideways, so the visible
+      // star centres form a staggered lattice whose rows are
+      // the alternating unit: every star in a row takes one
+      // colour and the next row takes the other, first and
+      // second colour only (the background colour never joins
+      // in, so no star can melt into the background). Row 0
+      // takes the second colour, row 1 the first, and so on.
+      // With the stagger off the stars line up in columns and
+      // keep the plain column + row checkerboard, like the
+      // dots. Dots never use this helper: their stagger keeps
+      // the checkerboard either way.
+      function starPatternColor(col, row) {
+        return patternColor(starOffset.checked ? row + 1 : col + row);
       }
 
       // Checkerboard cell colour by column + row. With 雙色交替
@@ -4200,18 +4838,68 @@
       function selectedFormat() {
         return document.querySelector('input[name="exportFormat"]:checked').value;
       }
+      // The 背景 switch in the export modal, remembered
+      // separately for JPG and for PNG / SVG so each format
+      // keeps its long-standing default: JPG starts with the
+      // background colour, PNG / SVG start transparent.
+      // Turning it off gives JPG a white background (it
+      // cannot be transparent) and PNG / SVG transparency;
+      // turning it on keeps the background colour in all
+      // three. Switching format restores that format's last
+      // choice on the switch.
+      var exportBgJpg = true;
+      var exportBgAlpha = false;
+      function exportBgOn(format) {
+        return format === "jpg" ? exportBgJpg : exportBgAlpha;
+      }
+      // The includeBg value the drawing paths take for this
+      // format (see backdropColor): true for the background
+      // colour, white for JPG with 背景 off, false for
+      // PNG / SVG transparency.
+      function exportBackdrop(format) {
+        if (exportBgOn(format)) return true;
+        return format === "jpg" ? "#ffffff" : false;
+      }
       // Whether the chosen format actually has a transparent
-      // area in the current pattern: PNG / SVG normally do, the
-      // three-colour checkerboard never does, JPG never does.
+      // area in the current pattern: PNG / SVG with 背景 off
+      // do, the three-colour checkerboard never does, JPG
+      // never does.
       function formatIsTransparent(format) {
-        return (format === "png" || format === "svg") && !isCheckerThreeColor();
+        return (
+          format !== "jpg" && !exportBgOn(format) && !isCheckerThreeColor()
+        );
       }
       function updateExportFormatLabels() {
         var threeColor = isCheckerThreeColor();
+        var jpgSub = document.getElementById("formatSubJpg");
         var pngSub = document.getElementById("formatSubPng");
         var svgSub = document.getElementById("formatSubSvg");
-        if (pngSub) pngSub.textContent = threeColor ? "三色棋盤" : "透明";
-        if (svgSub) svgSub.textContent = threeColor ? "向量" : "向量・透明";
+        // Each format option names what it would produce with
+        // its own remembered 背景 choice.
+        if (jpgSub) jpgSub.textContent = exportBgJpg ? "含背景" : "白色背景";
+        if (pngSub) {
+          pngSub.textContent = threeColor
+            ? "三色棋盤"
+            : exportBgAlpha ? "含背景" : "透明";
+        }
+        if (svgSub) {
+          svgSub.textContent = threeColor
+            ? "向量"
+            : exportBgAlpha ? "向量・含背景" : "向量・透明";
+        }
+        // The switch itself shows the selected format's
+        // choice, with the result spelled out beside it.
+        var format = selectedFormat();
+        var bgToggle = document.getElementById("exportBgToggle");
+        var bgState = document.getElementById("exportBgState");
+        if (bgToggle) bgToggle.checked = exportBgOn(format);
+        if (bgState) {
+          bgState.textContent = exportBgOn(format)
+            ? "含背景"
+            : format === "jpg"
+              ? "白色背景"
+              : threeColor ? "三色棋盤" : "透明";
+        }
         // DPI is raster metadata; vectors have none, so the input
         // greys out while SVG is selected (its value is kept).
         var dpi = document.getElementById("exportDpi");
@@ -4667,15 +5355,16 @@
       // while 線條旋轉 is lines-only. The colours live on the
       // 顏色設定 page and are shared by every mode as they are. The
       // 整體旋轉 card itself moves into the current mode's
-      // rotation section （旋轉與交叉 for lines, 旋轉 for dots and
+      // rotation section （旋轉與排列 for lines, 旋轉 for dots and
       // stars), so it always sits with its related controls.
       function applyMode() {
         var mode = patternMode();
-        [thickness, lineOpacity, lineAngle, mirrorToggle, checkerToggle, dashToggle, dashLength,
+        [thickness, lineOpacity, lineAngle, mirrorToggle, checkerToggle, radialToggle, radialCount, dashToggle, dashLength,
          dashGap, dashOffset, waveToggle, waveAmp, waveLength, waveOffset].forEach(function (el) {
           el.closest(".control").hidden = mode !== "lines";
         });
-        [dotSize, dotGap, dotDeformX, dotDeformY, dotOffset, dotLineToggle, dotLineWidth].forEach(function (el) {
+        [dotSize, dotGap, dotDeformX, dotDeformY, concentricToggle, dotOffset, dotLineToggle, dotLineWidth,
+         dotDashToggle, dotDashLength, dotDashGap, dotDashOffset].forEach(function (el) {
           el.closest(".control").hidden = mode !== "dots";
         });
         [starSize, starDeformX, starDeformY, starOffset, starKeepSpacing, starVisualSpacing, starPoints, starInner, starInnerSmooth, starTipSmooth,
@@ -4765,16 +5454,232 @@
         };
       }
 
+      // Outline width for a line dot, shared by the explicit
+      // SVG shapes, the preview tile and the canvas export.
+      // The stroked centreline sits half the width inside
+      // the outer ellipse, so the hole's radius along an
+      // axis is that axis's extent minus the full width:
+      // the hole closes exactly when the width reaches the
+      // larger extent. Capping there (instead of at half
+      // the nominal diameter, which ignored 變形 and left a
+      // hole at maximum thickness whenever the deform
+      // stretched the dot past 100%) lets the slider close
+      // the dot into a solid at the same outer size, and
+      // thickness past that point simply stays solid
+      // instead of growing the dot.
+      function dotOutlineWidth(geo) {
+        return Math.min(
+          Number(dotLineWidth.value),
+          Math.max(geo.extentX, geo.extentY)
+        );
+      }
+
+      // Dot dash phase, shared by the preview tile, the
+      // explicit SVG shapes and the canvas export so all
+      // three stagger identically: even pieces (dot
+      // checkerboard parity, ring band index) start their
+      // dash pattern at the rightmost point of the circle,
+      // odd pieces shift it forward along the circumference
+      // by 虛線錯開 percent of one dash cycle. For a stroked
+      // outline / ring that shift is a stroke-dashoffset of
+      // cycle minus shift (the same convention the line
+      // dash stagger uses); for a filled dot's wedge
+      // segments it rotates the segment angles by the shift
+      // read as an arc at the dot's rim.
+      function dotDashPitch() {
+        return Number(dotDashLength.value) + Number(dotDashGap.value);
+      }
+      function dotDashPhaseShift(parity) {
+        return ((parity % 2) + 2) % 2 === 1
+          ? (Number(dotDashOffset.value) * dotDashPitch()) / 100
+          : 0;
+      }
+      // The scale argument is the size gradient's factor at
+      // this dot (1 everywhere else, concentric rings
+      // included): dash length, gap and phase all scale
+      // with the dot, so a shrunken outline keeps its dash
+      // count instead of its dash size.
+      function dotDashAttrs(parity, scale) {
+        if (!dotDashActive()) return "";
+        var factor = scale === undefined ? 1 : scale;
+        var pitch = dotDashPitch();
+        var offset = (pitch - dotDashPhaseShift(parity)) % pitch;
+        function fmtDash(v) { return Math.round(v * 100) / 100; }
+        return (
+          ' stroke-dasharray="' +
+          fmtDash(Number(dotDashLength.value) * factor) + " " +
+          fmtDash(Number(dotDashGap.value) * factor) +
+          '" stroke-dashoffset="' + fmtDash(offset * factor) + '"'
+        );
+      }
+      // A filled dot under 虛線: wedge segments from the
+      // centre, each spanning 虛線長度 of arc at the rim and
+      // separated by 虛線間隔 of arc, phase-shifted by
+      // parity as above and clipped to the full turn (the
+      // seam sits at the rightmost point, exactly where a
+      // dashed outline's pattern starts). A dash at least
+      // the whole circumference leaves the dot whole. The
+      // segment count is capped at 72 per dot by stretching
+      // the dash cycle (keeping its length / gap ratio):
+      // below a 5-degree pitch the segments are slivers
+      // anyway, and the cap keeps a dense grid of large,
+      // finely dashed dots drawable in the tile, the canvas
+      // sampler and the exports alike.
+      function dotWedgeIntervals(radius, parity) {
+        var len = Number(dotDashLength.value);
+        var pitch = dotDashPitch();
+        if (len >= 2 * Math.PI * radius) return [[0, 2 * Math.PI]];
+        var pitchAngle = pitch / radius;
+        var segAngle = len / radius;
+        var minPitchAngle = (2 * Math.PI) / 72;
+        if (pitchAngle < minPitchAngle) {
+          segAngle *= minPitchAngle / pitchAngle;
+          pitchAngle = minPitchAngle;
+        }
+        var shift =
+          (dotDashPhaseShift(parity) / pitch) * pitchAngle;
+        var intervals = [];
+        for (
+          var start = shift - pitchAngle;
+          start < 2 * Math.PI;
+          start += pitchAngle
+        ) {
+          var a0 = Math.max(0, start);
+          var a1 = Math.min(2 * Math.PI, start + segAngle);
+          if (a1 > a0) intervals.push([a0, a1]);
+        }
+        return intervals;
+      }
+      // The wedge segments as one SVG path of sector
+      // subpaths (centre, rim arc, back to centre), or null
+      // when the dash covers the whole dot and the plain
+      // ellipse should be drawn instead. fmt formats
+      // coordinates as in the calling drawing.
+      function dotWedgePath(cx, cy, rx, ry, parity, fmt) {
+        var intervals = dotWedgeIntervals(
+          Number(dotSize.value) / 2, parity
+        );
+        if (
+          intervals.length === 1 &&
+          intervals[0][1] - intervals[0][0] >= 2 * Math.PI - 1e-9
+        ) {
+          return null;
+        }
+        var d = "";
+        intervals.forEach(function (interval) {
+          var a0 = interval[0];
+          var a1 = interval[1];
+          d +=
+            "M" + fmt(cx) + " " + fmt(cy) +
+            "L" + fmt(cx + rx * Math.cos(a0)) + " " +
+            fmt(cy + ry * Math.sin(a0)) +
+            "A" + fmt(rx) + " " + fmt(ry) + " 0 " +
+            (a1 - a0 > Math.PI ? 1 : 0) + " 1 " +
+            fmt(cx + rx * Math.cos(a1)) + " " +
+            fmt(cy + ry * Math.sin(a1)) + "Z";
+        });
+        return d;
+      }
+      function dotWedgeSegmentCount(radius) {
+        return dotWedgeIntervals(radius, 0).length;
+      }
+
+      // 同心圓 geometry, shared by the SVG rings below and
+      // the canvas export so preview, JPG / PNG and SVG draw
+      // the identical target. The bands are circles around
+      // the exact canvas centre (w / 2, h / 2 in design
+      // units — a rectangular export keeps the centre at
+      // its own middle, the longer side simply showing more
+      // rings): band i spans radii i * pitch to
+      // i * pitch + size, where size is 圓點大小 read as the
+      // ring width and pitch adds 圓點間距 read as the ring
+      // interval, so band 0 is the centre disc and a
+      // negative interval overlaps neighbouring bands like
+      // a negative dot gap overlaps dots. Each band is
+      // drawn as one stroked circle on its centreline
+      // radius (i * pitch + size / 2) with stroke width
+      // size — the centre disc included, whose stroked
+      // circle closes exactly at the centre — inside a
+      // group scaled by 左右 / 上下變形， so the deform
+      // stretches the whole target (band widths, intervals
+      // and dash arcs alike) into an ellipse. 線條 thins
+      // the stroke to the 線條粗細 slider, capped at the
+      // band width so it only ever thins; 虛線 dashes the
+      // stroke along the centreline, cutting filled bands
+      // and line rings into arc segments with the parity
+      // phase shift above (the centre disc's dash segments
+      // come out as wedges, its stroke caps meeting at the
+      // centre point). Bands draw outermost first, so with
+      // a negative interval each inner band covers the
+      // overlap and the visible strips stay one pitch wide.
+      // The filled stroke is a hair wider than the band
+      // (0.06 design units) so bands that touch at a zero
+      // interval leave no background hairline along the
+      // shared edge, the same trick the checkerboard cells
+      // and radial sectors use. Bands run far enough out
+      // to cover the canvas corners plus the filter
+      // margin, read back through the deform scale.
+      function concentricGeometry(w, h, margin) {
+        var geo = dotGeometry();
+        var size = geo.d;
+        var pitch = geo.pitch;
+        var needed =
+          Math.hypot(
+            (w / 2 + margin) / geo.scaleX,
+            (h / 2 + margin) / geo.scaleY
+          ) + 1;
+        var count = Math.max(
+          1, Math.ceil((needed - size) / pitch) + 1
+        );
+        var line = dotLineToggle.checked;
+        return {
+          cx: w / 2,
+          cy: h / 2,
+          size: size,
+          pitch: pitch,
+          count: count,
+          scaleX: geo.scaleX,
+          scaleY: geo.scaleY,
+          line: line,
+          strokeWidth: line
+            ? Math.min(Number(dotLineWidth.value), size)
+            : size + 0.06
+        };
+      }
+      function concentricRingsSvg(w, h, fmt) {
+        var geo = concentricGeometry(w, h, filterMargin());
+        var rings = "";
+        for (var i = geo.count - 1; i >= 0; i--) {
+          rings +=
+            '<circle cx="0" cy="0" r="' +
+            fmt(i * geo.pitch + geo.size / 2) +
+            '" fill="none" stroke="' + patternColor(i) +
+            '" stroke-width="' + fmt(geo.strokeWidth) + '"' +
+            dotDashAttrs(i) + "/>";
+        }
+        return (
+          '<g transform="translate(' + fmt(geo.cx) + " " +
+          fmt(geo.cy) + ") scale(" + fmt(geo.scaleX) + " " +
+          fmt(geo.scaleY) + ')">' + rings + "</g>"
+        );
+      }
+
       // The tile holds two rows whenever the stagger is on, and
       // two columns and two rows whenever 雙色交替 is on, so the
-      // checkerboard of theme / second colour repeats. An ellipse
+      // checkerboard of theme / second colour repeats; a dashed
+      // dot with 虛線錯開 above 0% needs the two-by-two tile
+      // the same way, so the alternating dash phase repeats.
+      // An ellipse
       // that crosses a tile edge (shifted, wider than the pitch
       // when the gap is negative, or stretched by 變形） gets
       // wrap-around copies on the other sides, in both directions
       // and as many tiles out as its deformed extent reaches.
       // Line dots keep the same outer ellipse: only the outline is
       // stroked, inside it, with the line width (down to 1px)
-      // capped at half the nominal diameter.
+      // capped at the larger deformed extent, where the hole
+      // closes into a solid (dotOutlineWidth), dashed along
+      // the outline while 虛線 is on. Filled dashed dots draw their
+      // wedge segments as one sector path per copy instead.
       function dotPattern() {
         var geo = dotGeometry();
         var d = geo.d;
@@ -4782,14 +5687,17 @@
         var half = pitch / 2;
         var shift = geo.shift;
         var dual = dualToggle.checked;
-        var cols = dual ? 2 : 1;
-        var rows = geo.offsetPct > 0 || dual ? 2 : 1;
+        var dashPhase =
+          dotDashActive() && Number(dotDashOffset.value) > 0;
+        var cols = dual || dashPhase ? 2 : 1;
+        var rows = geo.offsetPct > 0 || dual || dashPhase ? 2 : 1;
         var tileW = pitch * cols;
         var tileH = geo.rowPitch * rows;
         var line = dotLineToggle.checked;
-        var lineWidth = Math.min(Number(dotLineWidth.value), d / 2);
+        var lineWidth = dotOutlineWidth(geo);
         var rx = Math.max(0.1, geo.extentX - (line ? lineWidth / 2 : 0));
         var ry = Math.max(0.1, geo.extentY - (line ? lineWidth / 2 : 0));
+        function fmt(v) { return Math.round(v * 100) / 100; }
         var inner = "";
         for (var col = 0; col < cols; col++) {
           for (var row = 0; row < rows; row++) {
@@ -4797,7 +5705,8 @@
             var cy = geo.rowPitch / 2 + row * geo.rowPitch;
             var color = patternColor(col + row);
             var attrs = line
-              ? 'fill="none" stroke="' + color + '" stroke-width="' + lineWidth + '"'
+              ? 'fill="none" stroke="' + color + '" stroke-width="' + lineWidth + '"' +
+                dotDashAttrs(col + row)
               : 'fill="' + color + '"';
             var iReach = Math.ceil((geo.extentX + tileW) / tileW);
             var jReach = Math.ceil((geo.extentY + tileH) / tileH);
@@ -4807,9 +5716,13 @@
               for (var j = -jReach; j <= jReach; j++) {
                 var y = cy + j * tileH;
                 if (y + geo.extentY <= 0 || y - geo.extentY >= tileH) continue;
-                inner +=
-                  '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry +
-                  '" ' + attrs + "/>";
+                var wedge = !line && dotDashActive()
+                  ? dotWedgePath(x, y, rx, ry, col + row, fmt)
+                  : null;
+                inner += wedge !== null
+                  ? '<path d="' + wedge + '" ' + attrs + "/>"
+                  : '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry +
+                    '" ' + attrs + "/>";
               }
             }
           }
@@ -4824,25 +5737,56 @@
 
       function renderDots() {
         var line = dotLineToggle.checked;
+        var concentric = concentricActive();
+        var dash = dotDashActive();
         preview.innerHTML =
           previewSvgOpen() +
           patternDrawing("dots", dotPattern, DESIGN_SIZE, DESIGN_SIZE, true) +
           "</svg>";
+        // While 同心圓 is on the size / gap sliders read as
+        // the ring width / interval, so their labels switch
+        // like the radial 扇形寬度 label does, and 左右錯開
+        // greys out with its value kept (the rotation slider
+        // greys out in render(), which owns the shared
+        // angle control for every mode).
+        document.getElementById("dotSizeLabel").textContent =
+          concentric ? "環寬" : "圓點大小";
+        document.getElementById("dotGapLabel").textContent =
+          concentric ? "環間隔" : "圓點間距";
         document.getElementById("dotSizeValue").textContent = dotSize.value + "px";
         document.getElementById("dotGapValue").textContent = dotGap.value + "px";
         document.getElementById("dotDeformXValue").textContent = dotDeformX.value + "%";
         document.getElementById("dotDeformYValue").textContent = dotDeformY.value + "%";
         document.getElementById("dotLineWidthValue").textContent = dotLineWidth.value + "px";
+        document.getElementById("dotDashLengthValue").textContent =
+          dotDashLength.value + "px";
+        document.getElementById("dotDashGapValue").textContent =
+          dotDashGap.value + "px";
+        document.getElementById("dotDashOffsetValue").textContent =
+          dotDashOffset.value + "%";
         document.getElementById("angleValue").textContent = angle.value + "°";
         document.getElementById("lineColorValue").textContent = lineColor.value;
         document.getElementById("bgColorValue").textContent = bgColor.value;
         dotLineWidth.disabled = !line;
         document.getElementById("dotLineWidthControl").classList.toggle("is-disabled", !line);
+        dotOffset.disabled = concentric;
+        document.getElementById("dotOffsetControl").classList.toggle(
+          "is-disabled", concentric
+        );
+        // The dash sliders only apply while 虛線 is on, so
+        // they grey out with it off, values kept.
+        [dotDashLength, dotDashGap, dotDashOffset].forEach(function (el) {
+          el.disabled = !dash;
+          el.closest(".control").classList.toggle("is-disabled", !dash);
+        });
         paintRange(dotSize);
         paintRange(dotGap);
         paintRange(dotDeformX);
         paintRange(dotDeformY);
         paintRange(dotLineWidth);
+        paintRange(dotDashLength);
+        paintRange(dotDashGap);
+        paintRange(dotDashOffset);
         paintRange(angle);
       }
 
@@ -4927,10 +5871,13 @@
       // the SVG export all hash the same column / row (the canvas
       // folds its absolute column / row into the tile's repeat
       // period below), so all three draw the identical star.
-      // The repeat period is even, so checkerboard parity (dual
-      // colour, mirrored rotation, stagger) lines up across the
-      // fold, and wide enough that at ordinary star sizes the
-      // whole preview sits inside one period and no two visible
+      // The repeat period is a multiple of the two-column /
+      // two-row colour period, so checkerboard parity
+      // (mirrored rotation, stagger, and the two-colour dual
+      // parity) lines up across the
+      // fold, and it is wide enough that at ordinary star
+      // sizes the whole preview sits inside one period and
+      // no two visible
       // stars share a shape.
       var STAR_NODE_JITTER_REPEAT = 20;
       function starNodeRandom(col, row, index, salt) {
@@ -4978,17 +5925,36 @@
         var outerR = d / 2;
         var innerR = (outerR * (100 - Number(starInner.value))) / 100;
         var line = starLineToggle.checked;
-        var lineWidth = Math.min(Number(starLineWidth.value), d / 2);
         var scaleX = Number(starDeformX.value) / 100;
         var scaleY = Number(starDeformY.value) / 100;
-        var drawOuterR = line ? outerR - lineWidth / 2 : outerR;
-        var drawInnerR = line ? Math.max(0.5, innerR - lineWidth / 2) : innerR;
         // 節點亂數 strength as a fraction; 0 while the checkbox
         // is off, whatever the greyed-out slider says. A vertex
         // moves at most jitterRadius from its regular place.
         var nodeJitter = starNodeJitterToggle.checked
           ? Number(starNodeJitterAmount.value) / 100
           : 0;
+        // Outline width cap, where the hole closes into a
+        // solid: the centreline radii shrink by half the
+        // width before 變形 stretches them (and 節點亂數 can
+        // push a vertex out by a further 0.8 of the shrunk
+        // outer radius), while the stroke itself is not
+        // deformed, so the hole closes once half the width
+        // reaches that furthest deformed centreline reach,
+        // reachFactor * maxScale * (outerR - width / 2).
+        // Solving for the width gives the cap below — the
+        // old cap at half the nominal diameter ignored the
+        // deform, so a stretched star kept its hole even at
+        // maximum thickness, like the dots did. Undeformed
+        // and unjittered it is exactly the old outerR cap.
+        var reachFactor = 1 + nodeJitter * 0.8;
+        var maxScale = Math.max(scaleX, scaleY);
+        var lineWidth = Math.min(
+          Number(starLineWidth.value),
+          (2 * reachFactor * maxScale * outerR) /
+            (1 + reachFactor * maxScale)
+        );
+        var drawOuterR = line ? outerR - lineWidth / 2 : outerR;
+        var drawInnerR = line ? Math.max(0.5, innerR - lineWidth / 2) : innerR;
         var jitterRadius = nodeJitter * drawOuterR * 0.8;
         return {
           d: d,
@@ -5024,6 +5990,23 @@
           drawOuterR: drawOuterR,
           drawInnerR: drawInnerR
         };
+      }
+
+      // A star geometry scaled around the star's centre by
+      // the size gradient's factor there: the drawn radii,
+      // the 節點亂數 reach and the outline width scale
+      // together, while pitch, stagger, deform and rotation
+      // — everything that places or turns the star — stay
+      // as set. Shared by the explicit SVG shapes and the
+      // canvas export.
+      function scaledStarGeometry(geo, scale) {
+        var scaled = {};
+        for (var key in geo) scaled[key] = geo[key];
+        scaled.drawOuterR = geo.drawOuterR * scale;
+        scaled.drawInnerR = geo.drawInnerR * scale;
+        scaled.jitterRadius = geo.jitterRadius * scale;
+        scaled.lineWidth = geo.lineWidth * scale;
+        return scaled;
       }
 
       // col / row are the star's grid coordinates: their parity is
@@ -5141,22 +6124,28 @@
       // 雙色交替 each need two rows and two columns, so their
       // checkerboards (plus/minus turns, theme / second colour)
       // repeat (four stars per tile at most). 節點亂數 needs a
-      // far bigger tile instead: each star's burst shape is
-      // seeded by its column and row, so the tile holds a whole
+      // far bigger tile instead:
+      // each star's burst shape is seeded by its column and
+      // row, so the tile holds a whole
       // STAR_NODE_JITTER_REPEAT square of differently shaped
       // stars and only repeats beyond that period, which the
       // canvas export reproduces by folding its column / row
-      // into the same period. Plus wrap-around copies for stars
-      // crossing a tile edge (shifted, wider than a pitch when a
-      // gap is negative, stretched by 變形， or burst wider by
-      // 節點亂數）; a wrap copy keeps its star's column / row, so
-      // it is the identical shape, not a re-roll.
+      // into the same period; the period is a multiple of the
+      // two-column / two-row colour period, so the colours
+      // line up across the fold too. Plus wrap-around
+      // copies for stars crossing a tile edge (shifted, wider
+      // than a pitch when a gap is negative, stretched by
+      // 變形， or burst wider by 節點亂數）; a wrap copy keeps
+      // its star's column / row, so it is the identical shape,
+      // not a re-roll.
       function starPattern() {
         var geo = starGeometry();
         var rotSymmetric = geo.rotationSymmetric;
         var dual = dualToggle.checked;
         var jittered = geo.jitterRadius > 0;
-        var cols = jittered ? STAR_NODE_JITTER_REPEAT : rotSymmetric || dual ? 2 : 1;
+        var cols = jittered
+          ? STAR_NODE_JITTER_REPEAT
+          : rotSymmetric || dual ? 2 : 1;
         var tileW = geo.colPitch * cols;
         var rows = jittered
           ? STAR_NODE_JITTER_REPEAT
@@ -5167,7 +6156,9 @@
           for (var row = 0; row < rows; row++) {
             var cx = geo.colPitch / 2 + col * geo.colPitch + (row % 2) * geo.shift;
             var cy = geo.rowPitch / 2 + row * geo.rowPitch;
-            var color = patternColor(col + row);
+            var color = starPatternColor(col, row);
+            var seedCol = col % STAR_NODE_JITTER_REPEAT;
+            var seedRow = row % STAR_NODE_JITTER_REPEAT;
             var attrs = geo.line
               ? 'fill="none" stroke="' + color + '" stroke-width="' + geo.lineWidth +
                 '" stroke-miterlimit="4"'
@@ -5181,7 +6172,7 @@
                 var y = cy + j * tileH;
                 if (y + geo.extentY <= 0 || y - geo.extentY >= tileH) continue;
                 inner +=
-                  '<path d="' + starPathData(x, y, geo, col, row) + '" ' + attrs + "/>";
+                  '<path d="' + starPathData(x, y, geo, seedCol, seedRow) + '" ' + attrs + "/>";
               }
             }
           }
@@ -5545,6 +6536,256 @@
         return tile;
       }
 
+      // 放射線 geometry, shared by the SVG paths below and
+      // the canvas export so preview, JPG / PNG and SVG draw
+      // the identical fan. Checkerboard-style sectors, not
+      // stroked rays: the circle around the exact canvas
+      // centre (w / 2, h / 2 in design units — a rectangular
+      // export keeps the centre at its own middle, the longer
+      // side simply showing longer sectors) is divided into
+      // 放射數量 equal angular slots, turned as a whole by
+      // 整體旋轉 φ, and each slot holds one filled sector
+      // whose tip is the centre point itself, so the middle
+      // converges cleanly to a point instead of piling up
+      // overlapping stroke caps. 線條粗細 sets the sector's
+      // angular width as a proportion of its slot (the
+      // slider's 1-50 read as 2-100%): below 100% a
+      // background wedge is left between neighbouring
+      // sectors, and at 100% the sectors tile the full
+      // circle, adjacent sectors sharing one boundary with
+      // no overlap and no gap — the sunburst form of the
+      // checkerboard. 雙色交替 colours sector by sector
+      // through patternColor. 虛線 cuts each sector into
+      // concentric ring segments along the radius (the first
+      // segment starts at the centre point, then 虛線長度 /
+      // 虛線間隔 alternate outward; with 上下錯開 on, odd
+      // sectors shift half a dash cycle outward — the segment
+      // crossing the centre is clipped to it, so an odd sector
+      // starts with a shorter tip, or a gap when 虛線間隔 is
+      // the longer half — and neighbouring sectors stagger
+      // instead of lining up into full rings). 波浪 bends the sector
+      // boundaries: the same sine, 幅度 / 長度 and 波浪錯開
+      // phase the wave stripes use, read as a sideways
+      // displacement at each radius and turned into an
+      // angular shift, with the swing enveloped by
+      // r² / (r² + L²), L the longer of 波浪長度 and
+      // 波浪幅度, so nothing moves at the centre point and
+      // the wave grows in only farther out. The per-sector
+      // phase splits into a common shift every boundary
+      // shares (the whole fan twisting together, boundaries
+      // staying shared) and an alternating part that widens
+      // one sector while narrowing its neighbour by the same
+      // amount — the background wedge between them keeps its
+      // width, and at 100% the two sectors still meet on the
+      // one bent boundary. The alternating part is capped
+      // below half the sector width, so a sector can never
+      // pinch shut or cross its neighbour, however large the
+      // amplitude. Each boundary is also widened by a hair
+      // (0.05 design units of arc) so antialiasing leaves no
+      // background hairline along a shared edge, the same
+      // trick the checkerboard cells use.
+      function radialRayCount() {
+        return Math.max(3, Math.round(Number(radialCount.value)) || 24);
+      }
+      // 線條粗細 as the sector's share of its angular slot.
+      function radialSectorFraction() {
+        return Math.min(1, Math.max(0.02, Number(thickness.value) / 50));
+      }
+      function radialRadius(w, h, margin) {
+        return Math.hypot(w / 2 + margin, h / 2 + margin) + 4;
+      }
+      // Radial sampling step for the bent boundaries (solid
+      // sectors need only their two end radii), scaled so
+      // the whole fan stays within the point budget, as the
+      // wave stripes scale theirs.
+      function radialStep(radius, count, wave, wavelength, pointCap) {
+        if (!wave) return radius;
+        var step = Math.min(20, Math.max(2, wavelength / 56));
+        var total = count * 2 * (radius / step + 1);
+        if (total > pointCap) step *= total / pointCap;
+        return step;
+      }
+      // The fan as filled sector polygons: one per sector,
+      // or one per concentric ring segment while 虛線 is on.
+      // Each entry is { color, points } with the points in
+      // canvas coordinates, ready for the SVG paths and the
+      // canvas export alike.
+      function radialSectors(w, h, pointCap) {
+        var margin = filterMargin();
+        var count = radialRayCount();
+        var fraction = radialSectorFraction();
+        var pitch = (2 * Math.PI) / count;
+        var halfWidth = (fraction * pitch) / 2;
+        var cx = w / 2;
+        var cy = h / 2;
+        var radius = radialRadius(w, h, margin);
+        var dashed = dashToggle.checked;
+        var dashLen = Number(dashLength.value);
+        var dashPitch = dashLen + Number(dashGap.value);
+        var wave = waveToggle.checked;
+        var amp = Number(waveAmp.value);
+        var wavelength = Number(waveLength.value);
+        var waveOffsetPct = Number(waveOffset.value);
+        var step = radialStep(radius, count, wave, wavelength, pointCap);
+        var baseAngle = (overallAngleDeg() * Math.PI) / 180;
+        // Common boundary shift and alternating widen /
+        // narrow amount at radius r (see above); both are
+        // zero at the centre, so every tip stays on the one
+        // centre point.
+        function waveAngles(r) {
+          if (!wave || !amp || r <= 0) return [0, 0];
+          var taperScale = Math.max(wavelength, amp);
+          var taper = (r * r) / (r * r + taperScale * taperScale);
+          var delta = (2 * Math.PI * waveOffsetPct) / 100;
+          var phase = (2 * Math.PI * r) / wavelength - delta / 2;
+          var common =
+            amp * taper * Math.cos(delta / 2) * Math.sin(phase);
+          var alternating =
+            amp * taper * Math.sin(delta / 2) * Math.cos(phase);
+          var cap = 0.8 * halfWidth;
+          var altAngle = Math.atan(alternating / r);
+          return [
+            Math.atan(common / r),
+            cap * Math.tanh(altAngle / cap)
+          ];
+        }
+        // One boundary point: sector index, side (-1 left,
+        // +1 right), radius.
+        function boundaryPoint(index, side, r) {
+          if (r <= 0) return [cx, cy];
+          var angles = waveAngles(r);
+          var parity = index % 2 === 0 ? 1 : -1;
+          var hair = 0.05 / Math.max(r, 16);
+          var angle =
+            baseAngle + index * pitch +
+            side * (halfWidth + hair) +
+            angles[0] - side * parity * angles[1];
+          return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+        }
+        // Arc points at radius r from the left boundary to
+        // the right, subdivided so the chord never cuts the
+        // sector visibly short (a wide sector at a small
+        // count spans a long arc).
+        function arcPoints(index, r, reverse) {
+          var segments = Math.max(
+            1, Math.ceil((2 * halfWidth) / 0.08)
+          );
+          var points = [];
+          for (var k = 0; k <= segments; k++) {
+            var side = -1 + (2 * k) / segments;
+            if (reverse) side = -side;
+            // Interior arc points sit on the plain circle
+            // between the two boundary angles at this radius:
+            // the alternating widen / narrow amount fades
+            // linearly across the arc, so the arc ends land
+            // exactly on the boundary points.
+            var angles = waveAngles(r);
+            var parity = index % 2 === 0 ? 1 : -1;
+            var hair = 0.05 / Math.max(r, 16);
+            var angle =
+              baseAngle + index * pitch +
+              side * (halfWidth + hair - parity * angles[1]) +
+              angles[0];
+            points.push([
+              cx + r * Math.cos(angle), cy + r * Math.sin(angle)
+            ]);
+          }
+          return points;
+        }
+        // Boundary points from radius r0 to r1 (either
+        // direction), sampled at the wave step; the end
+        // radii themselves are always included, so ring
+        // segments meet their arcs exactly.
+        function boundaryPoints(index, side, r0, r1) {
+          var points = [];
+          var steps = Math.max(1, Math.ceil(Math.abs(r1 - r0) / step));
+          for (var k = 0; k <= steps; k++) {
+            var r = r0 + ((r1 - r0) * k) / steps;
+            points.push(boundaryPoint(index, side, r));
+          }
+          return points;
+        }
+        // Ring intervals along the radius: one solid run to
+        // the outer radius, or the dash cycle starting at
+        // the centre. 上下錯開 shifts odd sectors by half a
+        // cycle (dashOffsetPct), so their intervals are the
+        // same cycle read from that shift, clipped to the
+        // centre and the outer radius; unchecked, both
+        // parities share the aligned intervals and the rings
+        // join up across sectors.
+        function ringIntervals(shift) {
+          if (!dashed) return [[0, radius]];
+          var list = [];
+          for (
+            var start = shift - dashPitch;
+            start < radius;
+            start += dashPitch
+          ) {
+            var r0 = Math.max(0, start);
+            var r1 = Math.min(start + dashLen, radius);
+            if (r1 > r0) list.push([r0, r1]);
+          }
+          return list;
+        }
+        var evenIntervals = ringIntervals(0);
+        var oddIntervals = ringIntervals(
+          (dashOffsetPct() * dashPitch) / 100
+        );
+        var sectors = [];
+        for (var i = 0; i < count; i++) {
+          var color = patternColor(i);
+          var intervals = i % 2 === 0 ? evenIntervals : oddIntervals;
+          intervals.forEach(function (interval) {
+            var r0 = interval[0];
+            var r1 = interval[1];
+            var points;
+            if (r0 <= 0) {
+              // Centre tip, out along the left boundary,
+              // across the outer arc, back down the right.
+              points = [[cx, cy]];
+              points = points.concat(
+                boundaryPoints(i, -1, 0, r1).slice(1)
+              );
+              points = points.concat(arcPoints(i, r1, false).slice(1));
+              points = points.concat(
+                boundaryPoints(i, 1, r1, 0).slice(1, -1)
+              );
+            } else {
+              // Ring segment: outer arc left to right, right
+              // boundary inward, inner arc right to left,
+              // left boundary back out.
+              points = arcPoints(i, r1, false);
+              points = points.concat(
+                boundaryPoints(i, 1, r1, r0).slice(1)
+              );
+              points = points.concat(arcPoints(i, r0, true).slice(1));
+              points = points.concat(
+                boundaryPoints(i, -1, r0, r1).slice(1, -1)
+              );
+            }
+            sectors.push({ color: color, points: points });
+          });
+        }
+        return sectors;
+      }
+      // The fan as explicit filled paths in one group
+      // carrying the 線條透明度, like a stripe family. Shared
+      // by the preview and the SVG export (the canvas export
+      // fills the same radialSectors polygons); fmt formats
+      // coordinates as in wavePathsSvg.
+      function radialPathsSvg(w, h, pointCap, fmt) {
+        var paths = "";
+        radialSectors(w, h, pointCap).forEach(function (sector) {
+          var d = "";
+          sector.points.forEach(function (pt, k) {
+            d += (k === 0 ? "M" : "L") + fmt(pt[0]) + " " + fmt(pt[1]);
+          });
+          paths +=
+            '<path d="' + d + 'Z" fill="' + sector.color + '"/>';
+        });
+        return "<g" + lineOpacityAttr() + ">" + paths + "</g>";
+      }
+
       // Wave lines as explicit stroked paths, one group per
       // family: the first at φ + θ, and with 鏡像交叉 the
       // mirrored family at φ - θ with the cross pitch and
@@ -5557,6 +6798,10 @@
       // (the preview keeps one decimal, the export two), and
       // the point cap is shared between the families.
       function wavePathsSvg(w, h, pointCap, fmt) {
+        // With 放射線 on, the waves bend the sector
+        // boundaries instead of
+        // the stripes; radialPathsSvg draws the whole fan.
+        if (radialActive()) return radialPathsSvg(w, h, pointCap, fmt);
         var filterM = filterMargin();
         var t = Number(thickness.value);
         var dashed = dashToggle.checked;
@@ -5595,17 +6840,58 @@
                 ' stroke-dashoffset="' + dashOffset + '"';
               dash = { length: dashLen, pitch: dashPitch, offset: dashOffset };
             }
-            paths +=
-              '<path d="' + d + '" fill="none" stroke="' + patternColor(parity) +
-              '" stroke-width="' + t + '" stroke-linejoin="round"' + dashAttr + "/>";
+            // Under the size gradient the stripe is the
+            // tapered filled polygons gradientWavePolygons
+            // cuts from the same centreline (one per dash
+            // while 虛線 is on), since a stroke carries only
+            // one width; without it the stroked path above.
+            var gradient = sizeGradientActive();
+            if (gradient) {
+              var polygonData = "";
+              gradientWavePolygons(points, t, angleDeg, w, h, dash)
+                .forEach(function (polygon) {
+                  polygon.forEach(function (pt, k) {
+                    polygonData +=
+                      (k === 0 ? "M" : "L") + fmt(pt[0]) + " " + fmt(pt[1]);
+                  });
+                  polygonData += "Z";
+                });
+              if (polygonData) {
+                paths +=
+                  '<path d="' + polygonData + '" fill="' +
+                  patternColor(parity) + '"/>';
+              }
+            } else {
+              paths +=
+                '<path d="' + d + '" fill="none" stroke="' + patternColor(parity) +
+                '" stroke-width="' + t + '" stroke-linejoin="round"' + dashAttr + "/>";
+            }
             // Tight-bend repair (see waveRepairSegments): the
             // same colour stroked again over the folded bends,
             // one subpath per segment, right after its stripe
             // so crossing stripes still paint in stripe order.
+            // Under the gradient each segment strokes at the
+            // field-scaled width of its own midpoint, so the
+            // repair neither bulges past a tapered stripe nor
+            // falls short inside a grown one.
             var repair = waveRepairSegments(
               points, t, amp, wavelength, shift, dash
             );
-            if (repair.length) {
+            if (repair.length && gradient) {
+              repair.forEach(function (seg) {
+                var segScale = sizeGradientScaleRotated(
+                  (seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2,
+                  angleDeg, w, h
+                );
+                if (segScale < 0.005) return;
+                paths +=
+                  '<path d="M' + fmt(seg[0]) + " " + fmt(seg[1]) +
+                  "L" + fmt(seg[2]) + " " + fmt(seg[3]) +
+                  '" fill="none" stroke="' + patternColor(parity) +
+                  '" stroke-width="' + fmt(t * segScale) +
+                  '" stroke-linecap="' + (dashed ? "butt" : "round") + '"/>';
+              });
+            } else if (repair.length) {
               var rd = "";
               repair.forEach(function (seg) {
                 rd +=
@@ -5633,6 +6919,60 @@
           );
         }
         return groups;
+      }
+
+      // 大小漸變 controls, synced on every render like the
+      // other filter sliders: each slider greys out while
+      // its own switch is off (values kept; 數值隨機 leaves
+      // the whole block alone). While a conflicting form
+      // （放射線 / 同心圓 / 棋盤格） is on, the sliders grey
+      // out and the switches grey out too unless one is
+      // already checked — a checked switch stays usable so
+      // the combination can be undone from either side,
+      // and the field stays off meanwhile
+      // (sizeGradientActive). While the gradient itself is
+      // active the conflicting switches grey out instead:
+      // 放射線 and 同心圓 here, 棋盤格 in render()'s line
+      // branch, which owns its mirror rule as well.
+      function syncSizeGradientControls() {
+        var conflict = sizeGradientConflict();
+        var checked = sizeGradientChecked();
+        var active = sizeGradientActive();
+        var switchesDisabled = conflict && !checked;
+        [sizeGradientDirToggle, sizeGradientCenterToggle].forEach(
+          function (el) {
+            el.disabled = switchesDisabled;
+            el.closest(".control").classList.toggle(
+              "is-disabled", switchesDisabled
+            );
+          }
+        );
+        var edgeDisabled = conflict || !sizeGradientDirToggle.checked;
+        var centerDisabled =
+          conflict || !sizeGradientCenterToggle.checked;
+        [
+          [sizeGradientTop, edgeDisabled],
+          [sizeGradientLeft, edgeDisabled],
+          [sizeGradientRight, edgeDisabled],
+          [sizeGradientBottom, edgeDisabled],
+          [sizeGradientCenter, centerDisabled]
+        ].forEach(function (pair) {
+          pair[0].disabled = pair[1];
+          pair[0].closest(".control").classList.toggle(
+            "is-disabled", pair[1]
+          );
+          document.getElementById(pair[0].id + "Value").textContent =
+            pair[0].value + "%";
+          paintRange(pair[0]);
+        });
+        radialToggle.disabled = active;
+        document.getElementById("radialControl").classList.toggle(
+          "is-disabled", active
+        );
+        concentricToggle.disabled = active;
+        concentricToggle.closest(".control").classList.toggle(
+          "is-disabled", active
+        );
       }
 
       function render() {
@@ -5688,6 +7028,16 @@
         document.getElementById("noiseStrengthValue").textContent =
           noiseStrength.value + "%";
         paintRange(noiseStrength);
+        syncSizeGradientControls();
+        // 同心圓 rings are fixed on the canvas centre with
+        // their axes unturned, so the shared rotation slider
+        // greys out while it is on (value kept, ignored by
+        // every drawing path) and wakes again for the grid
+        // dots and the other modes.
+        angle.disabled = concentricActive();
+        document.getElementById("angleControl").classList.toggle(
+          "is-disabled", concentricActive()
+        );
         if (isDots()) {
           renderDots();
           renderSampledPreview();
@@ -5706,8 +7056,19 @@
         // with 棋盤格 — together they draw the wavy board
         // through patternDrawing below, like the straight
         // board — and its sliders follow it. 交叉間距 likewise
-        // only applies while the mirror is on.
+        // only applies while the mirror is on. 放射線 replaces
+        // the families with the centred fan: 鏡像交叉 / 棋盤格 /
+        // 線條旋轉 / 線條間距 / 交叉間距 (and their 數值同步）
+        // grey out with their values kept, 放射數量 takes
+        // over the spacing job, and 粗細 / 透明度 / 虛線 (its
+        // 上下錯開 staggers neighbouring sectors' ring
+        // segments by half a cycle) / 波浪 / 整體旋轉 stay
+        // live on the sectors.
+        // While 放射線 is on the 粗細 slider reads as the
+        // sector's angular width share, so its label and
+        // value switch to 扇形寬度 and a percentage.
         if (!mirrorToggle.checked) checkerToggle.checked = false;
+        var radial = radialActive();
         var mirror = mirrorActive();
         var checker = checkerActive();
         var t = Number(thickness.value);
@@ -5736,13 +7097,19 @@
             }) +
             "</g></svg>";
         }
-        document.getElementById("thicknessValue").textContent = t + "px";
+        document.getElementById("thicknessLabel").textContent =
+          radial ? "扇形寬度" : "線條粗細";
+        document.getElementById("thicknessValue").textContent = radial
+          ? Math.round(radialSectorFraction() * 100) + "%"
+          : t + "px";
         document.getElementById("lineOpacityValue").textContent =
           lineOpacity.value + "%";
         document.getElementById("gapValue").textContent = gap.value + "px";
         document.getElementById("crossGapValue").textContent = crossGap.value + "px";
         document.getElementById("lineAngleValue").textContent = lineAngle.value + "°";
         document.getElementById("angleValue").textContent = angle.value + "°";
+        document.getElementById("radialCountValue").textContent =
+          radialCount.value + "條";
         document.getElementById("dashLengthValue").textContent = dashLength.value + "px";
         document.getElementById("dashGapValue").textContent = dashGap.value + "px";
         document.getElementById("waveAmpValue").textContent = amp + "px";
@@ -5752,8 +7119,24 @@
         document.getElementById("bgColorValue").textContent = bgColor.value;
         crossGap.disabled = !mirror;
         document.getElementById("crossGapControl").classList.toggle("is-disabled", !mirror);
-        checkerToggle.disabled = !mirror;
-        document.getElementById("checkerControl").classList.toggle("is-disabled", !mirror);
+        // 棋盤格 is one of the forms the size gradient does
+        // not combine with, so it also greys out while the
+        // gradient is active (syncSizeGradientControls
+        // greys 放射線 / 同心圓 the same way).
+        checkerToggle.disabled = !mirror || sizeGradientActive();
+        document.getElementById("checkerControl").classList.toggle(
+          "is-disabled", !mirror || sizeGradientActive()
+        );
+        radialCount.disabled = !radial;
+        document.getElementById("radialCountControl").classList.toggle("is-disabled", !radial);
+        mirrorToggle.disabled = radial;
+        document.getElementById("mirrorControl").classList.toggle("is-disabled", radial);
+        lineAngle.disabled = radial;
+        document.getElementById("lineAngleControl").classList.toggle("is-disabled", radial);
+        gap.disabled = radial;
+        document.getElementById("gapControl").classList.toggle("is-disabled", radial);
+        lineGapSync.disabled = radial;
+        document.getElementById("lineGapSyncControl").classList.toggle("is-disabled", radial);
         thickness.disabled = checker;
         document.getElementById("thicknessControl").classList.toggle("is-disabled", checker);
         lineOpacity.disabled = checker;
@@ -5762,6 +7145,9 @@
         document.getElementById("dashStyleField").classList.toggle("is-disabled", checker);
         dashLength.disabled = !dashed || checker;
         dashGap.disabled = !dashed || checker;
+        // 上下錯開 staggers the stripes and, with 放射線 on,
+        // neighbouring sectors' ring segments alike, so it
+        // follows 虛線 itself.
         dashOffset.disabled = !dashed || checker;
         document.getElementById("dashLengthControl").classList.toggle("is-disabled", !dashed || checker);
         document.getElementById("dashGapControl").classList.toggle("is-disabled", !dashed || checker);
@@ -5778,6 +7164,7 @@
         paintRange(crossGap);
         paintRange(lineAngle);
         paintRange(angle);
+        paintRange(radialCount);
         paintRange(dashLength);
         paintRange(dashGap);
         paintRange(waveAmp);
@@ -5786,7 +7173,7 @@
         renderSampledPreview();
       }
 
-      [thickness, lineOpacity, lineAngle, angle, dashLength, dashGap, waveAmp, waveLength, waveOffset, dotSize, dotGap, dotDeformX, dotDeformY, dotLineWidth, starSize, starDeformX, starDeformY, starPoints, starInner, starTipSmooth, starNodeJitterAmount, starRotation, starLineWidth, lineColor, secondColor, bgColor, mosaicSize, halftoneSize, blurStrength, noiseStrength].forEach(function (el) {
+      [thickness, lineOpacity, lineAngle, angle, radialCount, dashLength, dashGap, waveAmp, waveLength, waveOffset, dotSize, dotGap, dotDeformX, dotDeformY, dotLineWidth, dotDashLength, dotDashGap, dotDashOffset, starSize, starDeformX, starDeformY, starPoints, starInner, starTipSmooth, starNodeJitterAmount, starRotation, starLineWidth, lineColor, secondColor, bgColor, mosaicSize, halftoneSize, blurStrength, noiseStrength, sizeGradientTop, sizeGradientLeft, sizeGradientCenter, sizeGradientRight, sizeGradientBottom].forEach(function (el) {
         el.addEventListener("input", render);
       });
       // With 數值同步 on, moving either star gap slider copies
@@ -5848,6 +7235,15 @@
       // the 50%/0% shift and the equidistant row spacing in
       // dotGeometry, so preview and exports move together.
       dotOffset.addEventListener("change", render);
+      // 同心圓 checkbox: render() swaps the dot grid for the
+      // centred rings (greying out 左右錯開 and the rotation
+      // slider, switching the size / gap labels to 環寬 /
+      // 環間隔） or back, so preview and exports move
+      // together. The dot 虛線 checkbox likewise re-derives
+      // the wedge / outline / arc segments and greys its
+      // sliders in and out.
+      concentricToggle.addEventListener("change", render);
+      dotDashToggle.addEventListener("change", render);
       dotLineToggle.addEventListener("change", render);
       starLineToggle.addEventListener("change", render);
       starKeepSpacing.addEventListener("change", render);
@@ -5872,6 +7268,11 @@
       // 虛線; 波浪 stays on and bends the cells instead) or
       // back, so preview and exports move together.
       checkerToggle.addEventListener("change", render);
+      // 放射線 checkbox: render() swaps the stripe families
+      // for the centred fan (greying out 鏡像交叉 / 棋盤格 /
+      // 線條旋轉 / the 間距 pair, waking 放射數量） or back,
+      // so preview and exports move together.
+      radialToggle.addEventListener("change", render);
       // 雙色交替 checkbox: render() re-colours the pattern through
       // patternColor() and greys / un-greys the second-colour
       // picker, so preview and exports move together.
@@ -5882,7 +7283,7 @@
       // together; it stays greyed out while 虛線 itself is off.
       dashOffset.addEventListener("change", render);
       waveToggle.addEventListener("change", render);
-      // 馬賽克 / 網點 / 模糊 / 噪點 checkboxes: render()
+      // 馬賽克 / 網點 / 模糊 / 噪點 / 大小漸變 checkboxes: render()
       // re-derives the filters (and greys / un-greys each
       // slider) from the checked states, so preview and exports
       // move together. 馬賽克 and 網點 resample the pattern in
@@ -5902,6 +7303,13 @@
       });
       blurToggle.addEventListener("change", render);
       noiseToggle.addEventListener("change", render);
+      // 大小漸變 switches: render() re-derives the field
+      // (and greys / un-greys its sliders and the
+      // conflicting 放射線 / 同心圓 / 棋盤格 switches) from
+      // the checked states, so preview and exports move
+      // together.
+      sizeGradientDirToggle.addEventListener("change", render);
+      sizeGradientCenterToggle.addEventListener("change", render);
       // 濾鏡 tab: shows the filter controls in place of the
       // pattern controls without touching the pattern mode;
       // clicking it again, or clicking any pattern mode
@@ -6118,11 +7526,11 @@
       // ---- Colour settings page ----
       // The three colour positions （第一色 / 第二色 / 背景色）,
       // shared by every pattern mode. Each position has a 鎖定
-      // button: a locked position is left alone by 顏色隨機.
-      // The lock belongs to the position, not the colour, so
-      // swapping two colours never moves a lock — the colour
-      // swapped into a locked position is the one protected
-      // from then on. Manual picking and swapping are never
+      // button: a locked colour is left alone by 顏色隨機.
+      // The lock belongs to the colour, not the position, so
+      // swapping two colours swaps their locks along with
+      // them — the locked colour stays protected wherever it
+      // moves to. Manual picking and swapping are never
       // blocked by a lock.
       var colorSlots = [
         { key: "first", name: "第一色", input: lineColor },
@@ -6130,6 +7538,17 @@
         { key: "bg", name: "背景色", input: bgColor }
       ];
       var colorLocks = { first: false, second: false, bg: false };
+      function syncColorLockButton(slot) {
+        var locked = colorLocks[slot.key];
+        slot.lockButton.classList.toggle("locked", locked);
+        slot.lockButton.setAttribute("aria-pressed", locked ? "true" : "false");
+        slot.lockButton.setAttribute(
+          "aria-label",
+          locked
+            ? "解除鎖定" + slot.name + "：顏色隨機可以改變" + slot.name
+            : "鎖定" + slot.name + "：顏色隨機不改變" + slot.name
+        );
+      }
       colorSlots.forEach(function (slot) {
         slot.block = document.querySelector(
           '.color-block[data-color-slot="' + slot.key + '"]'
@@ -6138,21 +7557,23 @@
         slot.lockButton = slot.block.querySelector(".color-lock");
         slot.lockButton.addEventListener("click", function () {
           colorLocks[slot.key] = !colorLocks[slot.key];
-          var locked = colorLocks[slot.key];
-          slot.lockButton.classList.toggle("locked", locked);
-          slot.lockButton.setAttribute("aria-pressed", locked ? "true" : "false");
-          slot.lockButton.setAttribute(
-            "aria-label",
-            locked
-              ? "解除鎖定" + slot.name + "：顏色隨機可以改變" + slot.name
-              : "鎖定" + slot.name + "：顏色隨機不改變" + slot.name
-          );
+          syncColorLockButton(slot);
         });
       });
       function swapSlotColors(a, b) {
         var tmp = a.input.value;
         a.input.value = b.input.value;
         b.input.value = tmp;
+        // The lock follows the colour: the two lock states
+        // swap along with the colours, so a locked colour
+        // stays locked (and protected from 顏色隨機） in its
+        // new position, and the colour it traded places with
+        // takes over the lock state it left behind.
+        var tmpLock = colorLocks[a.key];
+        colorLocks[a.key] = colorLocks[b.key];
+        colorLocks[b.key] = tmpLock;
+        syncColorLockButton(a);
+        syncColorLockButton(b);
         render();
       }
       // Tap-to-swap fallback: tap one block's 交換 handle to
@@ -6265,6 +7686,8 @@
         if (event.key !== "Escape" || !colorView) return;
         if (typeof exportOverlay !== "undefined" && exportOverlay &&
             !exportOverlay.hidden) return;
+        if (typeof reportOverlay !== "undefined" && reportOverlay &&
+            !reportOverlay.hidden) return;
         if (typeof welcomeOverlay !== "undefined" && welcomeOverlay &&
             !welcomeOverlay.hidden) return;
         if (swapSelected) setSwapSelected(null);
@@ -6897,9 +8320,13 @@
       // 節點亂數 checkbox is left alone the same way — only its
       // 亂數強度 slider rolls, so a burst the user switched on (or
       // off) is never switched back by a re-roll. The filters
-      // （馬賽克 / 網點 / 模糊 / 噪點） are left alone
-      // entirely: neither their checkboxes nor their sliders
-      // roll, in any mode.
+      // （馬賽克 / 網點 / 模糊 / 噪點 / 大小漸變） are left
+      // alone entirely: neither their checkboxes nor their
+      // sliders roll, in any mode. While the size gradient
+      // is checked the roll also never turns 放射線 /
+      // 同心圓 / 棋盤格 on, since those forms grey the
+      // gradient out — rolling one on would switch the
+      // locked filter's effect off by the back door.
       // Every switch left alone this way carries a lock mark
       // beside its label in the markup.
       // Dependent controls are set in dependency order and left
@@ -6912,15 +8339,55 @@
       function randomizeValues() {
         angle.value = randomAngle();
         if (isDots()) {
-          var dSize = chance(0.7) ? randInt(10, 44) : randInt(44, 80);
+          // 同心圓 rolls too, like 放射線 in line mode: while
+          // it is on the size / gap read as ring width /
+          // interval, so both roll in narrower ranges that
+          // keep several rings on the canvas, and the
+          // interval only overlaps (negative) while 雙色交替
+          // is on — single-colour overlapping bands would
+          // merge into a solid disc with no rings left. The
+          // 左右錯開 and rotation values roll as usual and
+          // simply wait greyed out until it turns off.
+          concentricToggle.checked =
+            !sizeGradientChecked() && chance(0.3);
+          var dSize = concentricToggle.checked
+            ? chance(0.7) ? randInt(8, 30) : randInt(30, 52)
+            : chance(0.7) ? randInt(10, 44) : randInt(44, 80);
           dotSize.value = dSize;
           // Refresh the gap minimum for the new size first, or a
           // rolled overlap would clamp against the old size's floor.
           syncGapMins();
-          dotGap.value = randomRelativeGap(dSize, 0.25, 1.3);
+          dotGap.value = concentricToggle.checked && !dualToggle.checked
+            ? Math.max(2, Math.round(dSize * randFloat(0.12, 1.0)))
+            : randomRelativeGap(
+                dSize, 0.25, concentricToggle.checked ? 0.9 : 1.3
+              );
           dotOffset.checked = chance(0.65);
-          dotLineToggle.checked = chance(0.5);
+          dotLineToggle.checked = chance(
+            concentricToggle.checked ? 0.4 : 0.5
+          );
           dotLineWidth.value = randomLineWidth(dSize);
+          // 虛線 rolls with its sliders, sized to the form:
+          // wedge / outline dashes scale with the dot so a
+          // handful of segments fit around it, ring arc
+          // segments roll as plain arc lengths. 虛線錯開
+          // rolls like 波浪錯開, 50% most often.
+          dotDashToggle.checked = chance(0.35);
+          if (concentricToggle.checked) {
+            dotDashLength.value = randInt(8, 36);
+            dotDashGap.value = randInt(5, 24);
+          } else {
+            dotDashLength.value = Math.max(
+              3, Math.round(dSize * randFloat(0.25, 0.7))
+            );
+            dotDashGap.value = Math.max(
+              2,
+              Math.round(
+                Number(dotDashLength.value) * randFloat(0.4, 0.9)
+              )
+            );
+          }
+          dotDashOffset.value = randomStaggerPct();
           var dDeform = randomDeformPair();
           dotDeformX.value = dDeform[0];
           dotDeformY.value = dDeform[1];
@@ -7023,7 +8490,21 @@
           // 交叉間距 follows 線條間距； unsynced, it rolls its
           // own positive gap like the first family's.
           mirrorToggle.checked = chance(0.5);
-          checkerToggle.checked = mirrorToggle.checked && chance(0.5);
+          checkerToggle.checked =
+            !sizeGradientChecked() &&
+            mirrorToggle.checked && chance(0.5);
+          // 放射線 rolls too, with its 放射數量： while it is
+          // on the mirror / checkerboard / 間距 / 線條旋轉
+          // values simply wait greyed out, ready for when it
+          // turns off again, like the dash / wave
+          // sub-sliders (上下錯開 below rolls live either
+          // way: it staggers the sectors' ring segments
+          // too). The count stays in a range where the
+          // sectors read as sectors at the rolled thickness
+          // (its angular width share).
+          radialToggle.checked =
+            !sizeGradientChecked() && chance(0.35);
+          radialCount.value = chance(0.7) ? randInt(12, 40) : randInt(40, 72);
           lineGapSync.checked = chance(0.5);
           crossGap.value = lineGapSync.checked
             ? gap.value
@@ -7814,12 +9295,15 @@
       // point-capped), so its size costs nothing to draw. The
       // exceptions are the sampled filters （馬賽克 / 網點）,
       // whose SVG ships a rect or dot per cell run and
-      // whose sampler canvas grows with the design area, and
-      // the wavy checkerboard, whose SVG ships every bent cell
+      // whose sampler canvas grows with the design area, the
+      // wavy checkerboard, whose SVG ships every bent cell
       // as sampled points (point-capped, but a dense board at
       // an extreme aspect ratio still has more cells than the
-      // cap can shrink): past the same unit limit, SVG blocks
-      // too.
+      // cap can shrink), the dashed sector fan, whose SVG
+      // ships one polygon per concentric ring segment, and
+      // the size gradient, whose SVG ships every tapered
+      // element explicitly since no tile can taper: past
+      // the same unit limit, SVG blocks too.
       // Ordinary sizes — 1000 × 1000, phone wallpapers,
       // 4K, A4 at 300 DPI — sit far below both limits.
       var MAX_EXPORT_PIXELS = 16000000;
@@ -7853,22 +9337,87 @@
         var shapes = 0;
         var units = 0;
         var waveCheckerSvgUnits = 0;
+        var radialSvgUnits = 0;
+        var concentricSvgUnits = 0;
         if (isStars()) {
           var starGeo = starGeometry();
+          var starPeak = sizeGradientMaxScale();
           var starCols = extentU / starGeo.colPitch +
-            2 * (Math.ceil(starGeo.extentX / starGeo.colPitch) + 1) + 2;
+            2 * (Math.ceil((starGeo.extentX * starPeak) / starGeo.colPitch) + 1) + 2;
           var starRows = extentV / starGeo.rowPitch +
-            2 * (Math.ceil(starGeo.extentY / starGeo.rowPitch) + 1) + 2;
+            2 * (Math.ceil((starGeo.extentY * starPeak) / starGeo.rowPitch) + 1) + 2;
           shapes = starCols * starRows;
           units = shapes * Math.max(1, starGeo.points / 4);
+        } else if (concentricActive()) {
+          // The centred rings: one stroked circle per band
+          // out to the design corners (dashed bands are one
+          // dashed stroke each, however many arc segments
+          // the dash cuts them into), counted for the SVG
+          // too since the rings are always explicit there —
+          // a very long aspect ratio at a tiny pitch blocks
+          // instead of building a huge ring list.
+          shapes = concentricGeometry(
+            design.width, design.height, 0
+          ).count;
+          units = shapes;
+          concentricSvgUnits = shapes;
         } else if (isDots()) {
           var dotGeo = dotGeometry();
+          var dotPeak = sizeGradientMaxScale();
           var dotCols = extentU / dotGeo.pitch +
-            2 * (Math.ceil(dotGeo.extentX / dotGeo.pitch) + 1) + 2;
+            2 * (Math.ceil((dotGeo.extentX * dotPeak) / dotGeo.pitch) + 1) + 2;
           var dotRows = extentV / dotGeo.rowPitch +
-            2 * (Math.ceil(dotGeo.extentY / dotGeo.rowPitch) + 1) + 2;
-          shapes = dotCols * dotRows;
+            2 * (Math.ceil((dotGeo.extentY * dotPeak) / dotGeo.rowPitch) + 1) + 2;
+          // A filled dashed dot draws its wedge segments;
+          // a dashed outline is still one stroke per dot.
+          var dotSegs = dotDashActive() && !dotLineToggle.checked
+            ? dotWedgeSegmentCount(dotGeo.d / 2)
+            : 1;
+          shapes = dotCols * dotRows * dotSegs;
           units = shapes;
+        } else if (radialActive()) {
+          // The sector fan: 放射數量 sectors, one polygon
+          // each straight, one per concentric ring segment
+          // along the radius while 虛線 is on, and their
+          // sampled boundary points (four to one unit, like
+          // the wave stripes) while 波浪 bends them — the
+          // step scaled to the canvas / SVG point budgets
+          // the drawing itself uses, so a fan dense enough
+          // that even its ring segments alone pass the budget
+          // blocks instead of freezing.
+          var estimateCount = radialRayCount();
+          var estimateRadius = radialRadius(
+            design.width, design.height, 0
+          );
+          // 上下錯開 can give odd sectors one ring segment
+          // more than the aligned count, so count it too.
+          var estimateRings = dashToggle.checked
+            ? Math.ceil(
+                estimateRadius /
+                  (Number(dashLength.value) + Number(dashGap.value))
+              ) + (dashOffset.checked ? 1 : 0)
+            : 1;
+          shapes = estimateCount * estimateRings;
+          var estimateArc =
+            Math.ceil(
+              (radialSectorFraction() * 2 * Math.PI / estimateCount) /
+                0.08
+            ) + 2;
+          function radialPoints(cap) {
+            var boundary = 0;
+            if (waveToggle.checked) {
+              var estimateStep = radialStep(
+                estimateRadius, estimateCount, true,
+                Number(waveLength.value), cap
+              );
+              boundary =
+                estimateCount * 2 *
+                (Math.ceil(estimateRadius / estimateStep) + 1);
+            }
+            return boundary + shapes * estimateArc;
+          }
+          units = Math.max(shapes, radialPoints(800000) / 4);
+          radialSvgUnits = Math.max(shapes, radialPoints(300000) / 4);
         } else if (checkerActive()) {
           // Checkerboard cells across the a / b extents, read
           // off the design corners in pre-φ coordinates
@@ -7976,7 +9525,10 @@
                 (Math.ceil((mirrorGeo.vEnd - mirrorGeo.vStart) / mirrorGeo.step) + 1);
               shapes += mirrorGeo.nEnd - mirrorGeo.nStart + 1;
             }
-            units = points / 4;
+            // Under the size gradient each stripe fills as a
+            // polygon of twice the centreline points (both
+            // offset sides), so the point workload doubles.
+            units = sizeGradientActive() ? points / 2 : points / 4;
           } else if (dashToggle.checked) {
             var dashPitch = Number(dashLength.value) + Number(dashGap.value);
             shapes =
@@ -7986,11 +9538,28 @@
                 (mirrorExt.u / mirrorPitch + 2) *
                 (mirrorExt.v / dashPitch + 2);
             }
-            units = shapes;
+            // A gradient dash is a sampled polygon, a few
+            // points to the dash instead of one rect.
+            units = sizeGradientActive() ? shapes * 2.5 : shapes;
           } else {
             shapes = familyExt.u / pitch + 2;
             if (mirrorActive()) shapes += mirrorExt.u / mirrorPitch + 2;
-            units = shapes;
+            if (sizeGradientActive()) {
+              // Each solid stripe is a polygon sampled along
+              // its length (gradientStripePolygon's step),
+              // both sides, four points to a unit.
+              var gradStep = sizeGradientStep(design.width, design.height);
+              var gradPoints =
+                (familyExt.u / pitch + 2) * (familyExt.v / gradStep + 1);
+              if (mirrorActive()) {
+                gradPoints +=
+                  (mirrorExt.u / mirrorPitch + 2) *
+                  (mirrorExt.v / gradStep + 1);
+              }
+              units = (gradPoints * 2) / 4;
+            } else {
+              units = shapes;
+            }
           }
         }
         // 馬賽克 adds its own workload on top of the pattern
@@ -8015,13 +9584,23 @@
             Math.ceil(design.height / halftoneCell);
           units = Math.max(units, halftoneCells);
         }
+        // The size gradient's SVG ships explicit shapes (no
+        // tile can taper), so its workload counts toward
+        // the SVG limit like the sampled cells do — unless
+        // a sampled filter is on, whose SVG ships cells
+        // instead of the pattern and is counted above.
+        var gradientSvgUnits =
+          sizeGradientActive() && !sampledActive() ? units : 0;
         return {
           pixels: w * h,
           shapes: Math.ceil(shapes),
           units: Math.ceil(units),
           blocked: w * h > MAX_EXPORT_PIXELS || units > MAX_EXPORT_UNITS,
           svgBlocked:
-            Math.max(mosaicCells, halftoneCells, waveCheckerSvgUnits) >
+            Math.max(
+              mosaicCells, halftoneCells, waveCheckerSvgUnits,
+              radialSvgUnits, concentricSvgUnits, gradientSvgUnits
+            ) >
             MAX_EXPORT_UNITS
         };
       }
@@ -8054,7 +9633,7 @@
           warning.textContent = estimate.svgBlocked
             ? "輸出量超過上限：約 " + formatWan(estimate.pixels) +
               "像素、繪製量約 " + formatWan(estimate.units) +
-              "，上限 1600 萬像素／20 萬。調整方式：放大馬賽克／網點格子、縮小長寬比或放大間距；" +
+              "，上限 1600 萬像素／20 萬。調整方式：放大格子或間隔、縮小長寬比；" +
               "SVG／JPG／PNG 已停用"
             : estimate.blocked
               ? "輸出量超過上限：約 " + formatWan(estimate.pixels) +
@@ -8153,17 +9732,23 @@
       // Filename and info line for the current selection. The
       // file size joins once generation finishes; until then the
       // line already tracks the format and size being picked.
-      // The three-colour checkerboard drops the 透明 wording
-      // here too, since nothing in it is transparent.
+      // The 背景 choice is named here too （含背景 / 透明背景 /
+      // 白色背景）; the three-colour checkerboard drops the
+      // 透明 wording, since nothing in it is transparent.
       function updateExportFileInfo(format, w, h, dpi, threeColor, fileSize) {
         exportFilename.textContent =
           modeFilePrefix() + w + "x" + h + "." + format;
+        var bgOn = exportBgOn(format);
         var label =
           format === "jpg"
-            ? "JPG（含背景）"
+            ? bgOn ? "JPG（含背景）" : "JPG（白色背景）"
             : format === "png"
-              ? threeColor ? "PNG" : "PNG（透明背景）"
-              : threeColor ? "SVG（向量）" : "SVG（向量・透明背景）";
+              ? threeColor
+                ? bgOn ? "PNG（三色棋盤・含背景）" : "PNG"
+                : bgOn ? "PNG（含背景）" : "PNG（透明背景）"
+              : threeColor
+                ? bgOn ? "SVG（向量・三色棋盤・含背景）" : "SVG（向量）"
+                : bgOn ? "SVG（向量・含背景）" : "SVG（向量・透明背景）";
         exportMeta.textContent =
           w + " × " + h + " px · " +
           (format === "svg" ? label : dpi + " DPI · " + label) +
@@ -8507,8 +10092,9 @@
 
       // With 馬賽克, 網點, 模糊 or 噪點 on, JPG / PNG are
       // rasterised from the same SVG the preview and the SVG
-      // export use (with the background included for JPG,
-      // transparent for PNG), so the sampled cells / dots,
+      // export use (with the backdrop the 背景 switch picks:
+      // background colour, white for JPG off, transparent
+      // for PNG off), so the sampled cells / dots,
       // blur, fog
       // and color-burn grain — alpha preservation included —
       // match exactly instead of depending on canvas filter
@@ -8516,7 +10102,7 @@
       // SVG's intrinsic size is the output size, so drawing it
       // 1:1 rasterises at full resolution.
       function rasterizeFilteredExport(format, token, w, h, dpi, threeColor) {
-        var svg = buildSvg(w, h, format === "jpg");
+        var svg = buildSvg(w, h, exportBackdrop(format));
         var url = URL.createObjectURL(
           new Blob([svg], { type: "image/svg+xml;charset=utf-8" })
         );
@@ -8559,8 +10145,9 @@
         var dashed = dashToggle.checked;
         var dashLen = Number(dashLength.value);
         var dashPitch = dashLen + Number(dashGap.value);
-        if (includeBg) {
-          ctx.fillStyle = bgColor.value;
+        var backdropFill = backdropColor(includeBg);
+        if (backdropFill) {
+          ctx.fillStyle = backdropFill;
           ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
         }
         // Stars and dots rotate by the same angle as the
@@ -8591,7 +10178,10 @@
         ctx.save();
         ctx.scale(scale, scale);
         ctx.translate(margin, margin);
-        if (isStars() || isDots()) ctx.rotate(rad);
+        // 同心圓 rings stay unturned on the canvas centre,
+        // like the SVG rings: the rotation value is ignored
+        // while it is on.
+        if (isStars() || (isDots() && !concentricActive())) ctx.rotate(rad);
         // 線條透明度： each line family composites as one
         // semi-transparent layer (see lineOpacityFraction), so
         // below 100% a family first draws opaquely onto an
@@ -8647,23 +10237,36 @@
           // 節點亂數 burst) a star can be much wider than the
           // pitch, so centres several tiles outside the canvas can
           // still bleed in: widen the margin by the extent in
-          // each direction.
-          var starMarginX = Math.ceil(starGeo.extentX / starPitch) + 1;
-          var starMarginY = Math.ceil(starGeo.extentY / starRowPitch) + 1;
+          // each direction — and by the size gradient's peak
+          // scale while it is on, like the explicit SVG shapes.
+          var starGradient = sizeGradientActive();
+          var starPeak = sizeGradientMaxScale();
+          var starMarginX = Math.ceil((starGeo.extentX * starPeak) / starPitch) + 1;
+          var starMarginY = Math.ceil((starGeo.extentY * starPeak) / starRowPitch) + 1;
           for (var sn = Math.floor(minU / starPitch) - starMarginX; sn * starPitch < maxU + starMarginX * starPitch; sn++) {
             for (var sm = Math.floor(minV / starRowPitch) - starMarginY; sm * starRowPitch < maxV + starMarginY * starRowPitch; sm++) {
               var scx = sn * starPitch + starPitch / 2 + (((sm % 2) + 2) % 2) * starGeo.shift;
               var scy = sm * starRowPitch + starRowPitch / 2;
-              var starParity = (((sn + sm) % 2) + 2) % 2;
               var seedCol =
                 ((sn % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
                 STAR_NODE_JITTER_REPEAT;
               var seedRow =
                 ((sm % STAR_NODE_JITTER_REPEAT) + STAR_NODE_JITTER_REPEAT) %
                 STAR_NODE_JITTER_REPEAT;
-              var outline = starOutline(scx, scy, starGeo, seedCol, seedRow);
-              if (starGeo.line) ctx.strokeStyle = patternColor(starParity);
-              else ctx.fillStyle = patternColor(starParity);
+              // The star scaled around its centre by the
+              // gradient field there, exactly as the explicit
+              // SVG shapes scale it.
+              var starScale = starGradient
+                ? sizeGradientScaleRotated(scx, scy, Number(angle.value), dw, dh)
+                : 1;
+              if (starScale < 0.005) continue;
+              var drawnStarGeo = starGradient
+                ? scaledStarGeometry(starGeo, starScale)
+                : starGeo;
+              if (drawnStarGeo.line) ctx.lineWidth = drawnStarGeo.lineWidth;
+              var outline = starOutline(scx, scy, drawnStarGeo, seedCol, seedRow);
+              if (starGeo.line) ctx.strokeStyle = starPatternColor(sn, sm);
+              else ctx.fillStyle = starPatternColor(sn, sm);
               ctx.beginPath();
               ctx.moveTo(outline.start[0], outline.start[1]);
               outline.segments.forEach(function (seg) {
@@ -8678,6 +10281,40 @@
               else ctx.fill();
             }
           }
+        } else if (concentricActive()) {
+          // The same centred rings as the preview / SVG
+          // (concentricGeometry): stroked circles on each
+          // band's centreline inside the deform scale,
+          // outermost first, dashed along the centreline
+          // while 虛線 is on with the band-parity phase
+          // shift, thinned to the centreline ring while 線條
+          // is on.
+          var ringGeo = concentricGeometry(dw, dh, margin);
+          ctx.save();
+          ctx.translate(ringGeo.cx, ringGeo.cy);
+          ctx.scale(ringGeo.scaleX, ringGeo.scaleY);
+          ctx.lineWidth = ringGeo.strokeWidth;
+          if (dotDashActive()) {
+            ctx.setLineDash([
+              Number(dotDashLength.value), Number(dotDashGap.value)
+            ]);
+          }
+          for (var ri = ringGeo.count - 1; ri >= 0; ri--) {
+            ctx.strokeStyle = patternColor(ri);
+            if (dotDashActive()) {
+              var ringPitch = dotDashPitch();
+              ctx.lineDashOffset =
+                (ringPitch - dotDashPhaseShift(ri)) % ringPitch;
+            }
+            ctx.beginPath();
+            ctx.arc(
+              0, 0, ri * ringGeo.pitch + ringGeo.size / 2,
+              0, Math.PI * 2
+            );
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          ctx.restore();
         } else if (isDots()) {
           // Same grid as the preview tile, in the rotated space: columns
           // one pitch apart, rows one (equidistant) rowPitch apart, odd
@@ -8685,9 +10322,11 @@
           // rotated canvas corners reach. Each dot is the same ellipse
           // as the preview (變形 stretches it around its centre, centres
           // unmoved); line dots stroke only the outline, inside the
-          // same outer ellipse. With 雙色交替 each dot is coloured by
-          // its checkerboard parity and drawn as its own path;
-          // without it all dots share one path and one colour.
+          // same outer ellipse, dashed along it while 虛線 is on,
+          // and filled dashed dots fill their wedge segments
+          // instead. With 雙色交替 (or 虛線, whose phase follows
+          // the same parity) each dot is drawn as its own path;
+          // without either all dots share one path and one colour.
           var dotGeo = dotGeometry();
           var dotD = dotGeo.d;
           var dotPitch = dotGeo.pitch;
@@ -8695,11 +10334,31 @@
           var dotShift = dotGeo.shift;
           var dotLine = dotLineToggle.checked;
           var dotDual = dualToggle.checked;
-          var dotLineW = Math.min(Number(dotLineWidth.value), dotD / 2);
+          var dotDash = dotDashActive();
+          var dotGradient = sizeGradientActive();
+          // A line dot under the gradient strokes at its own
+          // scaled width, so it needs its own path like the
+          // dual / dashed dots do; a filled dot's varying
+          // radii ride in the shared path fine.
+          var dotOwnPath = dotDual || dotDash || (dotGradient && dotLine);
+          var dotLineW = dotOutlineWidth(dotGeo);
           var dotRx = Math.max(0.1, dotGeo.extentX - (dotLine ? dotLineW / 2 : 0));
           var dotRy = Math.max(0.1, dotGeo.extentY - (dotLine ? dotLineW / 2 : 0));
-          if (dotLine) ctx.lineWidth = dotLineW;
-          if (!dotDual) {
+          // The two wedge phases (even / odd parity), shared
+          // by every filled dashed dot.
+          var wedgeEven = dotDash && !dotLine
+            ? dotWedgeIntervals(dotD / 2, 0) : null;
+          var wedgeOdd = dotDash && !dotLine
+            ? dotWedgeIntervals(dotD / 2, 1) : null;
+          if (dotLine) {
+            ctx.lineWidth = dotLineW;
+            if (dotDash) {
+              ctx.setLineDash([
+                Number(dotDashLength.value), Number(dotDashGap.value)
+              ]);
+            }
+          }
+          if (!dotOwnPath) {
             if (dotLine) ctx.strokeStyle = lineColor.value;
             else ctx.fillStyle = lineColor.value;
             ctx.beginPath();
@@ -8708,29 +10367,97 @@
           // ellipse can be much wider than the pitch, so centres
           // several tiles outside the canvas can still bleed in:
           // widen the margin by the deformed extent each way.
-          var dotMarginX = Math.ceil(dotGeo.extentX / dotPitch) + 1;
-          var dotMarginY = Math.ceil(dotGeo.extentY / dotRowPitch) + 1;
+          var dotPeak = sizeGradientMaxScale();
+          var dotMarginX = Math.ceil((dotGeo.extentX * dotPeak) / dotPitch) + 1;
+          var dotMarginY = Math.ceil((dotGeo.extentY * dotPeak) / dotRowPitch) + 1;
           for (var dn = Math.floor(minU / dotPitch) - dotMarginX; dn * dotPitch < maxU + dotMarginX * dotPitch; dn++) {
             for (var dm = Math.floor(minV / dotRowPitch) - dotMarginY; dm * dotRowPitch < maxV + dotMarginY * dotRowPitch; dm++) {
               var cx = dn * dotPitch + dotPitch / 2 + (((dm % 2) + 2) % 2) * dotShift;
               var cy = dm * dotRowPitch + dotRowPitch / 2;
-              if (dotDual) {
-                if (dotLine) ctx.strokeStyle = patternColor(dn + dm);
-                else ctx.fillStyle = patternColor(dn + dm);
+              // The dot scaled around its centre by the
+              // gradient field there — radii, outline width
+              // and dash lengths together, as in the explicit
+              // SVG shapes (the wedge angles are unchanged:
+              // dash and radius scale alike).
+              var dotScale = dotGradient
+                ? sizeGradientScaleRotated(cx, cy, Number(angle.value), dw, dh)
+                : 1;
+              if (dotScale < 0.005) continue;
+              var drawnRx = Math.max(0.05, dotRx * dotScale);
+              var drawnRy = Math.max(0.05, dotRy * dotScale);
+              if (dotOwnPath) {
+                if (dotLine) {
+                  ctx.strokeStyle = patternColor(dn + dm);
+                  ctx.lineWidth = dotLineW * dotScale;
+                  if (dotDash) {
+                    ctx.setLineDash([
+                      Number(dotDashLength.value) * dotScale,
+                      Number(dotDashGap.value) * dotScale
+                    ]);
+                  }
+                } else ctx.fillStyle = patternColor(dn + dm);
                 ctx.beginPath();
               }
-              ctx.moveTo(cx + dotRx, cy);
-              ctx.ellipse(cx, cy, dotRx, dotRy, 0, 0, Math.PI * 2);
-              if (dotDual) {
+              if (dotDash && !dotLine) {
+                var intervals =
+                  ((dn + dm) % 2 + 2) % 2 === 1 ? wedgeOdd : wedgeEven;
+                if (
+                  intervals.length === 1 &&
+                  intervals[0][1] - intervals[0][0] >=
+                    2 * Math.PI - 1e-9
+                ) {
+                  ctx.moveTo(cx + drawnRx, cy);
+                  ctx.ellipse(cx, cy, drawnRx, drawnRy, 0, 0, Math.PI * 2);
+                } else {
+                  intervals.forEach(function (interval) {
+                    ctx.moveTo(cx, cy);
+                    ctx.ellipse(
+                      cx, cy, drawnRx, drawnRy, 0,
+                      interval[0], interval[1]
+                    );
+                    ctx.closePath();
+                  });
+                }
+              } else {
+                if (dotLine && dotDash) {
+                  var dashCycle = dotDashPitch() * dotScale;
+                  ctx.lineDashOffset =
+                    (dashCycle - dotDashPhaseShift(dn + dm) * dotScale) %
+                    dashCycle;
+                }
+                ctx.moveTo(cx + drawnRx, cy);
+                ctx.ellipse(cx, cy, drawnRx, drawnRy, 0, 0, Math.PI * 2);
+              }
+              if (dotOwnPath) {
                 if (dotLine) ctx.stroke();
                 else ctx.fill();
               }
             }
           }
-          if (!dotDual) {
+          if (!dotOwnPath) {
             if (dotLine) ctx.stroke();
             else ctx.fill();
           }
+          if (dotLine && dotDash) ctx.setLineDash([]);
+        } else if (radialActive()) {
+          // The same sector fan as the preview / SVG paths
+          // (radialSectors): filled sectors from the exact
+          // canvas centre, turned by 整體旋轉, cut into
+          // concentric ring segments while 虛線 is on and
+          // their boundaries bent while 波浪 is on, as one
+          // 線條透明度 layer like a stripe family.
+          drawLineFamily(function (targetCtx) {
+            radialSectors(dw, dh, 800000).forEach(function (sector) {
+              targetCtx.fillStyle = sector.color;
+              targetCtx.beginPath();
+              sector.points.forEach(function (pt, k) {
+                if (k === 0) targetCtx.moveTo(pt[0], pt[1]);
+                else targetCtx.lineTo(pt[0], pt[1]);
+              });
+              targetCtx.closePath();
+              targetCtx.fill();
+            });
+          });
         } else if (checkerActive()) {
           // Same checkerboard cells as the preview, laid out in
           // pre-φ coordinates from θ and rotated by φ as one
@@ -8854,32 +10581,72 @@
                 };
               }
               var points = [];
-              targetCtx.beginPath();
               for (var k = 0; k <= steps; k++) {
                 var wv = Math.min(geo.vStart + k * geo.step, geo.vEnd);
                 var wu = waveU(centerU, waveShift, wv, sign * amp, wavelength);
                 points.push([wu, wv]);
-                if (k === 0) targetCtx.moveTo(wu, wv);
-                else targetCtx.lineTo(wu, wv);
               }
-              targetCtx.stroke();
+              // Under the size gradient the stripe fills as
+              // the tapered polygons the SVG paths draw
+              // (gradientWavePolygons, one per dash while
+              // 虛線 is on); without it the centreline strokes
+              // at the one width, dashes and all.
+              var gradient = sizeGradientActive();
+              if (gradient) {
+                targetCtx.fillStyle = patternColor(parity);
+                gradientWavePolygons(points, t, angleDeg, dw, dh, dash)
+                  .forEach(function (polygon) {
+                    targetCtx.beginPath();
+                    polygon.forEach(function (pt, k2) {
+                      if (k2 === 0) targetCtx.moveTo(pt[0], pt[1]);
+                      else targetCtx.lineTo(pt[0], pt[1]);
+                    });
+                    targetCtx.closePath();
+                    targetCtx.fill();
+                  });
+              } else {
+                targetCtx.beginPath();
+                points.forEach(function (pt, k2) {
+                  if (k2 === 0) targetCtx.moveTo(pt[0], pt[1]);
+                  else targetCtx.lineTo(pt[0], pt[1]);
+                });
+                targetCtx.stroke();
+              }
               // Tight-bend repair, as in the SVG paths (see
               // waveRepairSegments): segment capsules in the
               // same colour over the folded bends, dash
               // cleared because the segments are already
-              // clipped to the dash-on intervals.
+              // clipped to the dash-on intervals. Under the
+              // gradient each segment strokes at the scaled
+              // width of its midpoint, as in the SVG paths.
               var repair = waveRepairSegments(
                 points, t, amp, wavelength, waveShift, dash
               );
               if (repair.length) {
                 if (dashed) targetCtx.setLineDash([]);
                 targetCtx.lineCap = dashed ? "butt" : "round";
-                targetCtx.beginPath();
-                repair.forEach(function (seg) {
-                  targetCtx.moveTo(seg[0], seg[1]);
-                  targetCtx.lineTo(seg[2], seg[3]);
-                });
-                targetCtx.stroke();
+                if (gradient) {
+                  repair.forEach(function (seg) {
+                    var segScale = sizeGradientScaleRotated(
+                      (seg[0] + seg[2]) / 2, (seg[1] + seg[3]) / 2,
+                      angleDeg, dw, dh
+                    );
+                    if (segScale < 0.005) return;
+                    targetCtx.lineWidth = t * segScale;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(seg[0], seg[1]);
+                    targetCtx.lineTo(seg[2], seg[3]);
+                    targetCtx.stroke();
+                  });
+                  targetCtx.lineWidth = t;
+                } else {
+                  targetCtx.beginPath();
+                  repair.forEach(function (seg) {
+                    targetCtx.moveTo(seg[0], seg[1]);
+                    targetCtx.lineTo(seg[2], seg[3]);
+                  });
+                  targetCtx.stroke();
+                }
                 targetCtx.lineCap = "butt";
                 if (dashed) {
                   targetCtx.setLineDash([dashLen, Number(dashGap.value)]);
@@ -8924,10 +10691,54 @@
             var familyMaxV = Math.max.apply(null, familyVs);
             targetCtx.save();
             targetCtx.rotate(familyRad);
+            var gradient = sizeGradientActive();
             for (var n = Math.floor((familyMinU - t) / familyPitch); n * familyPitch < familyMaxU; n++) {
               var u = n * familyPitch;
               targetCtx.fillStyle = patternColor(n);
-              if (!dashed) {
+              if (gradient) {
+                // The tapered polygons the explicit SVG
+                // shapes draw (gradientStripePolygon): one
+                // per solid stripe, one per dash scaled
+                // around its centre while 虛線 is on.
+                var centerU = u + t / 2;
+                var polygons = [];
+                if (!dashed) {
+                  polygons.push(
+                    gradientStripePolygon(
+                      angleDeg, centerU, t, familyMinV, familyMaxV, dw, dh
+                    )
+                  );
+                } else {
+                  var gradShift =
+                    (((n % 2) + 2) % 2) * offsetPct * dashPitch / 100;
+                  var gradStart =
+                    Math.floor((familyMinV - gradShift) / dashPitch) *
+                      dashPitch + gradShift;
+                  for (var gv = gradStart; gv < familyMaxV; gv += dashPitch) {
+                    var dashCenter = gv + dashLen / 2;
+                    var dashScale = sizeGradientScaleRotated(
+                      centerU, dashCenter, angleDeg, dw, dh
+                    );
+                    if (dashScale < 0.005) continue;
+                    var halfLen = (dashLen * dashScale) / 2;
+                    polygons.push(
+                      gradientStripePolygon(
+                        angleDeg, centerU, t,
+                        dashCenter - halfLen, dashCenter + halfLen, dw, dh
+                      )
+                    );
+                  }
+                }
+                polygons.forEach(function (polygon) {
+                  targetCtx.beginPath();
+                  polygon.forEach(function (pt, k) {
+                    if (k === 0) targetCtx.moveTo(pt[0], pt[1]);
+                    else targetCtx.lineTo(pt[0], pt[1]);
+                  });
+                  targetCtx.closePath();
+                  targetCtx.fill();
+                });
+              } else if (!dashed) {
                 targetCtx.fillRect(u, familyMinV, t, familyMaxV - familyMinV);
               } else {
                 var shift = (((n % 2) + 2) % 2) * offsetPct * dashPitch / 100;
@@ -8968,11 +10779,13 @@
         canvas.width = w;
         canvas.height = h;
         var ctx = canvas.getContext("2d");
-        // JPG includes the background; PNG stays transparent,
-        // only the pattern is drawn.
+        // The backdrop follows the 背景 switch: background
+        // colour when on, white for JPG off, transparency
+        // for PNG off (only the pattern is drawn).
         var design = exportDesignSize(w, h);
         drawPatternCanvas(
-          ctx, design.width, design.height, format === "jpg", design.scale, 0
+          ctx, design.width, design.height, exportBackdrop(format),
+          design.scale, 0
         );
         drawPlacedImagesCanvas(ctx, design.scale);
         finishRasterExport(canvas, format, token, w, h, dpi, threeColor);
@@ -8984,17 +10797,16 @@
       // but kept as vectors. The output width/height become the SVG
       // size while the viewBox stays in design units, so the pattern
       // keeps the preview's proportions exactly as the raster export
-      // scales it; there is no background rect (transparent, lines
-      // only) and no DPI, since vectors scale without rasterising.
-      // includeBg adds the background back for the filtered
-      // JPG rasterisation above; the SVG file itself always
-      // passes false. While 模糊 or 噪點 is on, the shared
+      // scales it; the background rect follows includeBg (the
+      // 背景 switch: background colour on, transparent off for
+      // the SVG file, white for the filtered JPG rasterisation
+      // with 背景 off) and there is no DPI, since vectors scale
+      // without rasterising. While 模糊 or 噪點 is on, the shared
       // filter definition rides along and the drawing expands
       // by the filter margin, exactly as in the preview. While
       // 馬賽克 or 網點 is on, the drawing is the sampled cells /
-      // dots instead of the pattern tile,
-      // sampled with the background for JPG and against
-      // transparency for PNG / SVG, so every output shows the
+      // dots instead of the pattern tile, sampled against the
+      // same backdrop, so every output shows the
       // same sampled drawing the preview does.
       // includePlacedImages defaults to true for every export;
       // the 回報問題 image passes false so the report only ever
@@ -9022,8 +10834,8 @@
           );
         }
         if (isStars()) {
-          // Same star tile as the preview, minus the background rect:
-          // transparent, stars only (left-right staggered, rotation
+          // Same star drawing as the preview, backdrop per
+          // includeBg (left-right staggered, rotation
           // mirrored when 旋轉對稱 is on,
           // line/filled and each star rotated as set),
           // rotated as a whole.
@@ -9035,8 +10847,8 @@
           );
         }
         if (isDots()) {
-          // Same dot tile as the preview, minus the background rect:
-          // transparent, circles only (staggered, line/filled as set),
+          // Same dot drawing as the preview, backdrop per
+          // includeBg (staggered, line/filled as set),
           // rotated as a whole.
           return (
             head +
@@ -9049,9 +10861,7 @@
           // Same drawing as the preview (explicit shapes, or the
           // tile fallback when very dense; the wavy checkerboard
           // always explicit cells, sampled to the SVG point
-          // budget), with the background backdrop only when
-          // includeBg: the SVG file itself is transparent,
-          // shapes only.
+          // budget), with the backdrop includeBg picks.
           return (
             head +
             patternDrawing("lines", linePattern, dw, dh, includeBg, 300000) +
@@ -9065,11 +10875,12 @@
         // dashes and both alternating staggers carry over
         // unchanged.
         var filterM = filterMargin();
-        var bgRect = includeBg
+        var backdropFill = backdropColor(includeBg);
+        var bgRect = backdropFill
           ? '<rect x="' + (-filterM) + '" y="' + (-filterM) +
             '" width="' + (dw + 2 * filterM) +
             '" height="' + (dh + 2 * filterM) +
-            '" fill="' + bgColor.value + '"/>'
+            '" fill="' + backdropFill + '"/>'
           : "";
         return (
           head +
@@ -9092,7 +10903,7 @@
         if (token !== generationToken) return;
         try {
           var filename = modeFilePrefix() + w + "x" + h + ".svg";
-          var file = new File([buildSvg(w, h, false)], filename, {
+          var file = new File([buildSvg(w, h, exportBackdrop("svg"))], filename, {
             type: "image/svg+xml",
           });
           showExportPreview(file, "svg", w, h, null, threeColor);
@@ -9115,6 +10926,19 @@
           refreshExportSafety();
           scheduleExportPreview(0);
         });
+      });
+      // 背景 switch: stores the choice for the selected
+      // format's group (JPG, or PNG / SVG together) and
+      // regenerates the preview at once, like a format pick.
+      var exportBgToggle = document.getElementById("exportBgToggle");
+      exportBgToggle.addEventListener("change", function () {
+        if (selectedFormat() === "jpg") {
+          exportBgJpg = exportBgToggle.checked;
+        } else {
+          exportBgAlpha = exportBgToggle.checked;
+        }
+        updateExportFormatLabels();
+        scheduleExportPreview(0);
       });
       [exportWidth, exportHeight].forEach(function (el) {
         el.addEventListener("input", function () {
@@ -9235,13 +11059,24 @@
         var patternRows;
         if (mode === "dots") {
           patternRows = [
-            reportRow("圓點大小", reportSlider(dotSize, "px")),
-            reportRow("圓點間距", reportSlider(dotGap, "px")),
+            reportRow(
+              concentricActive() ? "環寬" : "圓點大小",
+              reportSlider(dotSize, "px")
+            ),
+            reportRow(
+              concentricActive() ? "環間隔" : "圓點間距",
+              reportSlider(dotGap, "px")
+            ),
+            reportRow("同心圓", reportOnOff(concentricToggle)),
             reportRow("左右錯開", reportOnOff(dotOffset)),
             reportRow("左右變形", reportSlider(dotDeformX, "%")),
             reportRow("上下變形", reportSlider(dotDeformY, "%")),
             reportRow("線條", reportOnOff(dotLineToggle)),
             reportRow("線條粗細", reportSlider(dotLineWidth, "px")),
+            reportRow("虛線", reportOnOff(dotDashToggle)),
+            reportRow("虛線長度", reportSlider(dotDashLength, "px")),
+            reportRow("虛線間隔", reportSlider(dotDashGap, "px")),
+            reportRow("虛線錯開", reportSlider(dotDashOffset, "%")),
             reportRow("整體旋轉", reportSlider(angle, "°"))
           ];
         } else if (mode === "stars") {
@@ -9269,7 +11104,13 @@
           ];
         } else {
           patternRows = [
-            reportRow("線條粗細", reportSlider(thickness, "px")),
+            radialActive()
+              ? reportRow(
+                  "扇形寬度",
+                  Math.round(radialSectorFraction() * 100) +
+                    "%（粗細 " + thickness.value + "）"
+                )
+              : reportRow("線條粗細", reportSlider(thickness, "px")),
             reportRow("透明度", reportSlider(lineOpacity, "%")),
             reportRow("數值同步（間距）", reportOnOff(lineGapSync)),
             reportRow("線條間距", reportSlider(gap, "px")),
@@ -9278,6 +11119,8 @@
             reportRow("整體旋轉", reportSlider(angle, "°")),
             reportRow("鏡像交叉", reportOnOff(mirrorToggle)),
             reportRow("棋盤格", reportOnOff(checkerToggle)),
+            reportRow("放射線", reportOnOff(radialToggle)),
+            reportRow("放射數量", reportSlider(radialCount, " 條")),
             reportRow("虛線", reportOnOff(dashToggle)),
             reportRow("虛線長度", reportSlider(dashLength, "px")),
             reportRow("虛線間隔", reportSlider(dashGap, "px")),
@@ -9300,7 +11143,14 @@
             reportRow("模糊", reportOnOff(blurToggle)),
             reportRow("模糊強度", reportSlider(blurStrength, "%")),
             reportRow("噪點", reportOnOff(noiseToggle)),
-            reportRow("噪點強度", reportSlider(noiseStrength, "%"))
+            reportRow("噪點強度", reportSlider(noiseStrength, "%")),
+            reportRow("方向漸變", reportOnOff(sizeGradientDirToggle)),
+            reportRow("啟用中央", reportOnOff(sizeGradientCenterToggle)),
+            reportRow("漸變上方", reportSlider(sizeGradientTop, "%")),
+            reportRow("漸變左方", reportSlider(sizeGradientLeft, "%")),
+            reportRow("漸變中央", reportSlider(sizeGradientCenter, "%")),
+            reportRow("漸變右方", reportSlider(sizeGradientRight, "%")),
+            reportRow("漸變下方", reportSlider(sizeGradientBottom, "%"))
           ]
         });
 
@@ -9310,7 +11160,17 @@
             reportRow("輸出寬度", normalizedSizeValue(exportWidth) + "px"),
             reportRow("輸出高度", normalizedSizeValue(exportHeight) + "px"),
             reportRow("DPI", normalizedDpiValue()),
-            reportRow("檔案格式", selectedFormat().toUpperCase())
+            reportRow("檔案格式", selectedFormat().toUpperCase()),
+            reportRow(
+              "背景",
+              exportBgOn(selectedFormat())
+                ? "開（含背景）"
+                : selectedFormat() === "jpg"
+                  ? "關（白色背景）"
+                  : isCheckerThreeColor()
+                    ? "關（三色棋盤）"
+                    : "關（透明）"
+            )
           ]
         });
 
@@ -9733,6 +11593,47 @@
       });
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && !welcomeOverlay.hidden) closeWelcome();
+      });
+      // Keep keyboard focus inside whichever modal is open
+      // (they declare aria-modal): Tab cycles through the
+      // modal's own controls instead of wandering into the
+      // controls behind it. The welcome modal sits above the
+      // other two, so it wins when more than one is open.
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Tab") return;
+        var overlay = !welcomeOverlay.hidden
+          ? welcomeOverlay
+          : !reportOverlay.hidden
+            ? reportOverlay
+            : !exportOverlay.hidden
+              ? exportOverlay
+              : null;
+        if (!overlay) return;
+        var focusable = Array.prototype.filter.call(
+          overlay.querySelectorAll(
+            "button, [href], input, select, textarea, [tabindex]"
+          ),
+          function (el) {
+            return (
+              !el.disabled &&
+              el.tabIndex >= 0 &&
+              el.getClientRects().length > 0
+            );
+          }
+        );
+        if (!focusable.length) return;
+        var first = focusable[0];
+        var last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        } else if (focusable.indexOf(document.activeElement) === -1) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
       });
       welcomeConfirm.focus();
     </script>
