@@ -67,14 +67,16 @@
         --action-btn-active-bg: #545454;
         --action-btn-ink: #ffffff;
         --action-btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-        /* 輸出 is plain black in both modes so it stands apart
-           from the bar behind it: on the near-black light-mode
-           bar a pale inner ring separates it, on the pale
-           dark-mode bar the black fill alone does. */
-        --export-btn-bg: #000000;
-        --export-btn-hover: #2b2b2b;
-        --export-btn-ink: #ffffff;
-        --export-btn-ring: rgba(255, 255, 255, 0.72);
+        /* 輸出 contrasts with the bar under it: plain white
+           with black text here in light mode (on the dark
+           bar), plain black with white text in dark mode
+           (on the light bar, see below), with no border or
+           inner ring either way. The focus outline sits on
+           the bar itself, so it stays pale here and dark in
+           dark mode. */
+        --export-btn-bg: #ffffff;
+        --export-btn-hover: #e2e2e2;
+        --export-btn-ink: #000000;
         --export-btn-focus: #ffffff;
         --name-pink: #c6108d;
         --shadow: 0 10px 28px rgba(28, 30, 44, 0.16);
@@ -111,8 +113,12 @@
           --action-btn-active-bg: #cfcfcf;
           --action-btn-ink: #21232c;
           --action-btn-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
-          --export-btn-hover: #262626;
-          --export-btn-ring: rgba(0, 0, 0, 0.28);
+          /* 輸出 flips to plain black with white text, so it
+             contrasts with the light bar under it; hover
+             lightens it a step. No border or inner ring. */
+          --export-btn-bg: #000000;
+          --export-btn-hover: #2b2b2b;
+          --export-btn-ink: #ffffff;
           --export-btn-focus: #000000;
           --name-pink: #ffc9ee;
           --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
@@ -428,9 +434,10 @@
            (cqw) when the column is narrow. */
         container-type: inline-size;
       }
-      /* 配色方式 picker （同色 / 類似 / 對比 / 互補） and the
-         明暗 picker below it （淺色 / 深色 / 鮮豔 / 全域） inside the
-         顏色設定 page: segmented controls, full width,
+      /* The 配色方式 picker at the top of the 顏色設定
+         page （同色 / 類似 / 對比 / 互補） and the 明暗 picker
+         below it （淺色 / 深色 / 鮮豔 / 全域）: segmented
+         controls, full width,
          two characters per option in one row. Sized exactly
          like the pattern tab frame (.pattern-options /
          .mode-option: 3px padding, 6px gaps, 11px frame
@@ -697,10 +704,11 @@
 
       /* 輸出 closes the bar on the right, same 30px height
          and same rounded rectangle as the rest of the row,
-         but plain black with white text in both modes, so it
-         never blends into the bar behind it (a pale inner
-         ring separates it from the near-black light-mode
-         bar). */
+         but plain white with black text in light mode and
+         plain black with white text in dark mode, so it
+         always contrasts with the bar under it and never
+         blends into it. No border or inner ring — only the
+         same faint shadow as the rest of the row. */
       .export-toggle {
         flex: none;
         display: inline-flex;
@@ -717,9 +725,7 @@
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
-        box-shadow:
-          inset 0 0 0 1.5px var(--export-btn-ring),
-          var(--action-btn-shadow);
+        box-shadow: var(--action-btn-shadow);
         transition: background 140ms ease, transform 80ms ease;
       }
       .export-toggle svg { flex: none; }
@@ -827,6 +833,8 @@
       }
       .color-block-main input[type="color"]::-webkit-color-swatch { border-radius: 7px; }
       .color-block-main input[type="color"]::-moz-color-swatch { border-radius: 7px; }
+      .color-input-wrap { position: relative; }
+      .color-input-wrap input[type="color"] { display: block; }
       /* Icon only, no text: the lock shows an open shackle
          at rest and a closed one on the accent fill while
          locked; the handle is the usual drag dots. The
@@ -886,7 +894,630 @@
         box-shadow: var(--shadow);
         opacity: 0.96;
       }
+      /* The swatch is a button opening the custom picker
+         below; the native colour input stays in the markup
+         hidden as the value holder every other part of the
+         tool already reads, so nothing else had to change.
+         The button keeps the native swatch's exact box
+         (34px tall, 3px inset, 7px inner radius). */
+      .color-swatch {
+        display: block;
+        width: 100%;
+        height: 34px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .color-swatch-inner {
+        display: block;
+        height: 100%;
+        border-radius: 7px;
+      }
+      .color-swatch:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .color-swatch:disabled { cursor: default; }
+      .color-input-wrap input[type="color"].color-native { display: none; }
+      .color-block-main .control-head label { cursor: pointer; }
 
+      /* ---- Custom colour picker ----
+         Replaces the phone's built-in picker, which is hard
+         to use precisely. Two layouts people are used to,
+         switchable at the top and remembered for the visit:
+         a vertical hue strip beside a saturation/brightness
+         square (white top-left, pure hue top-right, black
+         along the bottom), and a hue ring around an HSV
+         triangle (pure hue at the right vertex, white
+         top-left, black bottom-left, at the fixed angle of
+         the reference picker) that the corner HSV / HSL
+         button swaps for an HSL square. Below them the HEX
+         field and the RGB channel sliders with number
+         boxes all edit the same colour. While the preview
+         is being dragged during an armed 滴管 pick, an
+         upside-down droplet floats above the finger
+         showing the colour being picked, so the finger
+         itself never hides it; it flips below the finger
+         near the top of the screen. Dragging the picker's
+         own surfaces shows no droplet.
+         The panel
+         is a popup, not a modal and with no dimming layer:
+         on desktop it floats over the controls column's
+         lower right, clear of the preview on the left; on
+         phones it is a short bottom sheet (see the phone
+         rules after the channel rows), so most of the
+         pattern stays visible and undimmed while picking
+         applies live to it. The head and the style switch
+         stay pinned at the panel's top, with × (取消) and
+         ✓ (確認) at the head's right end instead of a
+         button row at the foot, so the scroll area below
+         gets that height back; only the middle
+         (.picker-scroll: picking area, HEX, channel rows)
+         scrolls, so the top of the picker can never scroll
+         out of reach. Only ✓ keeps the picked colour;
+         ×, Escape, tapping a swatch again, switching to
+         another colour, or tapping outside the sheet all
+         put the original colour back. */
+      .picker-panel {
+        /* The square layout's picking square is a true
+           square, kept narrower than the panel so the empty
+           gutters either side of it are a finger lane for
+           scrolling down to the HEX and channel rows (the
+           square itself takes touch-action: none). The
+           wheel runs larger, close to the panel's width. */
+        --picker-square-size: 220px;
+        --picker-wheel-size: 300px;
+        position: fixed;
+        z-index: 30;
+        right: 24px;
+        bottom: 24px;
+        width: min(400px, calc(100vw - 32px));
+        max-height: calc(100dvh - 48px);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        /* Side padding lives on the children instead, so
+           .picker-scroll runs the panel's full width and
+           its side gutters are scrollable surface too. */
+        padding: 16px 0;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+      .picker-panel[hidden] { display: none; }
+      .picker-panel > .export-head,
+      .picker-panel > .scheme-options {
+        flex: none;
+        margin-inline: 16px;
+      }
+      .picker-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        display: grid;
+        gap: 12px;
+        align-content: start;
+        /* The 11px block padding is room for a picker
+           thumb sitting on the picking area's top or
+           bottom edge, so the scrollport never clips it
+           in half; the negative margins take back part
+           of it from the panel gaps above and below. */
+        padding: 11px 16px;
+        margin-block: -5px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .picker-panel { animation: picker-in 180ms ease-out; }
+        @keyframes picker-in {
+          from { opacity: 0; transform: translateY(18px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      }
+      button.scheme-option {
+        border: 0;
+        background: transparent;
+        font: inherit;
+      }
+      .scheme-option[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      /* × / ✓ at the head's right end, replacing the old
+         取消 / 確認 row at the foot: × is the quiet soft
+         circle the close button was, ✓ takes the accent
+         fill so confirming reads as the main action. The
+         aria-labels (取消 / 確認) carry the words. */
+      .picker-head-actions {
+        flex: none;
+        display: flex;
+        gap: 8px;
+      }
+      .picker-head-btn {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 140ms ease, transform 80ms ease;
+      }
+      .picker-head-btn:active { transform: scale(0.96); }
+      .picker-head-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .picker-head-btn--confirm {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      /* The two layouts size independently: the square
+         layout is a true square kept small with scroll
+         lanes either side, the wheel runs larger. The
+         panel's own height is fixed on phones (and capped
+         on desktop), so switching styles only changes how
+         much of the scroll area the picking area takes. */
+      .picker-area[hidden] { display: none; }
+      .picker-square-wrap {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+      }
+      .picker-hue-strip {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: var(--picker-square-size);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: linear-gradient(
+          to bottom,
+          #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%,
+          #00f 67%, #f0f 83%, #f00 100%
+        );
+        cursor: pointer;
+        touch-action: none;
+      }
+      .picker-sv-square {
+        position: relative;
+        flex: none;
+        width: var(--picker-square-size);
+        height: var(--picker-square-size);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: pointer;
+        touch-action: none;
+      }
+      .picker-wheel-wrap {
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      /* HSV / HSL button at the wheel area's top-right
+         corner: labelled with the mode in use, it toggles
+         the area inside the ring between the HSV triangle
+         and the HSL square. Pressed (HSL square showing)
+         it takes the accent fill, like the style switch
+         above. */
+      .picker-shape-toggle {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 3;
+        min-width: 52px;
+        height: 36px;
+        padding: 0 10px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--soft);
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .picker-shape-toggle[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .picker-shape-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .picker-wheel {
+        position: relative;
+        width: min(var(--picker-wheel-size), 100%);
+        aspect-ratio: 1;
+        /* Round, so the keyboard focus outline follows the
+           ring instead of boxing it. */
+        border-radius: 50%;
+        cursor: pointer;
+        touch-action: none;
+      }
+      /* Hue ring at the reference picker's angle: red on
+         the right, hues running counter-clockwise (yellow
+         upper-right, green upper-left, cyan left, blue
+         lower-left, magenta lower-right), masked to a
+         28px band. Clockwise from red the stops therefore
+         run magenta, blue, cyan, green, yellow. */
+      .picker-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 90deg,
+          #f00, #f0f, #00f, #0ff, #0f0, #ff0, #f00
+        );
+        -webkit-mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 28px),
+          #000 calc(100% - 27px)
+        );
+        mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 28px),
+          #000 calc(100% - 27px)
+        );
+      }
+      /* The triangle (drawn on the canvas) keeps the
+         reference angle whatever the hue: pure vertex
+         pointing right, white top-left, black bottom-left,
+         so saturation / brightness stay put while the ring
+         thumb travels. Only its fill follows the hue. */
+      .picker-triangle-rotor {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .picker-triangle {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .picker-triangle-rotor[hidden] { display: none; }
+      /* The HSL square alternative inside the ring:
+         saturation across, lightness up (white along the
+         top, black along the bottom, pure hue at the right
+         middle, greys down the left), painted on a canvas
+         per hue and inscribed in the ring's inner circle
+         so its corners just clear the band. */
+      .picker-wheel-square {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: calc((100% - 68px) * 0.7071);
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        /* No overflow clipping: the thumb sits on the
+           square's edges and corners at extreme values,
+           and clipping would hide half of it there. The
+           canvas rounds its own corners instead. */
+        pointer-events: none;
+      }
+      .picker-wheel-square[hidden] { display: none; }
+      .picker-wheel-square canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 5px;
+      }
+      .picker-thumb {
+        position: absolute;
+        z-index: 2;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), var(--shadow-sm);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      /* The upside-down droplet preview that floats above
+         the finger while dragging on the preview during
+         an armed 滴管 pick (not on the picker's surfaces):
+         round top, point aimed down at the touch point,
+         filled with the colour being picked (set by the
+         script), white-stroked so it reads on any colour.
+         Fixed to the viewport and moved to the body by the
+         script, so the panel's overflow never clips it;
+         near the top of the screen it flips below the
+         finger, point up. */
+      .picker-droplet {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 60;
+        width: 44px;
+        height: 54px;
+        pointer-events: none;
+        transform: translate(-50%, calc(-100% - 16px));
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+      }
+      .picker-droplet[hidden] { display: none; }
+      .picker-droplet.is-below {
+        transform: translate(-50%, 16px) scaleY(-1);
+      }
+      .picker-droplet svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .picker-droplet svg { animation: picker-droplet-in 130ms ease-out; }
+        @keyframes picker-droplet-in {
+          from { transform: scale(0.72); }
+          to { transform: scale(1); }
+        }
+      }
+      .picker-hue-strip:focus-visible,
+      .picker-sv-square:focus-visible,
+      .picker-wheel:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .picker-hex-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .picker-preview {
+        flex: none;
+        width: 46px;
+        height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .picker-hex-label {
+        flex: none;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .picker-hex-input {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--soft);
+        color: var(--ink);
+        font: inherit;
+        font-size: 15px;
+        font-family: ui-monospace, Menlo, monospace;
+        text-transform: uppercase;
+      }
+      /* 滴管吸色 at the HEX row's end: same height and
+         radius as the HEX field, accent-filled while a
+         preview pick is armed (the fallback for browsers
+         without an EyeDropper, Safari included). The hint
+         under the row shows only while armed. */
+      .picker-eyedropper {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--soft);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 140ms ease, transform 80ms ease;
+      }
+      .picker-eyedropper:active { transform: scale(0.96); }
+      .picker-eyedropper[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .picker-eyedropper:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .picker-pick-hint {
+        margin: -4px 0 0;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .picker-pick-hint[hidden] { display: none; }
+      /* While a preview pick is armed the preview is the
+         sampling surface: crosshair, and no touch
+         scrolling or image dragging steals the gesture.
+         The whole preview (pattern, placed images and
+         guide together, as one wrap) also rises to the
+         topmost layer for the pick — above the picker
+         panel (z-index 30) that would otherwise cover
+         its lower part on phones, so the complete
+         preview stays visible and tappable while
+         choosing — but stays below the droplet
+         (z-index 60) floating over the finger. The
+         column rises with the wrap so no flex painting
+         order can keep the preview under the panel.
+         Its page background and shadow keep the raised
+         square reading as one complete page where it
+         overlaps the panel; all of it drops away with
+         the class when the pick ends. Rising fades in
+         from partial opacity instead of snapping over
+         the panel in one frame, so the eye can follow
+         the preview coming to the top layer (the panel
+         shows through the overlap briefly, then is
+         covered) rather than wondering what jumped. */
+      body.picker-picking .preview-column,
+      body.picker-picking .preview-wrap {
+        position: relative;
+        z-index: 59;
+      }
+      body.picker-picking .preview-wrap { cursor: crosshair; }
+      @media (prefers-reduced-motion: no-preference) {
+        body.picker-picking .preview-wrap {
+          animation: picker-preview-rise 260ms ease-out;
+        }
+        @keyframes picker-preview-rise {
+          from { opacity: 0.45; }
+          to { opacity: 1; }
+        }
+      }
+      body.picker-picking .preview {
+        background: var(--bg);
+        box-shadow: var(--shadow);
+      }
+      body.picker-picking .preview-wrap,
+      body.picker-picking .preview,
+      body.picker-picking .image-layer { touch-action: none; }
+      .picker-hex-input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .picker-hex-input.is-invalid {
+        border-color: #b42318;
+        outline: 1px solid #b42318;
+      }
+      @media (prefers-color-scheme: dark) {
+        .picker-hex-input.is-invalid {
+          border-color: #ffa294;
+          outline-color: #ffa294;
+        }
+      }
+      /* RGB channels: one row per channel — letter,
+         gradient slider, number box — so a value can be
+         dragged roughly or typed exactly, and the panel
+         stays short enough to adjust while watching the
+         preview above it. The slider track is the
+         colour ramp that channel sweeps
+         (set as --fill by the script, endpoints holding the
+         other channels), taller than the pattern sliders so
+         the ramp reads. */
+      .picker-channels { display: grid; gap: 10px; }
+      .picker-channel-group { display: grid; gap: 2px; }
+      .picker-channel-group[hidden] { display: none; }
+      .picker-channel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 10px;
+      }
+      .picker-channel-title {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .picker-channel-row {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr) 66px;
+        align-items: center;
+        gap: 10px;
+      }
+      .picker-channel-label {
+        font-size: 13.5px;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+      }
+      .picker-channel-range { height: 30px; }
+      .picker-channel-range::-webkit-slider-runnable-track {
+        height: 12px;
+        border: 1px solid var(--line);
+      }
+      .picker-channel-range::-webkit-slider-thumb {
+        margin-top: -5px;
+      }
+      .picker-channel-range::-moz-range-track {
+        height: 12px;
+        border: 1px solid var(--line);
+        background: var(--fill, var(--track));
+      }
+      .picker-channel-range::-moz-range-progress {
+        background: transparent;
+      }
+      .picker-channel-number-wrap { position: relative; }
+      .picker-channel-number-wrap input[type="number"] {
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-size: 14px;
+        text-align: right;
+        -moz-appearance: textfield;
+        appearance: textfield;
+      }
+      .picker-channel-number-wrap input[type="number"]::-webkit-inner-spin-button,
+      .picker-channel-number-wrap input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      /* Phones: the popup becomes a short bottom sheet,
+         60dvh tall at most, so its top edge — and the
+         head and style switch pinned there — always sits
+         well inside the screen with most of the preview
+         still on show above it, undimmed, while the
+         colour is adjusted. The picking area, HEX row and
+         channel rows scroll in the middle under the pinned
+         head (× / ✓ at its right end) and style switch;
+         the bottom safe area still pads the sheet's foot
+         so the host app's bottom bar never covers the
+         last channel row. Inside, everything steps down a
+         size (tighter gaps, slimmer HEX and channel rows),
+         the square layout shrinks to a true square with
+         wide scroll lanes either side, and the wheel is
+         sized to fit whole in the visible scroll area. */
+      @media (max-width: 959px) {
+        .picker-panel {
+          left: 0;
+          right: 0;
+          bottom: 0;
+          margin-inline: auto;
+          width: min(560px, 100%);
+          height: min(540px, 60dvh);
+          max-height: none;
+          gap: 9px;
+          padding: 12px 0
+            calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          border-bottom: 0;
+          border-radius: 20px 20px 0 0;
+        }
+        .picker-panel {
+          /* Square: about half the screen wide, so a
+             thumb-width lane stays free on each side for
+             swiping down to the options below. Wheel: a
+             step larger than the square but capped by
+             width and height so the whole ring fits in
+             the sheet's visible scroll area without
+             scrolling — the previous 292px / 76vw size ran
+             its bottom edge under the host app's bottom
+             bar — with a scroll lane left either side. */
+          --picker-square-size: clamp(156px, min(54vw, 32dvh), 208px);
+          --picker-wheel-size: min(240px, 60vw, 35dvh);
+        }
+        .picker-panel .picker-scroll { gap: 9px; }
+        .picker-panel .picker-preview { width: 42px; height: 40px; }
+        .picker-panel .picker-hex-input { height: 40px; }
+        .picker-panel .picker-eyedropper { width: 40px; height: 40px; }
+        .picker-panel .picker-channel-range { height: 28px; }
+        .picker-panel .picker-channel-number-wrap input[type="number"] { height: 30px; }
+      }
+      /* Landscape phones are short rather than narrow:
+         the sheet may take most of the height there, or
+         the pinned head and style switch would leave
+         almost no scroll area under them. */
+      @media (max-width: 959px) and (orientation: landscape) {
+        .picker-panel { height: min(540px, 84dvh); }
+      }
       /* ---- Export modal ----
          One centred popup holds everything: the live preview of
          the file that will be saved on top, then the size / DPI
@@ -1150,6 +1781,11 @@
         align-items: center;
         gap: 10px;
       }
+      /* Short reminder under the 背景 switch, only while JPG
+         is chosen with 背景 off: JPG has no transparency, so
+         the transparent area is saved white. */
+      .export-jpg-note { margin: -4px 2px 0; }
+      .export-jpg-note:empty { display: none; }
 
       /* ---- Report modal ----
          The export modal's panel, a step wider with a taller
@@ -1313,10 +1949,73 @@
         outline: 2px solid var(--accent);
         outline-offset: 2px;
       }
+      /* 更新內容： a secondary full-width button above 確認
+         that expands the dated changelog in place; the panel
+         itself scrolls as one piece, so there is no nested
+         scroll trap between the list and 確認. */
+      .welcome-changelog-toggle {
+        width: 100%;
+        height: 42px;
+        margin-top: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--soft);
+        color: var(--ink);
+        font-size: 14.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 80ms ease;
+      }
+      .welcome-changelog-toggle:active { transform: scale(0.98); }
+      .welcome-changelog-toggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .welcome-changelog-chevron {
+        font-size: 12px;
+        line-height: 1;
+        transition: transform 140ms ease;
+      }
+      .welcome-changelog-toggle[aria-expanded="true"]
+        .welcome-changelog-chevron {
+        transform: rotate(180deg);
+      }
+      .welcome-changelog {
+        margin-top: 10px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--soft);
+      }
+      .welcome-changelog[hidden] { display: none; }
+      .changelog-entry + .changelog-entry {
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+      }
+      .changelog-date {
+        margin: 0 0 6px;
+        font-size: 13px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        color: var(--ink-2);
+      }
+      .changelog-list {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 13.5px;
+        line-height: 1.65;
+      }
+      .changelog-list li + li { margin-top: 4px; }
       .welcome-confirm {
         width: 100%;
         height: 46px;
-        margin-top: 18px;
+        margin-top: 12px;
         border: 1px solid var(--accent);
         border-radius: 13px;
         background: var(--accent);
@@ -1332,7 +2031,9 @@
         outline-offset: 2px;
       }
       @media (prefers-reduced-motion: reduce) {
-        .welcome-confirm, .welcome-lang { transition: none; }
+        .welcome-confirm, .welcome-lang,
+        .welcome-changelog-toggle,
+        .welcome-changelog-chevron { transition: none; }
       }
 
       /* ---- Controls below the preview ----
@@ -1753,8 +2454,8 @@
       input[type="checkbox"]:disabled { cursor: default; }
       /* Lock mark: this switch is left alone by 數值隨機.
          Only the switches 數值隨機 never touches carry it
-         （雙色交替 / 節點亂數 / 馬賽克 / 網點 / 模糊 / 噪點 /
-         方向漸變 / 啟用中央）, so the
+         （雙色交替 / 放射線 / 同心圓 / 節點亂數 / 馬賽克 /
+         網點 / 模糊 / 噪點 / 方向漸變 / 啟用中央）, so the
          mark itself is the distinction. */
       .toggle-label {
         display: inline-flex;
@@ -2112,6 +2813,7 @@
               </span>
             </label>
           </div>
+          <p class="export-status export-jpg-note" id="exportJpgNote" aria-live="polite"></p>
 
           <p class="export-status export-warning" id="exportWarning" aria-live="polite"></p>
           <p class="export-status" id="exportStatus" aria-live="polite"></p>
@@ -2182,6 +2884,32 @@
           <h2 class="welcome-title" id="welcomeTitle">歡迎光臨！</h2>
           <p class="welcome-text">首先！感謝你打開了向量背景圖樣工坊！<br />本網站無任何盈利，平時不會蒐集資料<br />僅在主動回報問題時，蒐集回報的文字<br />加入的圖片僅在自己的裝置上處理，請放心使用<br /><br /><strong>禁止</strong>將網站<strong>重新發布</strong>及<strong>商業盈利</strong><br />如有bug及功能提議歡迎填寫表單或是到<a href="https://www.threads.net/@_pipipupupipupa" target="_blank" rel="noopener noreferrer">@_pipipupupipupa</a> 聯絡我ㄛ！</p>
           <p class="welcome-text">感謝你的閱讀</p>
+          <button type="button" class="welcome-changelog-toggle" id="welcomeChangelogToggle" aria-expanded="false" aria-controls="welcomeChangelog">更新內容<span class="welcome-changelog-chevron" aria-hidden="true">▾</span></button>
+          <div class="welcome-changelog" id="welcomeChangelog" hidden>
+            <section class="changelog-entry">
+              <h3 class="changelog-date"><time datetime="2026-12-18">2026-12-18</time></h3>
+              <ul class="changelog-list">
+                <li>新增選色器：直式、圓環（HSV／HSL）。</li>
+                <li>放射線、同心圓加鎖，數值隨機不影響。</li>
+              </ul>
+            </section>
+            <section class="changelog-entry">
+              <h3 class="changelog-date"><time datetime="2026-12-16">2026-12-16</time></h3>
+              <ul class="changelog-list">
+                <li>格子與直線整合成線條，新增鏡像交叉、棋盤格、放射線、不透明度；圓點新增同心圓、虛線。</li>
+                <li>顏色設定獨立頁：拖曳交換、鎖定、四種配色、四種明暗、節慶／四季配色。</li>
+                <li>濾鏡新增大小漸變；模糊改為高斯模糊；更改星型配色模式。</li>
+                <li>輸出新增背景開關；回報問題可附設定文字。</li>
+                <li>新增五種語言。</li>
+              </ul>
+            </section>
+            <section class="changelog-entry">
+              <h3 class="changelog-date"><time datetime="2026-12-15">2026-12-15</time></h3>
+              <ul class="changelog-list">
+                <li>上線：直線、圓點、星型、格子、雙色交替、顏色／數值隨機、濾鏡、圖片放置，支援 JPG／PNG／SVG 儲存。</li>
+              </ul>
+            </section>
+          </div>
           <button type="button" class="welcome-confirm" id="welcomeConfirm">確認</button>
         </div>
       </div>
@@ -2216,7 +2944,7 @@
               type="button"
               class="random-toggle"
               id="randomValues"
-              aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外"
+              aria-label="數值隨機：隨機目前模式數值與勾選；雙色交替、放射線、同心圓、節點亂數開關與濾鏡除外"
             ><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>數值</button>
           </div>
           <div class="lang-wrap" data-no-i18n>
@@ -2272,7 +3000,7 @@
                   </label>
                 </div>
                 <button type="button" class="mode-option filter-option" id="filterTab" aria-pressed="false" aria-controls="filterSection">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.2 2.6c.55 4.55 2.05 6.05 6.6 6.6-4.55.55-6.05 2.05-6.6 6.6-.55-4.55-2.05-6.05-6.6-6.6 4.55-.55 6.05-2.05 6.6-6.6Z"/><path d="M18.9 1.8c.3 2.25 1.05 3 3.3 3.3-2.25.3-3 1.05-3.3 3.3-.3-2.25-1.05-3-3.3-3.3 2.25-.3 3-1.05 3.3-3.3Z"/><path d="M18.4 14.2c.35 2.6 1.2 3.45 3.8 3.8-2.6.35-3.45 1.2-3.8 3.8-.35-2.6-1.2-3.45-3.8-3.8 2.6-.35 3.45-1.2 3.8-3.8Z"/></svg>濾鏡
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 6.5c.6 3.4 2.1 4.9 5.5 5.5-3.4.6-4.9 2.1-5.5 5.5-.6-3.4-2.1-4.9-5.5-5.5C6.9 11.4 8.4 9.9 9 6.5Z"/><path d="M17.8 3c.35 1.9 1.15 2.7 3.05 3.05-1.9.35-2.7 1.15-3.05 3.05-.35-1.9-1.15-2.7-3.05-3.05C16.65 5.7 17.45 4.9 17.8 3Z"/><path d="M17.2 14.8c.3 1.65 1 2.35 2.65 2.65-1.65.3-2.35 1-2.65 2.65-.3-1.65-1-2.35-2.65-2.65 1.65-.3 2.35-1 2.65-2.65Z"/></svg>濾鏡
                 </button>
                 <button type="button" class="mode-option filter-option" id="imageTab" aria-pressed="false" aria-controls="imageSection">
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor" stroke="none"/><path d="m4 18 5-5 3 3 3.5-3.5L20 17"/></svg>圖片
@@ -2284,9 +3012,9 @@
           <!-- Colour settings page: covers the whole controls
                area while open (mode bar and pattern / filter /
                image sections hide; the preview stays visible).
-               Holds everything colour-related: 配色方式， 明暗，
-               the 節慶 / 四季配色 buttons, 雙色交替，
-               and the three colour blocks
+               Holds everything colour-related: 配色方式，
+               明暗， the 節慶 / 四季配色
+               buttons, 雙色交替， and the three colour blocks
                （第一色 / 第二色 / 背景色）, shared by every
                pattern mode. -->
           <section class="control-section color-section" id="colorSection" aria-label="顏色設定" hidden>
@@ -2340,7 +3068,7 @@
             <div class="control control--toggle">
               <label class="checkbox-field" for="dualToggle">
                 <span class="toggle-label">雙色交替<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-                <input id="dualToggle" type="checkbox" role="switch" aria-controls="secondColor" checked />
+                <input id="dualToggle" type="checkbox" role="switch" aria-controls="secondColorSwatch" checked />
               </label>
             </div>
             <div class="color-blocks">
@@ -2348,10 +3076,10 @@
                 <button type="button" class="color-lock" id="lineColorLock" data-color-lock="first" aria-pressed="false" aria-label="鎖定第一色：顏色隨機不改變第一色"><svg class="lock-icon-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg><svg class="lock-icon-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
                 <div class="color-block-main">
                   <div class="control-head">
-                    <label for="lineColor">第一色</label>
+                    <label data-color-label="lineColor">第一色</label>
                     <span class="value" id="lineColorValue"></span>
                   </div>
-                  <input id="lineColor" type="color" value="#ffffff" />
+                  <div class="color-input-wrap"><button type="button" class="color-swatch" id="lineColorSwatch" aria-haspopup="dialog" aria-label="選擇第一色" aria-expanded="false" aria-controls="colorPickerPanel"><span class="color-swatch-inner" id="lineColorSwatchInner"></span></button><input id="lineColor" class="color-native" type="color" value="#ffffff" tabindex="-1" aria-hidden="true" /></div>
                 </div>
                 <button type="button" class="color-handle" data-swap-handle="first" aria-pressed="false" aria-label="交換第一色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg></button>
               </div>
@@ -2359,10 +3087,10 @@
                 <button type="button" class="color-lock" id="secondColorLock" data-color-lock="second" aria-pressed="false" aria-label="鎖定第二色：顏色隨機不改變第二色"><svg class="lock-icon-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg><svg class="lock-icon-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
                 <div class="color-block-main" id="secondColorControl">
                   <div class="control-head">
-                    <label for="secondColor">第二色</label>
+                    <label data-color-label="secondColor">第二色</label>
                     <span class="value" id="secondColorValue"></span>
                   </div>
-                  <input id="secondColor" type="color" value="#fffbb9" />
+                  <div class="color-input-wrap"><button type="button" class="color-swatch" id="secondColorSwatch" aria-haspopup="dialog" aria-label="選擇第二色" aria-expanded="false" aria-controls="colorPickerPanel"><span class="color-swatch-inner" id="secondColorSwatchInner"></span></button><input id="secondColor" class="color-native" type="color" value="#fffbb9" tabindex="-1" aria-hidden="true" /></div>
                 </div>
                 <button type="button" class="color-handle" data-swap-handle="second" aria-pressed="false" aria-label="交換第二色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg></button>
               </div>
@@ -2370,12 +3098,107 @@
                 <button type="button" class="color-lock" id="bgColorLock" data-color-lock="bg" aria-pressed="false" aria-label="鎖定背景色：顏色隨機不改變背景色"><svg class="lock-icon-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg><svg class="lock-icon-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
                 <div class="color-block-main">
                   <div class="control-head">
-                    <label for="bgColor">背景色</label>
+                    <label data-color-label="bgColor">背景色</label>
                     <span class="value" id="bgColorValue"></span>
                   </div>
-                  <input id="bgColor" type="color" value="#f6bcd0" />
+                  <div class="color-input-wrap"><button type="button" class="color-swatch" id="bgColorSwatch" aria-haspopup="dialog" aria-label="選擇背景色" aria-expanded="false" aria-controls="colorPickerPanel"><span class="color-swatch-inner" id="bgColorSwatchInner"></span></button><input id="bgColor" class="color-native" type="color" value="#f6bcd0" tabindex="-1" aria-hidden="true" /></div>
                 </div>
                 <button type="button" class="color-handle" data-swap-handle="bg" aria-pressed="false" aria-label="交換背景色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.7"/><circle cx="15" cy="5" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="19" r="1.7"/><circle cx="15" cy="19" r="1.7"/></svg></button>
+              </div>
+              <!-- Custom colour picker: tapping a colour swatch
+                   pops this panel up — a short bottom sheet on
+                   phones, and a floating popup over the
+                   controls on desktop — so the pattern stays
+                   visible while picking. The head (× 取消 /
+                   ✓ 確認 at its right end) and style switch
+                   stay pinned; the picking area, HEX and
+                   channel rows scroll under them. The two
+                   layouts (hue strip + a true square, hue ring
+                   + triangle) switch at the top; below them the
+                   HEX field takes typed codes and the RGB
+                   channel rows pair a gradient slider with a
+                   number box per channel, all editing the same
+                   colour. Dragging on the preview during an
+                   armed 滴管 pick floats an upside-down droplet
+                   above the finger showing the colour being
+                   picked; the picker's own surfaces show none.
+                   Picking applies live, but only ✓ keeps
+                   it; ×, Escape, tapping a swatch, or
+                   tapping outside restore the colour the
+                   swatch had when the picker opened. -->
+              <div class="picker-panel" id="colorPickerPanel" role="dialog" aria-modal="false" aria-labelledby="colorPickerTitle" hidden>
+                <div class="export-head">
+                  <div class="export-title" id="colorPickerTitle">第一色</div>
+                  <div class="picker-head-actions">
+                    <button type="button" class="picker-head-btn" id="colorPickerCancel" aria-label="取消"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+                    <button type="button" class="picker-head-btn picker-head-btn--confirm" id="colorPickerConfirm" aria-label="確認"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></button>
+                  </div>
+                </div>
+                <div class="scheme-options" role="group" aria-label="選色器樣式">
+                  <button type="button" class="scheme-option" id="pickerStyleSquare" aria-pressed="true">直式</button>
+                  <button type="button" class="scheme-option" id="pickerStyleWheel" aria-pressed="false">圓環</button>
+                </div>
+                <div class="picker-scroll" id="colorPickerScroll">
+                  <div class="picker-area picker-square-wrap" id="pickerSquareArea">
+                    <div class="picker-hue-strip" id="pickerHueStrip" tabindex="0" role="slider" aria-label="色相" aria-valuemin="0" aria-valuemax="360">
+                      <span class="picker-thumb" id="pickerStripThumb"></span>
+                    </div>
+                    <div class="picker-sv-square" id="pickerSvSquare" tabindex="0" role="slider" aria-label="飽和度與明度">
+                      <span class="picker-thumb" id="pickerSquareThumb"></span>
+                    </div>
+                  </div>
+                  <div class="picker-area picker-wheel-wrap" id="pickerWheelArea" hidden>
+                    <div class="picker-wheel" id="pickerWheel" tabindex="0" role="slider" aria-label="色相">
+                      <div class="picker-ring" aria-hidden="true"></div>
+                      <div class="picker-triangle-rotor" id="pickerTriangleRotor" aria-hidden="true">
+                        <canvas class="picker-triangle" id="pickerTriangle"></canvas>
+                        <span class="picker-thumb" id="pickerTriangleThumb"></span>
+                      </div>
+                      <div class="picker-wheel-square" id="pickerWheelSquare" aria-hidden="true" hidden>
+                        <canvas id="pickerWheelSquareCanvas"></canvas>
+                        <span class="picker-thumb" id="pickerWheelSquareThumb"></span>
+                      </div>
+                      <span class="picker-thumb" id="pickerRingThumb"></span>
+                    </div>
+                    <button type="button" class="picker-shape-toggle" id="pickerWheelShapeToggle" aria-label="切換三角形／正方形" aria-pressed="false">HSV</button>
+                  </div>
+                  <div class="picker-hex-row">
+                    <span class="picker-preview" id="colorPickerPreview" aria-hidden="true"></span>
+                    <label class="picker-hex-label" for="colorPickerHex">HEX</label>
+                    <input class="picker-hex-input" id="colorPickerHex" type="text" value="#FFFFFF" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="HEX 色碼" />
+                    <button type="button" class="picker-eyedropper" id="pickerEyedropper" aria-label="滴管吸色" title="滴管吸色" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.71 5.63l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.39.4-1.03.01-1.42zM6.92 19L5 17.08l8.06-8.06 1.92 1.92L6.92 19z"/></svg></button>
+                  </div>
+                  <p class="picker-pick-hint" id="pickerPickHint" hidden>點預覽吸色，拖移可微調</p>
+                  <div class="picker-channels">
+                    <div class="picker-channel-group" id="pickerRgbGroup" role="group" aria-label="RGB">
+                      <div class="picker-channel-head">
+                        <span class="picker-channel-title">RGB</span>
+                      </div>
+                      <div class="picker-channel-row">
+                        <label class="picker-channel-label" for="pickerRNumber">R</label>
+                        <input class="picker-channel-range" id="pickerRRange" type="range" min="0" max="255" step="1" value="255" aria-label="R" />
+                        <span class="picker-channel-number-wrap">
+                          <input id="pickerRNumber" type="number" min="0" max="255" step="1" value="255" inputmode="numeric" aria-label="R" />
+                        </span>
+                      </div>
+                      <div class="picker-channel-row">
+                        <label class="picker-channel-label" for="pickerGNumber">G</label>
+                        <input class="picker-channel-range" id="pickerGRange" type="range" min="0" max="255" step="1" value="255" aria-label="G" />
+                        <span class="picker-channel-number-wrap">
+                          <input id="pickerGNumber" type="number" min="0" max="255" step="1" value="255" inputmode="numeric" aria-label="G" />
+                        </span>
+                      </div>
+                      <div class="picker-channel-row">
+                        <label class="picker-channel-label" for="pickerBNumber">B</label>
+                        <input class="picker-channel-range" id="pickerBRange" type="range" min="0" max="255" step="1" value="255" aria-label="B" />
+                        <span class="picker-channel-number-wrap">
+                          <input id="pickerBNumber" type="number" min="0" max="255" step="1" value="255" inputmode="numeric" aria-label="B" />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="picker-droplet" id="pickerDroplet" aria-hidden="true" hidden><svg viewBox="0 0 44 54" aria-hidden="true"><path id="pickerDropletPath" d="M22 52 C22 52 5 35.5 5 22.5 a17 17 0 0 1 34 0 C39 35.5 22 52 22 52 Z" fill="#ffffff" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
               </div>
             </div>
             <p class="color-hint">拖移右側把手到另一顏色放開，兩者互換；或點選把手，再點另一顏色的把手。左側鎖頭跟著顏色：交換後，鎖定跟著顏色一起移動，顏色隨機不改變被鎖定的顏色。</p>
@@ -2723,7 +3546,7 @@
               </div>
               <div class="control control--toggle" id="radialControl">
                 <label class="checkbox-field" for="radialToggle">
-                  <span>放射線</span>
+                  <span class="toggle-label">放射線<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
                   <input id="radialToggle" type="checkbox" role="switch" aria-controls="radialCount mirrorToggle checkerToggle lineAngle gap crossGap" />
                 </label>
               </div>
@@ -2742,7 +3565,7 @@
             <div class="section-grid section-grid--two">
               <div class="control control--toggle" hidden>
                 <label class="checkbox-field" for="concentricToggle">
-                  <span>同心圓</span>
+                  <span class="toggle-label">同心圓<span class="lock-mark" title="數值隨機不影響此開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
                   <input id="concentricToggle" type="checkbox" role="switch" aria-controls="dotOffset angle" />
                 </label>
               </div>
@@ -3122,6 +3945,12 @@
     "背景",
     "배경"
   ],
+  "JPG 無透明，透明處以白色儲存。": [
+    "JPG 无透明，透明处以白色保存。",
+    "JPG has no transparency; transparent areas are saved as white.",
+    "JPGは透明に対応していません。透明部分は白で保存されます。",
+    "JPG는 투명도를 지원하지 않아 투명한 부분은 흰색으로 저장됩니다."
+  ],
   "分享": [
     "分享",
     "Share",
@@ -3253,6 +4082,54 @@
     "Thank you for reading.",
     "読んでくれてありがとうございます。",
     "읽어 주셔서 감사합니다."
+  ],
+  "更新內容": [
+    "更新内容",
+    "What's new",
+    "更新内容",
+    "업데이트 내용"
+  ],
+  "放射線、同心圓加鎖，數值隨機不影響。": [
+    "放射线、同心圆加锁，数值随机不影响。",
+    "Radial lines and concentric circles are locked against random values.",
+    "放射ラインと同心円をロックし、数値ランダムの影響を受けないように。",
+    "방사선·동심원 잠금, 값 랜덤의 영향을 받지 않음."
+  ],
+  "格子與直線整合成線條，新增鏡像交叉、棋盤格、放射線、不透明度；圓點新增同心圓、虛線。": [
+    "格子与直线整合成线条，新增镜像交叉、棋盘格、放射线、不透明度；圆点新增同心圆、虚线。",
+    "Grids and straight lines merged into Lines, adding mirrored crossing, checkerboard, radial lines, and opacity; Dots gained concentric circles and dashed rings.",
+    "グリッドと直線をラインに統合し、ミラー交差・市松模様・放射ライン・不透明度を追加。ドットに同心円・破線を追加。",
+    "격자와 직선을 선으로 통합하고 거울 교차·체커보드·방사선·불투명도 추가. 점에 동심원·점선 추가."
+  ],
+  "顏色設定獨立頁：拖曳交換、鎖定、四種配色、四種明暗、節慶／四季配色。": [
+    "颜色设置独立页：拖动交换、锁定、四种配色、四种明暗、节日／四季配色。",
+    "Color settings page: drag-swap, locks, four schemes, four lightness modes, festival/seasonal palettes.",
+    "カラー設定ページ：ドラッグ入れ替え、ロック、配色4種、明暗4種、祝祭／四季パレット。",
+    "색상 설정 페이지: 드래그 교환, 잠금, 배색 4종, 명암 4종, 명절/사계절 팔레트."
+  ],
+  "濾鏡新增大小漸變；模糊改為高斯模糊；更改星型配色模式。": [
+    "滤镜新增大小渐变；模糊改为高斯模糊；更改星型配色模式。",
+    "Filter gained size gradient; blur is now Gaussian; star color mode changed.",
+    "フィルターにサイズグラデーション追加、ぼかしをガウスぼかしに変更、星の配色モードを変更。",
+    "필터에 크기 그라데이션 추가, 블러를 가우시안 블러로 변경, 별 배색 모드 변경."
+  ],
+  "輸出新增背景開關；回報問題可附設定文字。": [
+    "输出新增背景开关；报告问题可附设置文字。",
+    "Export background toggle; reports can include settings text.",
+    "書き出しに背景オン／オフ、報告に設定テキスト添付を追加。",
+    "내보내기 배경 토글, 신고에 설정 텍스트 첨부 추가."
+  ],
+  "新增五種語言。": [
+    "新增五种语言。",
+    "Five languages added.",
+    "5言語を追加。",
+    "5개 언어 추가."
+  ],
+  "上線：直線、圓點、星型、格子、雙色交替、顏色／數值隨機、濾鏡、圖片放置，支援 JPG／PNG／SVG 儲存。": [
+    "上线：直线、圆点、星型、格子、双色交替、颜色／数值随机、滤镜、图片放置，支持 JPG／PNG／SVG 保存。",
+    "Launched: lines, dots, stars, grids, two-color alternation, random colors/values, Filter, image placement, and JPG/PNG/SVG saving.",
+    "公開：ライン、ドット、星、グリッド、2色交互、カラー／数値ランダム、フィルター、画像配置、JPG／PNG／SVG保存。",
+    "공개: 선, 점, 별, 격자, 두 색상 교대, 색상/값 무작위, 필터, 이미지 배치, JPG/PNG/SVG 저장."
   ],
   "確認": [
     "确认",
@@ -4364,11 +5241,11 @@
     "数値ランダムはフィルターのスイッチと強さに影響しません",
     "값 랜덤은 필터 스위치와 강도에 영향을 주지 않습니다"
   ],
-  "數值隨機：隨機目前模式數值與勾選；雙色交替、節點亂數開關與濾鏡除外": [
-    "数值随机：随机目前模式数值与勾选；双色交替、节点乱数开关与滤镜除外",
-    "Random values: randomize the current mode's values and toggles, except two-color alternating, node randomness, and filters",
-    "数値ランダム：現在のモードの数値とチェックをランダム化（2色交互、ノードランダム、フィルターを除く）",
-    "값 랜덤: 두 색상 교대, 노드 무작위, 필터를 제외하고 현재 모드의 값과 토글을 무작위로 바꿉니다"
+  "數值隨機：隨機目前模式數值與勾選；雙色交替、放射線、同心圓、節點亂數開關與濾鏡除外": [
+    "数值随机：随机目前模式数值与勾选；双色交替、放射线、同心圆、节点乱数开关与滤镜除外",
+    "Random values: randomize the current mode's values and toggles, except two-color alternating, radial lines, concentric circles, node randomness, and filters",
+    "数値ランダム：現在のモードの数値とチェックをランダム化（2色交互、放射ライン、同心円、ノードランダム、フィルターを除く）",
+    "값 랜덤: 두 색상 교대, 방사선, 동심원, 노드 무작위, 필터를 제외하고 현재 모드의 값과 토글을 무작위로 바꿉니다"
   ],
   "顏色隨機：依配色與明暗方式更換未鎖定的第一色、第二色與背景色": [
     "颜色随机：依配色与明暗方式更换未锁定的第一色、第二色与背景色",
@@ -4423,6 +5300,90 @@
     "Lock background color: random colors won't change it",
     "背景色をロック：ランダムカラーで変わりません",
     "배경색 잠금: 색상 랜덤으로 바뀌지 않습니다"
+  ],
+  "新增選色器：直式、圓環（HSV／HSL）。": [
+    "新增选色器：直式、圆环（HSV／HSL）。",
+    "New color picker: Bar and Wheel (HSV/HSL).",
+    "カラーピッカーを追加：バー・色相環（HSV／HSL）。",
+    "색상 선택기 추가: 막대·색상환(HSV/HSL)."
+  ],
+  "切換三角形／正方形": [
+    "切换三角形／正方形",
+    "Toggle triangle / square",
+    "三角形／四角形を切り替え",
+    "삼각형／사각형 전환"
+  ],
+  "選擇第一色": [
+    "选择第一色",
+    "Choose first color",
+    "1色目を選択",
+    "첫 번째 색상 선택"
+  ],
+  "選擇第二色": [
+    "选择第二色",
+    "Choose second color",
+    "2色目を選択",
+    "두 번째 색상 선택"
+  ],
+  "選擇背景色": [
+    "选择背景色",
+    "Choose background color",
+    "背景色を選択",
+    "배경색 선택"
+  ],
+  "選色器樣式": [
+    "选色器样式",
+    "Color picker style",
+    "カラーピッカーの形式",
+    "색상 선택기 스타일"
+  ],
+  "直式": [
+    "直式",
+    "Bar",
+    "バー",
+    "막대"
+  ],
+  "圓環": [
+    "圆环",
+    "Wheel",
+    "色相環",
+    "색상환"
+  ],
+  "滴管吸色": [
+    "滴管吸色",
+    "Eyedropper",
+    "スポイトで色を拾う",
+    "스포이드로 색상 추출"
+  ],
+  "點預覽吸色，拖移可微調": [
+    "点预览吸色，拖移可微调",
+    "Tap the preview to pick a color; drag to fine-tune",
+    "プレビューをタップして色を拾う。ドラッグで微調整",
+    "미리보기를 눌러 색상 추출, 드래그로 미세 조정"
+  ],
+  "色相": [
+    "色相",
+    "Hue",
+    "色相",
+    "색조"
+  ],
+  "飽和度與明度": [
+    "饱和度与明度",
+    "Saturation and brightness",
+    "彩度と明度",
+    "채도와 명도"
+  ],
+  "HEX 色碼": [
+    "HEX 色码",
+    "HEX color code",
+    "HEXカラーコード",
+    "HEX 색상 코드"
+  ],
+  "取消": [
+    "取消",
+    "Cancel",
+    "キャンセル",
+    "취소"
   ]
 };
         var LANG_INDEX = { "zh-Hans": 0, en: 1, ja: 2, ko: 3 };
@@ -5022,6 +5983,25 @@
       function exportDesignSize(w, h) {
         var scale = Math.min(w, h) / DESIGN_SIZE;
         return { scale: scale, width: w / scale, height: h / scale };
+      }
+
+      // The colour blocks' value chips and swatches: the
+      // hex beside the label, and the swatch button showing
+      // the colour (greying out with its hidden input — the
+      // second colour while 雙色交替 is off).
+      function syncColorValueLabels() {
+        [
+          ["lineColorValue", lineColor, "lineColorSwatch"],
+          ["secondColorValue", secondColor, "secondColorSwatch"],
+          ["bgColorValue", bgColor, "bgColorSwatch"]
+        ].forEach(function (slot) {
+          var label = document.getElementById(slot[0]);
+          var input = slot[1];
+          var swatch = document.getElementById(slot[2]);
+          swatch.firstElementChild.style.background = input.value;
+          swatch.disabled = input.disabled;
+          label.textContent = input.value;
+        });
       }
 
       // 模糊 / 噪點 filter: one shared SVG filter for the
@@ -6819,7 +7799,8 @@
       function checkerCellColor(col, row) {
         if (dualToggle.checked) {
           var idx = (((col + row) % 3) + 3) % 3;
-          return idx === 0 ? lineColor.value : idx === 1 ? secondColor.value : bgColor.value;
+          return idx === 0 ? lineColor.value :
+            idx === 1 ? secondColor.value : bgColor.value;
         }
         return (((col + row) % 2) + 2) % 2 === 0 ? lineColor.value : null;
       }
@@ -6901,6 +7882,16 @@
               ? "白色背景"
               : threeColor ? "三色棋盤" : "透明";
         }
+        // JPG with 背景 off still cannot be transparent, so a
+        // short note under the switch says the transparent
+        // area is saved white; every other choice clears it.
+        var jpgNote = document.getElementById("exportJpgNote");
+        if (jpgNote) {
+          jpgNote.textContent =
+            format === "jpg" && !exportBgOn(format)
+              ? "JPG 無透明，透明處以白色儲存。"
+              : "";
+        }
         // DPI is raster metadata; vectors have none, so the input
         // greys out while SVG is selected (its value is kept).
         var dpi = document.getElementById("exportDpi");
@@ -6911,7 +7902,6 @@
           dpiControl.classList.toggle("is-disabled", svgSelected);
         }
       }
-
       // Spacing sliders span -100 to 100 and may go negative, so
       // neighbouring lines / dots / stars overlap. The reachable
       // minimum follows the line thickness / shape size: the pitch
@@ -7125,6 +8115,12 @@
           "deg) scaleX(" + (item.flip ? -1 : 1) + ")";
         el.style.opacity = item.opacity / 100;
       }
+      function placedImageSrc(item) {
+        return item.src;
+      }
+      function placedImageSource(item) {
+        return item.img;
+      }
       function renderPlacedImages() {
         imageLayer.innerHTML = "";
         placedImages.forEach(function (item, index) {
@@ -7137,7 +8133,7 @@
           el.setAttribute("aria-label", "圖片 " + (index + 1));
           layoutPlacedImage(el, item);
           var img = document.createElement("img");
-          img.src = item.src;
+          img.src = placedImageSrc(item);
           img.alt = "";
           img.draggable = false;
           el.appendChild(img);
@@ -7156,7 +8152,7 @@
           btn.setAttribute("aria-label", "圖片 " + (index + 1));
           btn.setAttribute("aria-pressed", item.id === selectedImageId ? "true" : "false");
           var img = document.createElement("img");
-          img.src = item.src;
+          img.src = placedImageSrc(item);
           img.alt = "";
           img.draggable = false;
           btn.appendChild(img);
@@ -7325,7 +8321,7 @@
             '<g transform="translate(' + item.x + " " + item.y +
             ") rotate(" + item.rotation + ") scale(" +
             (item.flip ? -1 : 1) + ' 1)" opacity="' + item.opacity / 100 + '">' +
-            '<image href="' + item.src + '" x="' + -w / 2 + '" y="' + -h / 2 +
+            '<image href="' + placedImageSrc(item) + '" x="' + -w / 2 + '" y="' + -h / 2 +
             '" width="' + w + '" height="' + h +
             '" preserveAspectRatio="none"/></g>';
         });
@@ -7345,7 +8341,7 @@
           ctx.globalAlpha = item.opacity / 100;
           var w = item.width * placedImageDeformX(item);
           var h = placedImageHeight(item) * placedImageDeformY(item);
-          ctx.drawImage(item.img, -w / 2, -h / 2, w, h);
+          ctx.drawImage(placedImageSource(item), -w / 2, -h / 2, w, h);
           ctx.restore();
         });
         ctx.restore();
@@ -7766,8 +8762,7 @@
         document.getElementById("dotDashOffsetValue").textContent =
           dotDashOffset.value + "%";
         document.getElementById("angleValue").textContent = angle.value + "°";
-        document.getElementById("lineColorValue").textContent = lineColor.value;
-        document.getElementById("bgColorValue").textContent = bgColor.value;
+        syncColorValueLabels();
         dotLineWidth.disabled = !line;
         document.getElementById("dotLineWidthControl").classList.toggle("is-disabled", !line);
         dotOffset.disabled = concentric;
@@ -8205,8 +9200,7 @@
         document.getElementById("starRotationValue").textContent = starRotation.value + "°";
         document.getElementById("starLineWidthValue").textContent = starLineWidth.value + "px";
         document.getElementById("angleValue").textContent = angle.value + "°";
-        document.getElementById("lineColorValue").textContent = lineColor.value;
-        document.getElementById("bgColorValue").textContent = bgColor.value;
+        syncColorValueLabels();
         starLineWidth.disabled = !line;
         document.getElementById("starLineWidthControl").classList.toggle("is-disabled", !line);
         // 亂數強度 only applies while 節點亂數 is on, so its
@@ -8996,7 +9990,7 @@
         document.getElementById("secondColorControl").classList.toggle(
           "is-disabled", !dualToggle.checked
         );
-        document.getElementById("secondColorValue").textContent = secondColor.value;
+        syncColorValueLabels();
         // Each filter slider only applies while its own
         // checkbox is on, so each greys out independently with
         // its checkbox off (its value is kept; 數值隨機 leaves
@@ -9116,8 +10110,7 @@
         document.getElementById("waveAmpValue").textContent = amp + "px";
         document.getElementById("waveLengthValue").textContent = wavelength + "px";
         document.getElementById("waveOffsetValue").textContent = waveOffsetPct + "%";
-        document.getElementById("lineColorValue").textContent = lineColor.value;
-        document.getElementById("bgColorValue").textContent = bgColor.value;
+        syncColorValueLabels();
         crossGap.disabled = !mirror;
         document.getElementById("crossGapControl").classList.toggle("is-disabled", !mirror);
         // 棋盤格 is one of the forms the size gradient does
@@ -9277,7 +10270,10 @@
       // 雙色交替 checkbox: render() re-colours the pattern through
       // patternColor() and greys / un-greys the second-colour
       // picker, so preview and exports move together.
-      dualToggle.addEventListener("change", render);
+      dualToggle.addEventListener("change", function () {
+        render();
+        pickerSyncExternal();
+      });
       dashToggle.addEventListener("change", render);
       // 虛線上下錯開 checkbox: render() re-derives the fixed 50% /
       // 0% shift via dashOffsetPct(), so preview and exports move
@@ -9576,6 +10572,7 @@
         syncColorLockButton(a);
         syncColorLockButton(b);
         render();
+        pickerSyncExternal();
       }
       // Tap-to-swap fallback: tap one block's 交換 handle to
       // select it, then tap another block's handle to swap.
@@ -9679,12 +10676,934 @@
         slot.handle.addEventListener("pointerup", endDrag);
         slot.handle.addEventListener("pointercancel", endDrag);
       });
+      // ---- Custom colour picker ----
+      // Tapping a swatch (or its label) pops this panel up
+      // — a short bottom sheet on phones, a floating popup
+      // over the controls on desktop — instead of opening the
+      // phone's built-in picker, so the preview stays
+      // visible while picking. State is one
+      // HSV triple
+      // shared by both layouts — hue strip + saturation /
+      // brightness square, and hue ring + triangle — so
+      // switching styles mid-pick keeps the colour, and the
+      // chosen style is remembered for the rest of the visit
+      // (nothing is stored between visits, like the rest of
+      // the site). The HEX field and the channel slider +
+      // number rows below edit the same colour and stay
+      // in sync with it and with each other. Picking writes the hidden native
+      // input and fires its input event, so the preview,
+      // exports and colour blocks all follow exactly as they
+      // did for the native picker. Only ✓ keeps the colour
+      // picked; ×, Escape, tapping the same swatch again,
+      // switching to another colour's swatch, or tapping
+      // outside all restore the colour from when the
+      // picker opened.
+      var colorPickerPanel = document.getElementById("colorPickerPanel");
+      // The panel is authored inside the colour blocks, but
+      // it is a fixed popup: move it to the body so the
+      // controls' scroll area can never clip it or carry
+      // its top out of reach on phones.
+      document.body.appendChild(colorPickerPanel);
+      var colorPickerScroll =
+        document.getElementById("colorPickerScroll");
+      var colorPickerTitle = document.getElementById("colorPickerTitle");
+      var pickerStyleSquare = document.getElementById("pickerStyleSquare");
+      var pickerStyleWheel = document.getElementById("pickerStyleWheel");
+      var pickerSquareArea = document.getElementById("pickerSquareArea");
+      var pickerWheelArea = document.getElementById("pickerWheelArea");
+      var pickerHueStrip = document.getElementById("pickerHueStrip");
+      var pickerSvSquare = document.getElementById("pickerSvSquare");
+      var pickerStripThumb = document.getElementById("pickerStripThumb");
+      var pickerSquareThumb = document.getElementById("pickerSquareThumb");
+      var pickerWheel = document.getElementById("pickerWheel");
+      var pickerRingThumb = document.getElementById("pickerRingThumb");
+      var pickerTriangle = document.getElementById("pickerTriangle");
+      var pickerTriangleThumb = document.getElementById("pickerTriangleThumb");
+      var pickerTriangleRotor = document.getElementById("pickerTriangleRotor");
+      var pickerWheelSquare = document.getElementById("pickerWheelSquare");
+      var pickerWheelSquareCanvas =
+        document.getElementById("pickerWheelSquareCanvas");
+      var pickerWheelSquareThumb =
+        document.getElementById("pickerWheelSquareThumb");
+      var pickerWheelShapeToggle =
+        document.getElementById("pickerWheelShapeToggle");
+      // Inside the ring: HSV triangle by default, HSL
+      // square after the corner button is pressed;
+      // remembered for the visit like the layout choice.
+      var pickerWheelSquareMode = false;
+      // The HSL square's own saturation / lightness, held
+      // while it is being dragged (or the hue turns) so the
+      // thumb keeps its place along the white top and
+      // black bottom edges, where HSV alone would forget
+      // the saturation. Any other edit re-derives them.
+      var pickerHslS = 0;
+      var pickerHslL = 0.5;
+      var pickerHslHeld = false;
+      var wheelSquareDrawnHue = null;
+      var wheelSquareDrawnSize = 0;
+      var colorPickerPreview = document.getElementById("colorPickerPreview");
+      var colorPickerHex = document.getElementById("colorPickerHex");
+      var pickerEyedropper =
+        document.getElementById("pickerEyedropper");
+      var pickerPickHint = document.getElementById("pickerPickHint");
+      // The upside-down droplet that floats above the
+      // finger while dragging on the preview during a
+      // 滴管 pick (never on the picker's own surfaces),
+      // filled with the
+      // colour being picked so the finger never hides it.
+      // Authored inside the panel; moved to the body so
+      // the panel's overflow can never clip it.
+      var pickerDroplet = document.getElementById("pickerDroplet");
+      var pickerDropletPath =
+        document.getElementById("pickerDropletPath");
+      document.body.appendChild(pickerDroplet);
+      function showPickerDroplet(event) {
+        var x = Math.min(
+          window.innerWidth - 26, Math.max(26, event.clientX)
+        );
+        pickerDroplet.style.left = x + "px";
+        pickerDroplet.style.top = event.clientY + "px";
+        // Too close to the top for the droplet to fit
+        // above the finger: flip it below, point up.
+        pickerDroplet.classList.toggle(
+          "is-below", event.clientY < 84
+        );
+        pickerDropletPath.setAttribute("fill", pickerHex());
+        pickerDroplet.hidden = false;
+      }
+      function hidePickerDroplet() {
+        pickerDroplet.hidden = true;
+      }
+      // RGB (0-255) channel rows: a slider and a number
+      // box per channel, wired up below.
+      var pickerRgbChannels = ["R", "G", "B"].map(function (letter) {
+        return {
+          range: document.getElementById("picker" + letter + "Range"),
+          number: document.getElementById("picker" + letter + "Number")
+        };
+      });
+      var pickerStyle = "square";
+      var pickerSlot = null;
+      var pickerOriginal = "";
+      var pickerReturnFocus = null;
+      var pickerH = 340;
+      var pickerS = 0.5;
+      var pickerV = 0.9;
+      // The exact colour when it was set by HEX or RGB:
+      // going through HSV and back can round a
+      // channel by one (typed #B4D356 must keep G at 212),
+      // so the entered hex is held until an HSV drag or
+      // keypress takes over.
+      var pickerExactHex = null;
+      var triangleDrawnHue = null;
+      var triangleDrawnSize = 0;
+      function pickerClamp01(value) {
+        return Math.min(1, Math.max(0, value));
+      }
+      function pickerHex() {
+        return pickerExactHex ||
+          hsbToHex(pickerH, pickerS * 100, pickerV * 100);
+      }
+      function pickerSetFromHex(hex) {
+        pickerExactHex = "#" + hex.slice(1).toLowerCase();
+        pickerHslHeld = false;
+        var r = parseInt(hex.slice(1, 3), 16) / 255;
+        var g = parseInt(hex.slice(3, 5), 16) / 255;
+        var b = parseInt(hex.slice(5, 7), 16) / 255;
+        var max = Math.max(r, g, b);
+        var min = Math.min(r, g, b);
+        var d = max - min;
+        pickerV = max;
+        pickerS = max === 0 ? 0 : d / max;
+        // Grey / white / black have no hue: keep the last one,
+        // so raising saturation heads back to a familiar colour
+        // instead of snapping to red.
+        if (d > 0) {
+          var h =
+            max === r ? ((g - b) / d) % 6 :
+            max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+          pickerH = ((h * 60) % 360 + 360) % 360;
+        }
+      }
+      function pickerRgb() {
+        var hex = pickerHex();
+        return [
+          parseInt(hex.slice(1, 3), 16),
+          parseInt(hex.slice(3, 5), 16),
+          parseInt(hex.slice(5, 7), 16)
+        ];
+      }
+      function rgbToHex(rgb) {
+        return "#" + rgb.map(function (v) {
+          return ("0" + Math.round(
+            Math.min(255, Math.max(0, v))
+          ).toString(16)).slice(-2);
+        }).join("");
+      }
+      function pickerApply(keepHexField) {
+        if (!pickerSlot) return;
+        var hex = pickerHex();
+        if (pickerSlot.input.value !== hex) {
+          pickerSlot.input.value = hex;
+          pickerSlot.input.dispatchEvent(
+            new Event("input", { bubbles: true })
+          );
+        }
+        syncPicker(keepHexField);
+      }
+      // An HSV drag or keypress: the HSV triple is the
+      // colour now, so any held exact hex lets go. Hue-only
+      // changes and HSL square drags keep the held HSL
+      // position; saturation / brightness changes drop it.
+      function pickerHsvApply(keepHsl) {
+        pickerExactHex = null;
+        if (!keepHsl) pickerHslHeld = false;
+        pickerApply();
+      }
+      // The triangle's fill depends only on the hue, so it is
+      // painted per pixel on a canvas (barycentric mix of the
+      // pure hue, white and black corners — exact, where
+      // layered CSS gradients would drift) and repainted only
+      // when the hue or the size changes. The angle is the
+      // reference picker's, fixed whatever the hue: pure
+      // vertex pointing right, white top-left, black
+      // bottom-left.
+      function drawPickerTriangle() {
+        var size = pickerWheel.clientWidth;
+        if (!size) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var px = Math.round(size * dpr);
+        if (triangleDrawnHue === pickerH && triangleDrawnSize === px) return;
+        triangleDrawnHue = pickerH;
+        triangleDrawnSize = px;
+        pickerTriangle.width = px;
+        pickerTriangle.height = px;
+        var ctx = pickerTriangle.getContext("2d");
+        var image = ctx.createImageData(px, px);
+        var data = image.data;
+        var c = px / 2;
+        var radius = c - 34 * dpr;
+        var pure = hsbToHex(pickerH, 100, 100);
+        var pureR = parseInt(pure.slice(1, 3), 16);
+        var pureG = parseInt(pure.slice(3, 5), 16);
+        var pureB = parseInt(pure.slice(5, 7), 16);
+        var pxX = c + radius, pxY = c;
+        var wx = c - 0.5 * radius, wy = c - 0.8660254 * radius;
+        var bx = wx, by = c + 0.8660254 * radius;
+        var denom = (wy - by) * (pxX - bx) + (bx - wx) * (pxY - by);
+        var x0 = Math.max(0, Math.floor(wx));
+        var x1 = Math.min(px - 1, Math.ceil(pxX));
+        var y0 = Math.max(0, Math.floor(wy));
+        var y1 = Math.min(px - 1, Math.ceil(by));
+        for (var y = y0; y <= y1; y++) {
+          for (var x = x0; x <= x1; x++) {
+            var wp = ((wy - by) * (x - bx) + (bx - wx) * (y - by)) / denom;
+            var ww = ((by - pxY) * (x - bx) + (pxX - bx) * (y - by)) / denom;
+            var wb = 1 - wp - ww;
+            var minW = Math.min(wp, ww, wb);
+            if (minW < -0.02) continue;
+            var i = (y * px + x) * 4;
+            data[i] = Math.min(255, Math.max(0, wp * pureR + ww * 255));
+            data[i + 1] = Math.min(255, Math.max(0, wp * pureG + ww * 255));
+            data[i + 2] = Math.min(255, Math.max(0, wp * pureB + ww * 255));
+            // Feather the edge over about a pixel.
+            data[i + 3] = Math.round(
+              Math.min(1, Math.max(0, minW * radius)) * 255
+            );
+          }
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      // The HSL square's fill likewise depends only on the
+      // hue: saturation across, lightness up, painted per
+      // pixel and repainted only when hue or size changes.
+      function drawPickerWheelSquare() {
+        var size = pickerWheelSquare.clientWidth;
+        if (!size) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var px = Math.round(size * dpr);
+        if (wheelSquareDrawnHue === pickerH &&
+            wheelSquareDrawnSize === px) return;
+        wheelSquareDrawnHue = pickerH;
+        wheelSquareDrawnSize = px;
+        pickerWheelSquareCanvas.width = px;
+        pickerWheelSquareCanvas.height = px;
+        var ctx = pickerWheelSquareCanvas.getContext("2d");
+        var image = ctx.createImageData(px, px);
+        var data = image.data;
+        var h = ((pickerH % 360) + 360) % 360;
+        for (var y = 0; y < px; y++) {
+          var l = 1 - y / (px - 1);
+          for (var x = 0; x < px; x++) {
+            var s = x / (px - 1);
+            var c = (1 - Math.abs(2 * l - 1)) * s;
+            var x2 = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            var m = l - c / 2;
+            var rgb =
+              h < 60 ? [c, x2, 0] :
+              h < 120 ? [x2, c, 0] :
+              h < 180 ? [0, c, x2] :
+              h < 240 ? [0, x2, c] :
+              h < 300 ? [x2, 0, c] : [c, 0, x2];
+            var i = (y * px + x) * 4;
+            data[i] = Math.round((rgb[0] + m) * 255);
+            data[i + 1] = Math.round((rgb[1] + m) * 255);
+            data[i + 2] = Math.round((rgb[2] + m) * 255);
+            data[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      function syncPicker(keepHexField) {
+        var square = pickerStyle === "square";
+        pickerSquareArea.hidden = !square;
+        pickerWheelArea.hidden = square;
+        pickerStyleSquare.setAttribute("aria-pressed", square ? "true" : "false");
+        pickerStyleWheel.setAttribute("aria-pressed", square ? "false" : "true");
+        var hex = pickerHex();
+        var pure = hsbToHex(pickerH, 100, 100);
+        // Square: white at the left, pure hue at the right,
+        // black along the bottom — the two gradients composite
+        // to exactly v * ((1-s) white + s pure).
+        pickerSvSquare.style.background =
+          "linear-gradient(to top, #000000, transparent), " +
+          "linear-gradient(to right, #ffffff, transparent), " + pure;
+        pickerSquareThumb.style.left = pickerS * 100 + "%";
+        pickerSquareThumb.style.top = (1 - pickerV) * 100 + "%";
+        pickerSquareThumb.style.background = hex;
+        pickerSvSquare.setAttribute(
+          "aria-valuetext",
+          "S " + Math.round(pickerS * 100) + "% V " +
+            Math.round(pickerV * 100) + "%"
+        );
+        pickerStripThumb.style.left = "50%";
+        pickerStripThumb.style.top = pickerH / 360 * 100 + "%";
+        pickerStripThumb.style.background = pure;
+        pickerHueStrip.setAttribute("aria-valuenow", Math.round(pickerH));
+        pickerHueStrip.setAttribute(
+          "aria-valuetext", Math.round(pickerH) + "°"
+        );
+        // Wheel: ring thumb on the 28px band at the hue's
+        // place on the ring (red right, hues counter-
+        // clockwise), triangle at its fixed angle with its
+        // thumb at the barycentric position of the current
+        // saturation / brightness.
+        var size = pickerWheel.clientWidth || 240;
+        var ringOffset = (0.5 - 14 / size) * 100;
+        var angle = pickerH * Math.PI / 180;
+        pickerRingThumb.style.left =
+          50 + Math.cos(angle) * ringOffset + "%";
+        pickerRingThumb.style.top =
+          50 - Math.sin(angle) * ringOffset + "%";
+        pickerRingThumb.style.background = pure;
+        pickerWheel.setAttribute("aria-valuenow", Math.round(pickerH));
+        pickerWheel.setAttribute(
+          "aria-valuetext", Math.round(pickerH) + "°"
+        );
+        var triRadius = 0.5 - 34 / size;
+        var wp = pickerS * pickerV;
+        var ww = pickerV * (1 - pickerS);
+        var wb = 1 - pickerV;
+        pickerTriangleThumb.style.left =
+          (wp * (50 + 100 * triRadius) +
+            ww * (50 - 50 * triRadius) +
+            wb * (50 - 50 * triRadius)) + "%";
+        pickerTriangleThumb.style.top =
+          (wp * 50 +
+            ww * (50 - 86.60254 * triRadius) +
+            wb * (50 + 86.60254 * triRadius)) + "%";
+        pickerTriangleThumb.style.background = hex;
+        // HSL square alternative inside the ring; the
+        // corner button, labelled HSV or HSL for the mode
+        // in use, toggles which of the two is showing.
+        pickerTriangleRotor.hidden = pickerWheelSquareMode;
+        pickerWheelSquare.hidden = !pickerWheelSquareMode;
+        pickerWheelShapeToggle.setAttribute(
+          "aria-pressed", pickerWheelSquareMode ? "true" : "false"
+        );
+        pickerWheelShapeToggle.textContent =
+          pickerWheelSquareMode ? "HSL" : "HSV";
+        if (!pickerHslHeld) {
+          pickerHslL = pickerV * (1 - pickerS / 2);
+          pickerHslS =
+            pickerHslL <= 0.001 || pickerHslL >= 0.999 ? 0 :
+            (pickerV - pickerHslL) /
+              Math.min(pickerHslL, 1 - pickerHslL);
+        }
+        pickerWheelSquareThumb.style.left = pickerHslS * 100 + "%";
+        pickerWheelSquareThumb.style.top =
+          (1 - pickerHslL) * 100 + "%";
+        pickerWheelSquareThumb.style.background = hex;
+        if (!square && !pickerWheelSquareMode) drawPickerTriangle();
+        if (!square && pickerWheelSquareMode) {
+          drawPickerWheelSquare();
+        }
+        // Preview chip and, while it is up, the droplet
+        // above the finger: the picked colour.
+        colorPickerPreview.style.background = hex;
+        if (pickerDroplet && !pickerDroplet.hidden) {
+          pickerDropletPath.setAttribute("fill", hex);
+        }
+        if (!keepHexField && document.activeElement !== colorPickerHex) {
+          colorPickerHex.value = hex.toUpperCase();
+          colorPickerHex.classList.remove("is-invalid");
+        }
+        // RGB rows follow the colour. A number box
+        // being typed in is left alone, so clearing it to
+        // type a new value does not fight the sync. Each
+        // slider's track is the ramp its channel sweeps
+        // with the other channels held.
+        var rgb = pickerRgb();
+        pickerRgbChannels.forEach(function (channel, i) {
+          channel.range.value = rgb[i];
+          if (document.activeElement !== channel.number) {
+            channel.number.value = rgb[i];
+          }
+          var low = rgb.slice();
+          var high = rgb.slice();
+          low[i] = 0;
+          high[i] = 255;
+          channel.range.style.setProperty(
+            "--fill",
+            "linear-gradient(to right, " + rgbToHex(low) +
+              ", " + rgbToHex(high) + ")"
+          );
+        });
+      }
+      function syncPickerSwatches() {
+        colorSlots.forEach(function (slot) {
+          if (slot.swatch) {
+            slot.swatch.setAttribute(
+              "aria-expanded",
+              slot === pickerSlot && !colorPickerPanel.hidden
+                ? "true" : "false"
+            );
+          }
+        });
+      }
+      function openPicker(slot, returnFocus) {
+        if (slot.input.disabled) return;
+        if (!colorPickerPanel.hidden && pickerSlot) {
+          // Tapping the open colour's swatch again closes
+          // the popup without keeping the picked colour:
+          // only ✓ confirms a change.
+          if (pickerSlot === slot) {
+            closePicker(false);
+            return;
+          }
+          // Switching straight to another colour likewise
+          // cancels the unconfirmed pick on the previous
+          // colour before opening the new one.
+          endPreviewPick();
+          if (pickerSlot.input.value !== pickerOriginal) {
+            pickerSlot.input.value = pickerOriginal;
+            pickerSlot.input.dispatchEvent(
+              new Event("input", { bubbles: true })
+            );
+          }
+        }
+        pickerSlot = slot;
+        pickerOriginal = slot.input.value;
+        pickerReturnFocus = returnFocus || slot.swatch;
+        colorPickerTitle.textContent = slot.name;
+        pickerSetFromHex(slot.input.value);
+        // The panel is a fixed popup (short bottom sheet
+        // on phones, floating over the controls on
+        // desktop); the stylesheet places it clear of the
+        // preview. It always opens scrolled to the top of
+        // its middle section, under the pinned head.
+        colorPickerPanel.hidden = false;
+        colorPickerScroll.scrollTop = 0;
+        syncPicker();
+        syncPickerSwatches();
+        (pickerStyle === "square" ? pickerSvSquare : pickerWheel)
+          .focus({ preventScroll: true });
+        // Focusing must not scroll the picking area away
+        // from the top on browsers that ignore
+        // preventScroll.
+        colorPickerScroll.scrollTop = 0;
+      }
+      function closePicker(keep, refocus) {
+        if (colorPickerPanel.hidden) return;
+        endPreviewPick();
+        if (!keep && pickerSlot &&
+            pickerSlot.input.value !== pickerOriginal) {
+          pickerSlot.input.value = pickerOriginal;
+          pickerSlot.input.dispatchEvent(
+            new Event("input", { bubbles: true })
+          );
+        }
+        hidePickerDroplet();
+        colorPickerPanel.hidden = true;
+        pickerSlot = null;
+        syncPickerSwatches();
+        if (refocus !== false && pickerReturnFocus) {
+          pickerReturnFocus.focus({ preventScroll: true });
+        }
+      }
+      // The panel is not modal, so the colour can also change
+      // from outside it — 顏色隨機, a palette, a swap, or
+      // 雙色交替 disabling the second colour. Re-adopt the
+      // slot's current colour as the picker's colour and
+      // its cancel point (or close, restoring the original,
+      // when the slot was disabled), so the panel never
+      // edits a stale colour.
+      function pickerSyncExternal() {
+        if (typeof colorPickerPanel === "undefined" ||
+            !colorPickerPanel || colorPickerPanel.hidden ||
+            !pickerSlot) return;
+        if (pickerSlot.input.disabled) {
+          closePicker(false);
+          return;
+        }
+        pickerOriginal = pickerSlot.input.value;
+        pickerSetFromHex(pickerSlot.input.value);
+        syncPicker();
+      }
+      colorSlots.forEach(function (slot) {
+        slot.swatch = document.getElementById(slot.input.id + "Swatch");
+        slot.swatch.addEventListener("click", function () {
+          openPicker(slot, slot.swatch);
+        });
+      });
+      document.querySelectorAll("[data-color-label]").forEach(function (label) {
+        label.addEventListener("click", function () {
+          var id = label.getAttribute("data-color-label");
+          var slot = colorSlots.filter(function (s) {
+            return s.input.id === id;
+          })[0];
+          if (slot) openPicker(slot, slot.swatch);
+        });
+      });
+      // Switching layouts scrolls the middle back to the
+      // top, so the newly chosen picking area is the
+      // first thing seen even after scrolling to the
+      // channel rows.
+      pickerStyleSquare.addEventListener("click", function () {
+        pickerStyle = "square";
+        syncPicker();
+        colorPickerScroll.scrollTop = 0;
+      });
+      pickerStyleWheel.addEventListener("click", function () {
+        pickerStyle = "wheel";
+        syncPicker();
+        colorPickerScroll.scrollTop = 0;
+      });
+      pickerWheelShapeToggle.addEventListener("click", function () {
+        pickerWheelSquareMode = !pickerWheelSquareMode;
+        syncPicker();
+      });
+      document.getElementById("colorPickerCancel")
+        .addEventListener("click", function () { closePicker(false); });
+      document.getElementById("colorPickerConfirm")
+        .addEventListener("click", function () { closePicker(true); });
+      // Tapping outside the popup (the visible preview, the
+      // controls beside it) closes it and restores the
+      // original colour — only ✓ confirms a change —
+      // without pulling focus back to the swatch, so the tap
+      // lands on whatever was tapped. Swatches and their
+      // labels are left to openPicker, which likewise
+      // cancels the unconfirmed pick as it toggles or
+      // switches colour.
+      document.addEventListener("pointerdown", function (event) {
+        if (colorPickerPanel.hidden || pickerNativePicking) return;
+        if (colorPickerPanel.contains(event.target)) return;
+        if (event.target.closest &&
+            event.target.closest(".color-swatch, [data-color-label]")) {
+          return;
+        }
+        closePicker(false, false);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !colorPickerPanel.hidden) {
+          // One Escape, one step: closing the picker must not
+          // also close the colour page under it.
+          event.stopImmediatePropagation();
+          closePicker(false);
+        }
+      });
+      window.addEventListener("resize", function () {
+        if (!colorPickerPanel.hidden) syncPicker();
+      });
+      // Pointer drags shared by the strip, square and wheel:
+      // capture keeps the drag alive outside the control, and
+      // touch-action: none in the stylesheet keeps it from
+      // scrolling the panel. Returning false from the first
+      // point refuses the drag (a tap outside the wheel).
+      function pickerDrag(el, onPoint) {
+        var activeId = null;
+        el.addEventListener("pointerdown", function (event) {
+          if (event.button !== undefined && event.button > 0) return;
+          if (!pickerSlot) return;
+          event.preventDefault();
+          el.focus({ preventScroll: true });
+          if (onPoint(event, true) === false) return;
+          activeId = event.pointerId;
+          try {
+            el.setPointerCapture(event.pointerId);
+          } catch (e) { /* capture is best-effort */ }
+        });
+        el.addEventListener("pointermove", function (event) {
+          if (activeId === null || event.pointerId !== activeId) return;
+          onPoint(event, false);
+        });
+        function endDrag(event) {
+          if (event.pointerId === activeId) {
+            activeId = null;
+          }
+        }
+        el.addEventListener("pointerup", endDrag);
+        el.addEventListener("pointercancel", endDrag);
+      }
+      pickerDrag(pickerHueStrip, function (event) {
+        var rect = pickerHueStrip.getBoundingClientRect();
+        pickerH = pickerClamp01(
+          (event.clientY - rect.top) / rect.height
+        ) * 360;
+        pickerHsvApply(true);
+      });
+      pickerDrag(pickerSvSquare, function (event) {
+        var rect = pickerSvSquare.getBoundingClientRect();
+        pickerS = pickerClamp01((event.clientX - rect.left) / rect.width);
+        pickerV = 1 - pickerClamp01((event.clientY - rect.top) / rect.height);
+        pickerHsvApply();
+      });
+      // The wheel decides at pointerdown whether the drag is
+      // on the ring (hue) or inside it (triangle, or the
+      // square when that is showing), and keeps that mode
+      // for the whole drag.
+      var wheelDragMode = null;
+      pickerDrag(pickerWheel, function (event, isDown) {
+        var rect = pickerWheel.getBoundingClientRect();
+        var size = rect.width;
+        var dx = event.clientX - (rect.left + size / 2);
+        var dy = event.clientY - (rect.top + size / 2);
+        var dist = Math.hypot(dx, dy);
+        if (isDown) {
+          if (dist > size / 2 + 6) return false;
+          wheelDragMode = dist > size / 2 - 38 ? "hue" :
+            pickerWheelSquareMode ? "square" : "triangle";
+        }
+        if (wheelDragMode === "hue") {
+          // Red on the right, hues counter-clockwise.
+          pickerH =
+            (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
+        } else if (wheelDragMode === "square") {
+          // HSL: saturation across, lightness up, clamped
+          // to the inscribed square's edges, then converted
+          // back to the HSV state everything else reads.
+          var half = (size / 2 - 34) * 0.7071;
+          pickerHslS = pickerClamp01((dx + half) / (2 * half));
+          pickerHslL = 1 - pickerClamp01((dy + half) / (2 * half));
+          pickerHslHeld = true;
+          pickerV = pickerHslL +
+            pickerHslS * Math.min(pickerHslL, 1 - pickerHslL);
+          if (pickerV > 0.001) {
+            pickerS = pickerClamp01(2 * (1 - pickerHslL / pickerV));
+          }
+        } else {
+          // Barycentric weights against the triangle's three
+          // fixed corners (pure right, white top-left, black
+          // bottom-left); clamping the weights keeps drags
+          // outside the triangle on its nearest edge.
+          var radius = size / 2 - 34;
+          var wp = (dx / radius + 0.5) / 1.5;
+          var wb = (1 - wp + dy / (0.8660254 * radius)) / 2;
+          var ww = 1 - wp - wb;
+          wp = Math.max(0, wp);
+          ww = Math.max(0, ww);
+          wb = Math.max(0, wb);
+          var sum = wp + ww + wb || 1;
+          wp /= sum;
+          ww /= sum;
+          pickerV = wp + ww;
+          if (pickerV > 0.001) pickerS = wp / pickerV;
+        }
+        pickerHsvApply(wheelDragMode !== "triangle");
+      });
+      // Keyboard: arrows adjust the focused control (Shift for
+      // bigger steps); the HEX field below covers exact entry.
+      pickerHueStrip.addEventListener("keydown", function (event) {
+        var step = event.shiftKey ? 10 : 1;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          pickerH = (pickerH + step) % 360;
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          pickerH = (pickerH - step + 360) % 360;
+        } else if (event.key === "Home") {
+          pickerH = 0;
+        } else if (event.key === "End") {
+          pickerH = 360;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        pickerHsvApply(true);
+      });
+      pickerSvSquare.addEventListener("keydown", function (event) {
+        var step = event.shiftKey ? 0.1 : 0.01;
+        if (event.key === "ArrowRight") {
+          pickerS = pickerClamp01(pickerS + step);
+        } else if (event.key === "ArrowLeft") {
+          pickerS = pickerClamp01(pickerS - step);
+        } else if (event.key === "ArrowUp") {
+          pickerV = pickerClamp01(pickerV + step);
+        } else if (event.key === "ArrowDown") {
+          pickerV = pickerClamp01(pickerV - step);
+        } else {
+          return;
+        }
+        event.preventDefault();
+        pickerHsvApply();
+      });
+      pickerWheel.addEventListener("keydown", function (event) {
+        var hueStep = event.shiftKey ? 10 : 1;
+        var step = event.shiftKey ? 0.1 : 0.01;
+        if (event.key === "ArrowRight") {
+          pickerH = (pickerH + hueStep) % 360;
+        } else if (event.key === "ArrowLeft") {
+          pickerH = (pickerH - hueStep + 360) % 360;
+        } else if (event.key === "ArrowUp") {
+          pickerV = pickerClamp01(pickerV + step);
+        } else if (event.key === "ArrowDown") {
+          pickerV = pickerClamp01(pickerV - step);
+        } else if (event.key === "PageUp") {
+          pickerS = pickerClamp01(pickerS + step);
+        } else if (event.key === "PageDown") {
+          pickerS = pickerClamp01(pickerS - step);
+        } else {
+          return;
+        }
+        event.preventDefault();
+        pickerHsvApply(
+          event.key === "ArrowRight" || event.key === "ArrowLeft"
+        );
+      });
+      // HEX entry: #RGB or #RRGGBB, with or without the #,
+      // applied as soon as it parses; anything else is marked
+      // invalid once it clearly cannot become a code, and the
+      // field resets to the current colour on blur.
+      colorPickerHex.addEventListener("input", function () {
+        var body = colorPickerHex.value.trim().replace(/^#/, "");
+        var valid = /^[0-9a-fA-F]{3}$/.test(body) ||
+          /^[0-9a-fA-F]{6}$/.test(body);
+        if (valid) {
+          var hex = body.length === 3
+            ? body.split("").map(function (ch) { return ch + ch; }).join("")
+            : body;
+          pickerSetFromHex("#" + hex);
+          colorPickerHex.classList.remove("is-invalid");
+          pickerApply(true);
+        } else {
+          colorPickerHex.classList.toggle(
+            "is-invalid",
+            body.length > 0 &&
+              (/[^0-9a-fA-F]/.test(body) || body.length > 6)
+          );
+        }
+      });
+      colorPickerHex.addEventListener("blur", function () {
+        colorPickerHex.value = pickerHex().toUpperCase();
+        colorPickerHex.classList.remove("is-invalid");
+      });
+      colorPickerHex.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          colorPickerHex.blur();
+        }
+      });
+      // 滴管吸色: the browser's own eyedropper where it has
+      // one (desktop Chrome / Edge pick anywhere on
+      // screen); elsewhere — Safari has no EyeDropper —
+      // the button arms a preview pick instead: tap or
+      // drag on the preview and the colour under the
+      // finger becomes the picker's colour, applied live
+      // like every other edit here. The preview is
+      // snapshotted to a canvas when the pick is armed
+      // (the pattern SVG plus the placed images, exactly
+      // as shown; the guide grid and the selection
+      // outline are not part of it), so sampling is a
+      // plain pixel read and a drag scrubs smoothly. A
+      // native pick the browser refuses (an iframe
+      // without permission) falls back to the preview
+      // pick; cancelling the native pick does not.
+      // pickerNativePicking also stands the outside-tap
+      // close down until the native pick settles, so the
+      // selecting click can never close the panel before
+      // the picked colour lands.
+      var pickerNativePicking = false;
+      var pickerPicking = false;
+      var pickerPickCanvas = null;
+      var pickerPickDragId = null;
+      function pickerApplyPicked(hex) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+        pickerSetFromHex(hex);
+        pickerApply();
+      }
+      function endPreviewPick() {
+        hidePickerDroplet();
+        pickerPicking = false;
+        pickerPickCanvas = null;
+        pickerPickDragId = null;
+        pickerEyedropper.setAttribute("aria-pressed", "false");
+        pickerPickHint.hidden = true;
+        document.body.classList.remove("picker-picking");
+      }
+      function startPreviewPick() {
+        var svg = preview.querySelector("svg");
+        if (!svg) return;
+        var size = 800;
+        var clone = svg.cloneNode(true);
+        clone.setAttribute("width", size);
+        clone.setAttribute("height", size);
+        var url = URL.createObjectURL(new Blob(
+          [new XMLSerializer().serializeToString(clone)],
+          { type: "image/svg+xml;charset=utf-8" }
+        ));
+        var img = new Image();
+        img.onload = function () {
+          URL.revokeObjectURL(url);
+          if (colorPickerPanel.hidden) return;
+          var canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, size, size);
+          drawPlacedImagesCanvas(ctx, size / DESIGN_SIZE);
+          pickerPickCanvas = canvas;
+          pickerPicking = true;
+          pickerEyedropper.setAttribute("aria-pressed", "true");
+          pickerPickHint.hidden = false;
+          document.body.classList.add("picker-picking");
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); };
+        img.src = url;
+      }
+      function samplePreviewPick(event) {
+        if (!pickerPickCanvas) return;
+        var rect = preview.getBoundingClientRect();
+        var x = Math.floor(
+          (event.clientX - rect.left) / rect.width *
+            pickerPickCanvas.width
+        );
+        var y = Math.floor(
+          (event.clientY - rect.top) / rect.height *
+            pickerPickCanvas.height
+        );
+        if (x < 0 || y < 0 ||
+            x >= pickerPickCanvas.width ||
+            y >= pickerPickCanvas.height) return;
+        var px = pickerPickCanvas.getContext("2d")
+          .getImageData(x, y, 1, 1).data;
+        if (px[3] === 0) return;
+        pickerApplyPicked(rgbToHex([px[0], px[1], px[2]]));
+      }
+      pickerEyedropper.addEventListener("click", function () {
+        if (pickerPicking) {
+          endPreviewPick();
+          return;
+        }
+        if (window.EyeDropper) {
+          pickerNativePicking = true;
+          new window.EyeDropper().open().then(function (result) {
+            pickerApplyPicked(result.sRGBHex);
+          }).catch(function (err) {
+            if (err && err.name === "AbortError") return;
+            startPreviewPick();
+          }).then(function () {
+            setTimeout(function () {
+              pickerNativePicking = false;
+            }, 0);
+          });
+        } else {
+          startPreviewPick();
+        }
+      });
+      // While armed, a press on the preview samples instead
+      // of dragging a placed image or closing the panel
+      // (capture phase, ahead of both); a press anywhere
+      // else disarms and then behaves as usual. Lifting
+      // the finger ends the pick; Escape disarms without
+      // closing the picker.
+      document.addEventListener("pointerdown", function (event) {
+        if (!pickerPicking) return;
+        if (colorPickerPanel.contains(event.target)) return;
+        if (!preview.parentElement.contains(event.target)) {
+          endPreviewPick();
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        pickerPickDragId = event.pointerId;
+        samplePreviewPick(event);
+        showPickerDroplet(event);
+      }, true);
+      document.addEventListener("pointermove", function (event) {
+        if (!pickerPicking ||
+            event.pointerId !== pickerPickDragId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        samplePreviewPick(event);
+        showPickerDroplet(event);
+      }, true);
+      function endPickDrag(event) {
+        if (event.pointerId !== pickerPickDragId) return;
+        pickerPickDragId = null;
+        endPreviewPick();
+      }
+      document.addEventListener("pointerup", endPickDrag, true);
+      document.addEventListener("pointercancel", endPickDrag, true);
+      document.addEventListener("keydown", function (event) {
+        if (!pickerPicking || event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        endPreviewPick();
+      }, true);
+      // RGB rows: the slider drags roughly, the number
+      // box types exactly, both apply live and sync the
+      // HEX field and the pattern.
+      // A number box left empty or out of range settles to
+      // the current value on blur; Enter commits and blurs.
+      function pickerChannelValue(channel, max) {
+        var value = parseFloat(channel.number.value);
+        if (!isFinite(value)) return null;
+        return Math.min(max, Math.max(0, Math.round(value)));
+      }
+      pickerRgbChannels.forEach(function (channel, i) {
+        function applyRgb(value) {
+          var rgb = pickerRgb();
+          rgb[i] = value;
+          pickerSetFromHex(rgbToHex(rgb));
+          pickerApply();
+        }
+        channel.range.addEventListener("input", function () {
+          applyRgb(parseInt(channel.range.value, 10));
+        });
+        channel.number.addEventListener("input", function () {
+          var value = pickerChannelValue(channel, 255);
+          if (value !== null) applyRgb(value);
+        });
+        channel.number.addEventListener("blur", function () {
+          channel.number.value = pickerRgb()[i];
+        });
+        channel.number.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            channel.number.blur();
+          }
+        });
+      });
+
       colorSettingsToggle.addEventListener("click", function () {
+        // Leaving the colour page closes the picker with it,
+        // restoring the original colour (only ✓ confirms).
+        if (!colorPickerPanel.hidden) closePicker(false);
         if (colorView) closeColorView();
         else openColorView();
       });
       document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape" || !colorView) return;
+        if (typeof colorPickerPanel !== "undefined" &&
+            colorPickerPanel && !colorPickerPanel.hidden) return;
         if (typeof exportOverlay !== "undefined" && exportOverlay &&
             !exportOverlay.hidden) return;
         if (typeof reportOverlay !== "undefined" && reportOverlay &&
@@ -10276,6 +12195,7 @@
           secondColor.value = secondHex;
         }
         render();
+        pickerSyncExternal();
       }
       // A gap rolled relative to the shape size, so small shapes
       // stay airy and big shapes can interlock: sometimes a gentle
@@ -10317,17 +12237,22 @@
       // extremes (no merged-solid stripes, no collapsed cells).
       // The global 雙色交替 checkbox is deliberately left alone, so
       // the second colour the user switched on (or off) stays as
-      // they set it while everything else rolls; the star
+      // they set it while everything else rolls; the 放射線 and
+      // 同心圓 checkboxes are left alone the same way, so a fan
+      // or ring form the user switched on (or off) is never
+      // switched back by a re-roll — only the values around
+      // them （放射數量, ring width / interval) roll. The star
       // 節點亂數 checkbox is left alone the same way — only its
       // 亂數強度 slider rolls, so a burst the user switched on (or
       // off) is never switched back by a re-roll. The filters
       // （馬賽克 / 網點 / 模糊 / 噪點 / 大小漸變） are left
       // alone entirely: neither their checkboxes nor their
       // sliders roll, in any mode. While the size gradient
-      // is checked the roll also never turns 放射線 /
-      // 同心圓 / 棋盤格 on, since those forms grey the
-      // gradient out — rolling one on would switch the
-      // locked filter's effect off by the back door.
+      // is checked the roll also never turns 棋盤格 on,
+      // since that form greys the gradient out — rolling
+      // it on would switch the locked filter's effect off
+      // by the back door （放射線 / 同心圓 are never touched
+      // here at all, as above).
       // Every switch left alone this way carries a lock mark
       // beside its label in the markup.
       // Dependent controls are set in dependency order and left
@@ -10340,17 +12265,16 @@
       function randomizeValues() {
         angle.value = randomAngle();
         if (isDots()) {
-          // 同心圓 rolls too, like 放射線 in line mode: while
-          // it is on the size / gap read as ring width /
-          // interval, so both roll in narrower ranges that
-          // keep several rings on the canvas, and the
-          // interval only overlaps (negative) while 雙色交替
-          // is on — single-colour overlapping bands would
-          // merge into a solid disc with no rings left. The
-          // 左右錯開 and rotation values roll as usual and
-          // simply wait greyed out until it turns off.
-          concentricToggle.checked =
-            !sizeGradientChecked() && chance(0.3);
+          // The 同心圓 switch itself is left alone (lock
+          // mark, see above): while it is on the size / gap
+          // read as ring width / interval, so both roll in
+          // narrower ranges that keep several rings on the
+          // canvas, and the interval only overlaps
+          // (negative) while 雙色交替 is on — single-colour
+          // overlapping bands would merge into a solid disc
+          // with no rings left. The 左右錯開 and rotation
+          // values roll as usual and simply wait greyed out
+          // until it turns off.
           var dSize = concentricToggle.checked
             ? chance(0.7) ? randInt(8, 30) : randInt(30, 52)
             : chance(0.7) ? randInt(10, 44) : randInt(44, 80);
@@ -10494,17 +12418,16 @@
           checkerToggle.checked =
             !sizeGradientChecked() &&
             mirrorToggle.checked && chance(0.5);
-          // 放射線 rolls too, with its 放射數量： while it is
-          // on the mirror / checkerboard / 間距 / 線條旋轉
-          // values simply wait greyed out, ready for when it
-          // turns off again, like the dash / wave
-          // sub-sliders (上下錯開 below rolls live either
-          // way: it staggers the sectors' ring segments
-          // too). The count stays in a range where the
-          // sectors read as sectors at the rolled thickness
-          // (its angular width share).
-          radialToggle.checked =
-            !sizeGradientChecked() && chance(0.35);
+          // The 放射線 switch itself is left alone (lock
+          // mark, see above); only its 放射數量 rolls, in a
+          // range where the sectors read as sectors at the
+          // rolled thickness (its angular width share).
+          // While it is on the mirror / checkerboard /
+          // 間距 / 線條旋轉 values simply wait greyed out,
+          // ready for when it turns off again, like the
+          // dash / wave sub-sliders (上下錯開 below rolls
+          // live either way: it staggers the sectors' ring
+          // segments too).
           radialCount.value = chance(0.7) ? randInt(12, 40) : randInt(40, 72);
           lineGapSync.checked = chance(0.5);
           crossGap.value = lineGapSync.checked
@@ -11156,6 +13079,7 @@
           if (!locks[i]) inputs[i].value = tone.hex;
         });
         render();
+        pickerSyncExternal();
       }
       function paletteIsCurrent(palette, today) {
         if (palette.months.indexOf(today.getMonth() + 1) === -1) return false;
@@ -11179,6 +13103,7 @@
         dots.setAttribute("aria-hidden", "true");
         palette.dots.forEach(function (dot) {
           var span = document.createElement("span");
+          span.dataset.dot = dot;
           span.style.background = dot;
           dots.appendChild(span);
         });
@@ -12047,7 +13972,8 @@
       // preview, whichever way the canvas was drawn.
       function finishRasterExport(canvas, format, token, w, h, dpi, threeColor) {
         var mime = format === "jpg" ? "image/jpeg" : "image/png";
-        var filename = modeFilePrefix() + w + "x" + h + "." + format;
+        var filename =
+          modeFilePrefix() + w + "x" + h + "." + format;
 
         function fail() {
           if (token !== generationToken) return;
@@ -12903,8 +14829,10 @@
         requestAnimationFrame(function () {
         if (token !== generationToken) return;
         try {
-          var filename = modeFilePrefix() + w + "x" + h + ".svg";
-          var file = new File([buildSvg(w, h, exportBackdrop("svg"))], filename, {
+          var filename =
+            modeFilePrefix() + w + "x" + h + ".svg";
+          var svgText = buildSvg(w, h, exportBackdrop("svg"));
+          var file = new File([svgText], filename, {
             type: "image/svg+xml",
           });
           showExportPreview(file, "svg", w, h, null, threeColor);
@@ -13585,6 +15513,21 @@
       var welcomeOverlay = document.getElementById("welcomeOverlay");
       var welcomeClose = document.getElementById("welcomeClose");
       var welcomeConfirm = document.getElementById("welcomeConfirm");
+      var welcomeChangelogToggle = document.getElementById(
+        "welcomeChangelogToggle"
+      );
+      var welcomeChangelog = document.getElementById("welcomeChangelog");
+      welcomeChangelogToggle.addEventListener("click", function () {
+        var opening = welcomeChangelog.hidden;
+        welcomeChangelog.hidden = !opening;
+        welcomeChangelogToggle.setAttribute(
+          "aria-expanded",
+          opening ? "true" : "false"
+        );
+        if (opening) {
+          welcomeChangelog.scrollIntoView({ block: "nearest" });
+        }
+      });
       function closeWelcome() {
         welcomeOverlay.hidden = true;
       }
@@ -13601,6 +15544,8 @@
       // modal's own controls instead of wandering into the
       // controls behind it. The welcome modal sits above the
       // other two, so it wins when more than one is open.
+      // The colour picker is an inline panel, not a modal,
+      // so it takes no part here.
       document.addEventListener("keydown", function (event) {
         if (event.key !== "Tab") return;
         var overlay = !welcomeOverlay.hidden
