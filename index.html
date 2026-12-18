@@ -141,6 +141,44 @@
          adjust, vertical swipes scroll), and placed images
          and colour drag handles keep touch-action: none. */
       * { touch-action: manipulation; }
+      /* Long-pressing the controls, the colour picker or the
+         export modal must never turn into a text selection
+         (with the copy / look-up callout on top of the
+         picking square, or selection handles spanning the
+         export title, preview and filename): the whole
+         control area — action bar, tabs, sliders, colour
+         blocks and the picker panel inside it — and the
+         whole export overlay (which the report modal
+         shares) are unselectable and show no touch callout,
+         on every descendant, so a held finger on the SV
+         square, the hue strip / ring, a slider or a label
+         just operates the control. Two exceptions keep the
+         default callout: the typed fields (the HEX box, the
+         RGB number boxes and the export size / DPI boxes
+         stay selectable, so a code or a number can still be
+         pasted or copied there), and the export preview
+         image itself, whose own rule below restores the
+         callout so long-press-to-save still works while the
+         image and everything around it stay unselectable.
+         Everything outside these areas keeps its usual
+         behaviour — the welcome text stays selectable. */
+      .controls, .controls *,
+      .picker-panel, .picker-panel *,
+      .export-overlay, .export-overlay * {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .controls input[type="text"],
+      .controls input[type="number"],
+      .picker-panel input[type="text"],
+      .picker-panel input[type="number"],
+      .export-overlay input[type="text"],
+      .export-overlay input[type="number"] {
+        user-select: text;
+        -webkit-user-select: text;
+        -webkit-touch-callout: default;
+      }
       /* The page itself never scrolls: the preview stack stays
          fixed at the top (left column on desktop) and only
          .controls scrolls, so the pattern is always visible
@@ -440,7 +478,7 @@
       }
       /* The 配色方式 picker at the top of the 顏色設定
          page （同色 / 類似 / 對比 / 互補） and the 明暗 picker
-         below it （淺色 / 深色 / 鮮豔 / 全域）: segmented
+         below it （淺色 / 深色 / 鮮豔 / 跳色）: segmented
          controls, full width,
          two characters per option in one row. Sized exactly
          like the pattern tab frame (.pattern-options /
@@ -493,7 +531,7 @@
         outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
-      /* 節慶 / 四季配色 buttons under the 明暗 picker, in
+      /* 風格 / 節慶 / 四季配色 buttons under the 明暗 picker, in
          the same card language as the old 聖誕節 button:
          plain colour dots (colours set inline by the
          script from each palette's data) and the name. The
@@ -1084,10 +1122,13 @@
         height: var(--picker-square-size);
         border: 1px solid var(--line);
         border-radius: 10px;
+        /* Hue runs upward: red (0) at the bottom, through
+           yellow, green, cyan, blue and magenta, back to
+           red (360) at the top. */
         background: linear-gradient(
           to bottom,
-          #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%,
-          #00f 67%, #f0f 83%, #f00 100%
+          #f00 0%, #f0f 17%, #00f 33%, #0ff 50%,
+          #0f0 67%, #ff0 83%, #f00 100%
         );
         cursor: pointer;
         touch-action: none;
@@ -1608,6 +1649,12 @@
         display: block;
         max-width: 100%;
         max-height: min(280px, 34dvh);
+        /* Unselectable like the rest of the modal, but the
+           touch callout is restored on the image alone, so
+           a long-press still offers save / share instead of
+           starting a text selection. */
+        user-select: none;
+        -webkit-user-select: none;
         -webkit-touch-callout: default;
       }
       .export-preview-wrap img.transparent {
@@ -2895,6 +2942,7 @@
               <ul class="changelog-list">
                 <li>新增選色器：直式、圓環（HSV／HSL）。</li>
                 <li>放射線、同心圓加鎖，數值隨機不影響。</li>
+                <li>明暗新增跳色；其他配色新增復古、莫蘭迪。</li>
               </ul>
             </section>
             <section class="changelog-entry">
@@ -3017,7 +3065,7 @@
                area while open (mode bar and pattern / filter /
                image sections hide; the preview stays visible).
                Holds everything colour-related: 配色方式，
-               明暗， the 節慶 / 四季配色
+               明暗， the 風格 / 節慶 / 四季配色
                buttons, 雙色交替， and the three colour blocks
                （第一色 / 第二色 / 背景色）, shared by every
                pattern mode. -->
@@ -3040,7 +3088,7 @@
                 互補
               </label>
             </div>
-            <div class="scheme-options" role="radiogroup" aria-label="明暗：淺色、深色、鮮豔、全域">
+            <div class="scheme-options" role="radiogroup" aria-label="明暗：淺色、深色、鮮豔、跳色">
               <label class="scheme-option">
                 <input type="radio" name="colorTone" value="light" checked />
                 淺色
@@ -3054,11 +3102,11 @@
                 鮮豔
               </label>
               <label class="scheme-option">
-                <input type="radio" name="colorTone" value="global" />
-                全域
+                <input type="radio" name="colorTone" value="pop" />
+                跳色
               </label>
             </div>
-            <!-- 節慶 / 四季配色： the script fills the current
+            <!-- 風格 / 節慶 / 四季配色： the script fills the current
                  row with the palettes whose period covers
                  today's date (device-local), side by side,
                  and the folded grid with every palette, so
@@ -4099,6 +4147,12 @@
     "放射ラインと同心円をロックし、数値ランダムの影響を受けないように。",
     "방사선·동심원 잠금, 값 랜덤의 영향을 받지 않음."
   ],
+  "明暗新增跳色；其他配色新增復古、莫蘭迪。": [
+    "明暗新增跳色；其他配色新增复古、莫兰迪。",
+    "Tone gained Pop; More palettes gained Retro and Morandi.",
+    "明暗に差し色、その他の配色にレトロ・モランディを追加。",
+    "밝기에 강조색, 다른 팔레트에 레트로·모란디 추가."
+  ],
   "格子與直線整合成線條，新增鏡像交叉、棋盤格、放射線、不透明度；圓點新增同心圓、虛線。": [
     "格子与直线整合成线条，新增镜像交叉、棋盘格、放射线、不透明度；圆点新增同心圆、虚线。",
     "Grids and straight lines merged into Lines, adding mirrored crossing, checkerboard, radial lines, and opacity; Dots gained concentric circles and dashed rings.",
@@ -4249,17 +4303,29 @@
     "ダーク",
     "어둡게"
   ],
+  "復古": [
+    "复古",
+    "Retro",
+    "レトロ",
+    "레트로"
+  ],
+  "莫蘭迪": [
+    "莫兰迪",
+    "Morandi",
+    "モランディ",
+    "모란디"
+  ],
   "鮮豔": [
     "鲜艳",
     "Vivid",
     "ビビッド",
     "선명하게"
   ],
-  "全域": [
-    "全域",
-    "All",
-    "すべて",
-    "전체"
+  "跳色": [
+    "跳色",
+    "Pop",
+    "差し色",
+    "강조색"
   ],
   "其他配色": [
     "其他配色",
@@ -5167,6 +5233,12 @@
     "冬",
     "겨울"
   ],
+  "風格": [
+    "风格",
+    "Styles",
+    "スタイル",
+    "스타일"
+  ],
   "線條背景-": [
     "线条背景-",
     "line-background-",
@@ -5263,11 +5335,11 @@
     "配色方式：同色、類似、コントラスト、補色",
     "배색 방식: 단색, 유사, 대비, 보색"
   ],
-  "明暗：淺色、深色、鮮豔、全域": [
-    "明暗：浅色、深色、鲜艳、全域",
-    "Tone: Light, Dark, Vivid, All",
-    "明暗：ライト、ダーク、ビビッド、すべて",
-    "밝기: 밝게, 어둡게, 선명하게, 전체"
+  "明暗：淺色、深色、鮮豔、跳色": [
+    "明暗：浅色、深色、鲜艳、跳色",
+    "Tone: Light, Dark, Vivid, Pop",
+    "明暗：ライト、ダーク、ビビッド、差し色",
+    "밝기: 밝게, 어둡게, 선명하게, 강조색"
   ],
   "交換第一色：拖移到另一顏色放開，或點選後再點另一顏色的交換把手": [
     "交换第一色：拖移到另一颜色放开，或点选后再点另一颜色的交换把手",
@@ -5461,6 +5533,20 @@
                   "：ランダムカラーで" + (unlock ? "変更できます" : "変わりません"),
                 ko: name + (unlock ? " 잠금 해제" : " 잠금") +
                   ": 색상 랜덤으로 " + (unlock ? "바꿀 수 있습니다" : "바뀌지 않습니다")
+              }[lang];
+            }],
+          [/^(.+)配色：隨機套用一組(.+)配色到未鎖定的第一色、第二色與背景色$/,
+            function (m, lang) {
+              var name = dictValue(m[1], lang) || m[1];
+              return {
+                "zh-Hans": name + "配色：随机套用一组" + name +
+                  "配色到未锁定的第一色、第二色与背景色",
+                en: name + " palette: apply a random " + name +
+                  " palette to the unlocked first, second, and background colors",
+                ja: name + "配色：ロックされていない1色目・2色目・背景色に" +
+                  name + "配色をランダムに適用",
+                ko: name + " 팔레트: 잠기지 않은 첫 번째, 두 번째, 배경 색상에 " +
+                  name + " 팔레트를 무작위로 적용"
               }[lang];
             }],
           [/^(.+)配色：依目前明暗隨機套用一組(.+)配色到未鎖定的第一色、第二色與背景色$/,
@@ -10981,7 +11067,7 @@
             Math.round(pickerV * 100) + "%"
         );
         pickerStripThumb.style.left = "50%";
-        pickerStripThumb.style.top = pickerH / 360 * 100 + "%";
+        pickerStripThumb.style.top = (1 - pickerH / 360) * 100 + "%";
         pickerStripThumb.style.background = pure;
         pickerHueStrip.setAttribute("aria-valuenow", Math.round(pickerH));
         pickerHueStrip.setAttribute(
@@ -11261,9 +11347,11 @@
       }
       pickerDrag(pickerHueStrip, function (event) {
         var rect = pickerHueStrip.getBoundingClientRect();
-        pickerH = pickerClamp01(
+        // The strip runs upward: 0 at the bottom, 360 at
+        // the top, matching its gradient.
+        pickerH = (1 - pickerClamp01(
           (event.clientY - rect.top) / rect.height
-        ) * 360;
+        )) * 360;
         pickerHsvApply(true);
       });
       pickerDrag(pickerSvSquare, function (event) {
@@ -11329,9 +11417,13 @@
       // bigger steps); the HEX field below covers exact entry.
       pickerHueStrip.addEventListener("keydown", function (event) {
         var step = event.shiftKey ? 10 : 1;
-        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+        // The strip runs upward (0 at the bottom, 360 at
+        // the top), so Up raises the hue and Down lowers
+        // it, following the thumb; Right / Left keep
+        // raising / lowering it as on the wheel.
+        if (event.key === "ArrowUp" || event.key === "ArrowRight") {
           pickerH = (pickerH + step) % 360;
-        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+        } else if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
           pickerH = (pickerH - step + 360) % 360;
         } else if (event.key === "Home") {
           pickerH = 0;
@@ -11624,8 +11716,8 @@
       // 顏色隨機 recolours background and pattern together
       // following the picked scheme and 明暗 tone （淺色 pastel
       // macaron by default, 深色 a dark pairing, 鮮豔 bright
-      // and saturated, 全域 the full brightness / saturation
-      // range);
+      // and saturated, 跳色 one
+      // popping colour against two neutrals);
       // 數值隨機 re-rolls the current
       // mode's sliders and checkboxes (whole-pattern rotation
       // included) without touching the colours, the mode itself or
@@ -11662,11 +11754,30 @@
 
       // Colours are rolled in HSB (hue / saturation / brightness),
       // the space where saturation and brightness can be capped
-      // independently: in 淺色, keeping brightness high is what
+      // independently: in 淺色, brightness is fixed at the top
+      // (100, with the one hue exception below), which is what
       // stops any grey or black creeping into the pastel, and
       // capping saturation at 30 keeps it a clean pale tint
-      // rather than a vivid one; 深色 / 鮮豔 / 全域 roll their own
-      // saturation / brightness ranges in the same space.
+      // rather than a vivid one; 鮮豔 likewise fixes brightness
+      // at the hue's cap (100, green one step deeper — the
+      // cap every mode shares, below), so a vivid colour
+      // never darkens out of being vivid, and separates its
+      // layers by saturation instead. The exceptions are the
+      // same-hue pairs under either tone: 同色, with all three
+      // hues the same, where saturation alone barely separates
+      // them (a same-hue yellow trio at one brightness is
+      // nearly one colour), layers brightness as well — three
+      // fixed steps down from the cap, the palest saturation
+      // tier at the cap and the richest at the deepest step;
+      // and 互補, where 第二色 and 背景色 share the
+      // complementary hue, sits the background exactly
+      // 10 points under 第二色 (第二色 at the cap, 背景色
+      // 10 below it), so that pair separates by brightness
+      // as well as saturation (see rollTonePlan). Every other
+      // scheme keeps the fixed top brightness, where the hue
+      // spread does the separating.
+      // 深色 / 跳色 roll their own saturation / brightness
+      // ranges in the same space.
       function hsbToHex(h, s, b) {
         h = ((h % 360) + 360) % 360;
         s /= 100;
@@ -11706,6 +11817,221 @@
           parseInt(hex.slice(5, 7), 16)
         ) / 255 * 100;
       }
+      // HSB saturation of a hex colour, on the same 0-100
+      // scale hsbToHex rolls in.
+      function hexSaturation(hex) {
+        var r = parseInt(hex.slice(1, 3), 16);
+        var g = parseInt(hex.slice(3, 5), 16);
+        var b = parseInt(hex.slice(5, 7), 16);
+        var max = Math.max(r, g, b);
+        var min = Math.min(r, g, b);
+        return max === 0 ? 0 : (max - min) / max * 100;
+      }
+      // The brightness cap for a hue, in every 明暗 mode:
+      // 100, except the yellow-green through green to cyan
+      // stretch, which sits one step deeper — those hues
+      // read washed-out and fluorescent at full brightness,
+      // where a pink or a lavender at 100 stays clean. The
+      // dip is deepest over green itself (120-155 degrees,
+      // cap 94) and eases smoothly back to 100 at both ends
+      // (by yellow-orange on one side and blue on the
+      // other), so neighbouring hues never jump a whole
+      // step apart. Colours rolled at the top （淺色 and
+      // 鮮豔, 跳色 第一色） sit exactly at the cap, so a
+      // green in any of them is one step deeper; 同色's
+      // deeper brightness layers under 淺色 / 鮮豔 step down
+      // from the cap by fixed amounts, and 互補's background
+      // sits 10 under 第二色 there, so they inherit the
+      // same green dip;
+      // 深色 (brightness 10-40) rolls below the cap already,
+      // and 跳色's neutrals (on the near-black side
+      // 第二色 at saturation 70, brightness 17 (25 outside 25-195, 30 at
+      // 220-275 degrees) behind a
+      // background at saturation 20, brightness 10, or on
+      // the near-white side a background at saturation 3,
+      // brightness 90 behind 第二色 at saturation 10,
+      // brightness 90) are pinned, so it never moves them.
+      function brightnessCapForHue(hue) {
+        var h = ((hue % 360) + 360) % 360;
+        var anchors = [
+          [45, 0], [75, 3], [95, 5], [120, 6],
+          [155, 6], [180, 5], [200, 2], [215, 0]
+        ];
+        if (h <= anchors[0][0] || h >= anchors[anchors.length - 1][0]) {
+          return 100;
+        }
+        for (var i = 1; i < anchors.length; i++) {
+          if (h <= anchors[i][0]) {
+            var t = (h - anchors[i - 1][0]) /
+              (anchors[i][0] - anchors[i - 1][0]);
+            t = t * t * (3 - 2 * t); // smoothstep between anchors
+            return 100 - (anchors[i - 1][1] +
+              t * (anchors[i][1] - anchors[i - 1][1]));
+          }
+        }
+        return 100;
+      }
+      // 跳色's neutral pair normally rolls its side
+      // (near-black or near-white) once per press, but a
+      // 第一色 hue from 25 to 195 degrees — orange-yellow
+      // through yellow, green and cyan to cyan-blue —
+      // always takes the near-black side instead of
+      // rolling. A locked 第二色 / 背景色 still picks the
+      // side its own brightness sits on: the callers check
+      // the locks before this. When that locked side is
+      // already known to be the near-white one, the side
+      // cannot move, so instead 第一色 is not drawn from
+      // 25-195 degrees at all (popWhiteBase /
+      // rollHueOutsidePopDarkRange below): a hue in that
+      // stretch never lands on a white base in 跳色.
+      // This is 跳色 only; the other 明暗 modes draw
+      // their hues exactly as before.
+      function popHueForcesDark(hue) {
+        if (hue === null || hue === undefined) return false;
+        var h = ((hue % 360) + 360) % 360;
+        return h >= 25 && h <= 195;
+      }
+      // The hues that need the brighter 第二色 on 跳色's
+      // near-black side are the ones outside 25-195
+      // degrees — cyan-blue through blue, purple, magenta
+      // and red to orange-red (196-359 and 0-24) — the
+      // complement of the stretch that always forces the
+      // near-black side above. There 第二色 (which follows 第一色's
+      // hue) sits at brightness 25 instead of the usual
+      // 17, saturation still 70, so it still reads
+      // against the brightness-10 background; a hue
+      // inside 25-195 degrees keeps brightness 17. The
+      // blue-to-purple stretch 220-275 degrees sits
+      // brighter still, at brightness 30. The
+      // near-white side is untouched: 第二色 stays at
+      // saturation 10, brightness 90 whatever the hue.
+      function popHueOutsideDarkRange(hue) {
+        if (hue === null || hue === undefined) return false;
+        var h = ((hue % 360) + 360) % 360;
+        return h < 25 || h > 195;
+      }
+      function popSecondBrightness(popDark, hue) {
+        if (!popDark) return 90;
+        var h = ((hue % 360) + 360) % 360;
+        if (h >= 220 && h <= 275) return 30;
+        return popHueOutsideDarkRange(hue) ? 25 : 17;
+      }
+      // Whether 跳色's neutral side is already fixed to
+      // near-white by a lock, before 第一色 is drawn: a
+      // locked 背景色 decides by its own brightness (it
+      // is the base 第一色 sits on); with the background
+      // free, a locked 第二色 decides, because the free
+      // background then rolls on the same side. With
+      // neither locked the side is not known yet, and
+      // popHueForcesDark handles it by forcing the
+      // near-black side instead.
+      function popWhiteBase(bgLocked, bgHex, secondLocked, secondHex) {
+        if (bgLocked) return hexBrightness(bgHex) >= 50;
+        if (secondLocked) return hexBrightness(secondHex) >= 50;
+        return false;
+      }
+      // A 第一色 hue drawn only from outside 25-195
+      // degrees — 196-359 and 0-24, each degree equally
+      // likely — preferring one visibly different from
+      // the current 第一色, as the ordinary theme roll
+      // does. Used in 跳色 when a locked near-white
+      // neutral pair means the base is already white.
+      function rollHueOutsidePopDarkRange(currentHue) {
+        var hue = 0;
+        for (var attempt = 0; attempt < 24; attempt++) {
+          var roll = randInt(0, 188);
+          hue = roll < 25 ? roll : roll - 25 + 196;
+          if (currentHue === null || currentHue === undefined) break;
+          var gap = Math.abs(hue - currentHue) % 360;
+          if (Math.min(gap, 360 - gap) >= 30) break;
+        }
+        return hue;
+      }
+      // The parts of a palette tone's hue range that lie
+      // outside 25-195 degrees, as [min, max] segments
+      // (empty when the whole range sits inside it), and
+      // a hue rolled from those parts, each degree
+      // equally likely — so a 節慶 / 四季 press in 跳色
+      // on a known near-white base keeps 第一色 inside
+      // its tone's range wherever the range allows.
+      function hueRangeOutsidePopDarkRange(range) {
+        var segments = [];
+        if (range[0] <= 24) {
+          segments.push([range[0], Math.min(range[1], 24)]);
+        }
+        if (range[1] >= 196) {
+          segments.push([Math.max(range[0], 196), range[1]]);
+        }
+        return segments;
+      }
+      function rollHueInRangeOutsidePopDarkRange(range) {
+        var segments = hueRangeOutsidePopDarkRange(range);
+        if (!segments.length) return null;
+        var total = 0;
+        segments.forEach(function (segment) {
+          total += segment[1] - segment[0] + 1;
+        });
+        var roll = randInt(0, total - 1);
+        for (var i = 0; i < segments.length; i++) {
+          var count = segments[i][1] - segments[i][0] + 1;
+          if (roll < count) return segments[i][0] + roll;
+          roll -= count;
+        }
+        return segments[segments.length - 1][1];
+      }
+      // 復古色票： one colour rolled inside its tone's home
+      // range — the rich, warm families of the reference
+      // palettes （橘 / 黃 / 綠 / 藍 / 紅 / 奶油， near colours
+      // merged into one tone each), not a greyed layer.
+      // Two families bend the plain roll so their merged
+      // members stay paired. 綠 spans avocado (hue ~75,
+      // saturation ~55, brightness ~55) through sage
+      // (hue ~145, saturation ~23, brightness ~63):
+      // saturation eases down and brightness up as the hue
+      // moves from avocado to sage, so it never lands as
+      // a vivid lime or a washed olive. 藍 spans deep navy
+      // (brightness under 38, saturation 80-98) through
+      // slate / mustang blue (brightness 38-58, saturation
+      // 48-70): the deeper it rolls, the richer it is.
+      // Every other tone rolls saturation and brightness
+      // straight from its home range. The returned bounds
+      // are where the separation passes may move the
+      // colour: a little past its home range (yellow may
+      // deepen toward harvest gold against cream, cream
+      // toward natural beige), never out of its family.
+      function retroToneForHue(hue, satRange, brightRange) {
+        var h = ((hue % 360) + 360) % 360;
+        if (h >= 68 && h <= 155) {
+          var t = Math.max(0, Math.min(1, (h - 70) / 80));
+          var greenSat = Math.round(54 + (23 - 54) * t) +
+            randInt(-6, 6);
+          var greenBright = Math.round(55 + 8 * t) +
+            randInt(-5, 5);
+          return {
+            sat: greenSat, bright: greenBright,
+            satFloor: Math.max(15, greenSat - 12),
+            satCeil: Math.min(66, greenSat + 12),
+            floorB: Math.max(46, greenBright - 10),
+            ceilB: Math.min(72, greenBright + 10)
+          };
+        }
+        if (h >= 190 && h <= 215) {
+          var blueBright = randInt(brightRange[0], brightRange[1]);
+          return {
+            sat: blueBright < 38 ? randInt(80, 98) : randInt(48, 70),
+            bright: blueBright,
+            satFloor: 44, satCeil: 100, floorB: 26, ceilB: 60
+          };
+        }
+        return {
+          sat: randInt(satRange[0], satRange[1]),
+          bright: randInt(brightRange[0], brightRange[1]),
+          satFloor: Math.max(14, satRange[0] - 10),
+          satCeil: Math.min(92, satRange[1] + 8),
+          floorB: brightRange[0] - 5,
+          ceilB: Math.min(98, brightRange[1] + 2)
+        };
+      }
       function luminance(hex) {
         function channel(v) {
           v /= 255;
@@ -11734,10 +12060,10 @@
       // is converted onto the painter's wheel, the offsets are
       // applied there （同色： both other colours at a fixed
       // 0 degrees; 類似： the second colour and the background
-      // on opposite sides of the theme, each rolled 15-30
-      // degrees; 對比： both at the same rolled angle of
-      // 90-135 degrees, on opposite sides, so all three hues
-      // stand at least 90 degrees apart; 互補： both at a
+      // on opposite sides of the theme, each rolled 30-50
+      // degrees; 對比： both at a fixed 120 degrees, on
+      // opposite sides, so all three hues stand exactly
+      // 120 degrees apart; 互補： both at a
       // fixed 180 degrees), and the results are converted
       // back to HSB hues to roll. The
       // anchors map
@@ -11771,9 +12097,9 @@
       // the theme hue is the 0-degree reference, and the 第二色
       // is set from it by the colour scheme picked on the
       // 顏色設定 page — 同色 (mono: a fixed 0 degrees, the
-      // theme hue itself), 類似 (analogous: rolled 15-30
-      // degrees to one side), 對比 (contrast: a rolled
-      // 90-135 degrees to one side), or 互補
+      // theme hue itself), 類似 (analogous: rolled 30-50
+      // degrees to one side), 對比 (contrast: a fixed
+      // 120 degrees to one side), or 互補
       // (complementary: a fixed 180 degrees), direction
       // rolled once where a side is needed,
       // all on the painter's wheel above — never an arbitrary
@@ -11782,56 +12108,115 @@
       // The background is set from the theme hue too: in 同色
       // it shares the theme hue (0 degrees), so the three read
       // as tones of one hue separated by saturation and
-      // brightness alone; in 類似 it rolls
-      // 15-30 degrees to the opposite side from the second
-      // colour, so the trio spans a narrow arc with the theme
-      // in the middle; in 對比 it takes the same rolled angle
-      // as the second colour but to the opposite side, so the
-      // second colour and background are 360 minus twice that
-      // angle apart (90-180 degrees) and all three hues stand
-      // at least 90 degrees from each other; in 互補 it
+      // brightness together （淺色 / 鮮豔 layer brightness
+      // under 同色 and 互補 — see below); in 類似 it rolls
+      // 30-50 degrees to the opposite side from the second
+      // colour, so the trio spans a wider arc with the theme
+      // in the middle; in 對比 it takes the same fixed
+      // 120 degrees as the second colour but to the opposite
+      // side, so all three hues stand exactly 120 degrees
+      // from each other (the triadic spread); in 互補 it
       // shares the second colour's complementary hue
       // (180 degrees), separated from the second colour by
-      // saturation and brightness.
+      // saturation and brightness — in 淺色 / 鮮豔 the
+      // background sits exactly 10 points under the second
+      // colour, and 深色 / 跳色 layer it darker still.
       // Picking a scheme (or a 明暗 tone below) only changes
       // what the next 顏色隨機 press rolls; it does not
       // recolour on its own. The 明暗 picker under the scheme
       // sets the saturation / brightness ranges the three hues
       // are rolled in, under every scheme: 淺色 (the default,
       // and the original pairing) rolls clean pale macaron
-      // tints with no grey or black mixed in — saturation
-      // never exceeds 30, and never drops so low that the tint
-      // fades toward grey, while brightness stays high and soft
-      // — the background lightest, the pattern a step deeper
-      // through a little more saturation and a little less
-      // brightness, never dark or muddy, which also keeps a
-      // wide scheme spread soft rather than harsh. 深色 rolls
-      // all three dark but layered — the background darkest,
-      // the two pattern colours a clear step brighter (and a
-      // step apart from each other) — at a moderate saturation
-      // of about 25-55, low in brightness but never near pure
-      // black and never grey-muddy. 鮮豔 rolls bright and
-      // saturated but still layered — the background a clear
-      // bright tint, the two pattern colours vivid at high
-      // saturation in two brightness sub-tiers a step apart
-      // and a step deeper than the background, so the trio
-      // reads fresh and distinct rather than neon mush.
-      // 全域 rolls saturation and
-      // brightness across the full range, pale to vivid and
-      // light to dark, but the three brightnesses are dealt
-      // from separated low / mid / high tiers so the colours
-      // never mush together, and the ranges stop short of
-      // near-black, near-white and grey. Only when a pattern
+      // tints with no grey or black mixed in — brightness is
+      // fixed at the maximum (100), except the yellow-green to
+      // cyan stretch, green above all, which sits one step
+      // deeper (see brightnessCapForHue), and saturation
+      // never exceeds 30 nor drops so low that the tint fades
+      // toward grey. The three colours separate by saturation
+      // alone, dealt in three tiers (palest, middle, richest)
+      // at random among 第一色, 第二色 and 背景色, so the
+      // background is not fixed as the palest: any of the
+      // three can take any tier, which also keeps a wide
+      // scheme spread soft rather than harsh. Under 同色,
+      // where no hue spread separates them, the tiers
+      // also step down in brightness — palest at the cap,
+      // middle 6 points under it, richest 12 under — still
+      // clean pastel, just clearly three tones of the hue;
+      // under 互補 the background, sharing 第二色's hue,
+      // sits 10 points under 第二色 instead of at the cap,
+      // so that same-hue pair reads apart too.
+      // 深色 rolls
+      // all three dark but layered — the background fixed
+      // at brightness 10, the two pattern colours brighter
+      // inside 20-40 (and a step apart from each other) —
+      // all at a saturation of 30-60, so the dark colours
+      // stay clearly tinted rather than grey-muddy. 鮮豔
+      // fixes brightness at
+      // the cap (100, green one step deeper) for all three,
+      // background included, apart from the same-hue
+      // exceptions below —
+      // darkening a vivid colour is what stops it being vivid
+      // — and layers by saturation instead: all three roll
+      // inside one unified saturation range of 50-70, dealt
+      // in three tiers at random among 第一色, 第二色 and
+      // 背景色, so the background is not fixed as the palest
+      // and the trio reads fresh and distinct rather than
+      // neon mush. Under 同色 the tiers also step down
+      // in brightness — palest at the cap, middle 9 points
+      // under it, richest 18 under — because one hue at one
+      // brightness separates by saturation so weakly (yellow
+      // above all) that the trio read as one colour with
+      // smudges; the deepest step stays vivid, just deeper.
+      // Under 互補 the background, sharing 第二色's hue,
+      // sits 10 points under 第二色, so that same-hue pair
+      // separates by brightness as well as saturation.
+      // 跳色 pins 第一色 at saturation 90 and
+      // brightness 100 (green one step deeper) so it pops,
+      // gives 第二色 第一色's own hue — the same hue,
+      // overriding the scheme offset for that pair only,
+      // while the background keeps its scheme hue — and
+      // sits 第二色 and 背景色 back as neutrals: on the
+      // near-black side 第二色 at saturation 70,
+      // brightness 17 (25 outside 25-195, 30 at
+      // 220-275 degrees) behind a background at saturation
+      // 20, brightness 10, or on the near-white side a
+      // background at saturation 3, brightness 90 behind
+      // 第二色 at saturation 10, brightness 90 — the side
+      // rolled once per press,
+      // except a 第一色 hue of 25-195 degrees (orange-
+      // yellow through to cyan-blue), which always
+      // takes the near-black side (popHueForcesDark);
+      // when a locked neutral already fixes the
+      // near-white side, 第一色 is instead drawn only
+      // from outside 25-195 degrees, so that stretch
+      // never lands on a white base —
+      // with the background the quieter of the two on
+      // either side, so one saturated colour stands
+      // against a quiet neutral pair, 第二色 a pale or
+      // deep tint of its own hue. Only when a pattern
       // hue sits close to the background's (including a roll
       // snapped to the same hue at 0), where hue alone cannot
       // separate pattern from background, does a final check
-      // move the pattern just enough — by saturation and
-      // brightness alone, away from the background's
-      // brightness — to read clearly: in 淺色, saturation first
-      // (still capped at 30), then brightness down to a bright
-      // floor, so distant hues like a pale yellow on lavender
-      // are never darkened into tan just to chase a luminance
-      // ratio. The theme hue also avoids the current theme hue,
+      // move the pattern just enough to read clearly: in 淺色
+      // and 鮮豔 brightness otherwise never moves — it is
+      // already at its fixed top — so the check only widens
+      // the saturation gap from the background's, and only
+      // while that gap is still small, so a pale yellow on
+      // lavender is never darkened into tan, nor a vivid
+      // colour dulled, just to chase a luminance ratio;
+      // under 同色 and 互補, whose 淺色 / 鮮豔 same-hue
+      // colours already layer by brightness （互補's
+      // background 10 under 第二色）, the check instead
+      // steps the pattern's brightness a few points away
+      // from the background's first (never past its own
+      // layer's neighbourhood, so the layers keep their
+      // order), falling back to the saturation gap only
+      // when brightness cannot move; 深色 steps
+      // brightness away from the background's as before,
+      // and 跳色
+      // never moves at all — its pinned values are the
+      // point. The theme
+      // hue also avoids the current theme hue,
       // so each press visibly changes colour family.
       // A locked position （鎖定 on the 顏色設定 page) is never
       // re-rolled, and the unlocked colours are generated
@@ -11852,18 +12237,33 @@
         var tone = document.querySelector(
           'input[name="colorTone"]:checked'
         ).value;
+        // 跳色 on a base already known to be near-white
+        // (a locked 背景色 / 第二色 on the light side):
+        // 第一色 is then not drawn from 25-195 degrees at
+        // all, instead of that stretch forcing the
+        // neutrals dark. A locked 第一色 is not drawn, so
+        // it is left exactly as locked. Other 明暗 modes
+        // never set this.
+        var popWhite = tone === "pop" && !colorLocks.first &&
+          popWhiteBase(
+            colorLocks.bg, bgColor.value,
+            colorLocks.second, secondColor.value
+          );
         // The second colour's offset from the theme hue (the
         // 0-degree reference), and the background's offset, both
         // on the painter's wheel. 同色 fixes both at 0, so all
-        // three share one hue and separate by tint alone. 類似
+        // three share one hue and separate by their saturation
+        // / brightness layers alone. 類似
         // puts them on opposite sides of the theme, each rolled
-        // 15-30 degrees. 對比 puts them on opposite sides at
-        // the same rolled angle of 90-135 degrees (the side the
-        // second colour takes is rolled once, so the pair can
-        // mirror), which keeps every pair of hues at least
-        // 90 degrees apart. 互補 fixes both at 180, the
+        // 30-50 degrees. 對比 puts them on opposite sides at
+        // a fixed 120 degrees (the side the second colour
+        // takes is rolled once, so the pair can mirror),
+        // which keeps every pair of hues exactly 120 degrees
+        // apart. 互補 fixes both at 180, the
         // complementary hue, with the background and the
-        // second colour separated by saturation and brightness.
+        // second colour separated by saturation and
+        // brightness （淺色 / 鮮豔： background 10 under the
+        // second colour; 深色 / 跳色 layer it darker still).
         // The second colour is rolled on every 顏色隨機 press
         // whether or not 雙色交替 is currently on, ready for
         // when it is turned on — unless its position is locked,
@@ -11878,13 +12278,19 @@
           secondOffset = 180;
           bgOffset = 180;
         } else if (scheme === "contrast") {
-          var theta = randInt(90, 135);
-          secondOffset = theta * direction;
-          bgOffset = -theta * direction;
+          secondOffset = 120 * direction;
+          bgOffset = -120 * direction;
         } else {
-          secondOffset = randInt(15, 30) * direction;
-          bgOffset = -randInt(15, 30) * direction;
+          secondOffset = randInt(30, 50) * direction;
+          bgOffset = -randInt(30, 50) * direction;
         }
+        // 跳色 overrides the scheme for 第二色 only: it
+        // follows 第一色 at the same hue (offset 0),
+        // whatever scheme is picked; the background keeps
+        // its scheme offset above. A locked 第二色 then
+        // anchors the theme hue directly (below), and a
+        // locked 第一色 hands its hue straight to 第二色.
+        if (tone === "pop") secondOffset = 0;
         // Locked hues (null when the position is free, or the
         // locked colour has no hue to anchor on).
         var lockedFirstHue = colorLocks.first ? hexHue(lineColor.value) : null;
@@ -11907,18 +12313,21 @@
           function offsetViolation(delta, offset) {
             // delta: signed painter's-wheel distance from the
             // candidate theme to the locked hue.
+            // Offset 0 — 同色 for either pair, and 跳色's
+            // 第二色 following 第一色's hue under any
+            // scheme — wants the locked hue itself.
+            if (offset === 0) return Math.abs(delta);
             if (scheme === "mono") return Math.abs(delta);
             if (scheme === "complementary") {
               return 180 - Math.abs(delta);
             }
             var mag = delta * (offset < 0 ? -1 : 1);
             if (scheme === "contrast") {
-              return mag < 90 ? 90 - mag :
-                mag > 135 ? mag - 135 : 0;
+              return Math.abs(mag - 120);
             }
-            // 類似： 15-30 degrees on the offset's side.
-            return mag < 15 ? 15 - mag :
-              mag > 30 ? mag - 30 : 0;
+            // 類似： 30-50 degrees on the offset's side.
+            return mag < 30 ? 30 - mag :
+              mag > 50 ? mag - 50 : 0;
           }
           var bestScore = Infinity;
           var bestWheel = 0;
@@ -11934,16 +12343,16 @@
               var total =
                 offsetViolation(sDelta, sOff) +
                 offsetViolation(bDelta, bOff);
-              if (scheme === "contrast") {
-                // 對比 also wants the two sides at the same
-                // angle, not merely both inside 90-135.
-                var sMag = sDelta * (sOff < 0 ? -1 : 1);
-                var bMag = bDelta * (bOff < 0 ? -1 : 1);
-                total += Math.abs(sMag - bMag) * 0.5;
-              }
               return total;
             }
             var score = Math.min(directionScore(1), directionScore(-1));
+            // 跳色 on a known near-white base: a candidate
+            // 第一色 hue inside 25-195 degrees is ruled
+            // out outright, however well it fits the
+            // scheme relation to the locked pair.
+            if (popWhite && popHueForcesDark(wheelToHsv(cand))) {
+              score += 1000;
+            }
             if (currentHue !== null) {
               var gap = Math.abs(wheelToHsv(cand) - currentHue) % 360;
               gap = Math.min(gap, 360 - gap);
@@ -11973,112 +12382,403 @@
             }
           }
         }
-        var themeWheel = hsvToWheel(themeHue);
-        var secondHue = wheelToHsv(themeWheel + secondOffset);
-        var bgHue = wheelToHsv(themeWheel + bgOffset);
-        // The 明暗 plan for 深色 / 鮮豔 / 全域 (淺色 keeps its original
-        // rolls below and needs no plan): one saturation /
-        // brightness pair per position, dealt so the three
-        // brightnesses stay layered. 深色 puts the background
-        // darkest (brightness 14-22) and the pattern colours a
-        // clear step brighter, in two sub-tiers (32-42 and
-        // 47-57, dealt either way round) so 第一色 and 第二色
-        // also read apart, all at a moderate saturation inside
-        // 25-55 — dark, but never near pure black or grey.
-        // 鮮豔 puts the background lightest as a clear bright
-        // tint (brightness 94-100, saturation 32-50 — well
-        // past 淺色's pale 16-22) and the pattern colours
-        // vivid in two sub-tiers (62-72 and 78-88, dealt
-        // either way round) at saturation 66-90, the deeper
-        // tier a touch richer, so all three stay bright and
-        // saturated with a clear brightness step between
-        // each pair. 全域 deals the three positions one brightness each
-        // from separated low (18-34), mid (46-62) and high
-        // (74-92) tiers in any order, with saturation rolled
-        // 24-92, so a press can land pale or vivid, light or
-        // dark, without near-black, near-white or grey, and
-        // the tiers keep the trio from mushing together. A
-        // locked colour keeps its own brightness, so the plan
-        // is re-rolled a few times and the deal whose unlocked
-        // brightnesses sit furthest from every locked one
-        // wins, keeping the layering around the lock too.
-        var tonePlan = null;
-        if (tone !== "light") {
-          var lockedBrights = [];
-          if (colorLocks.first) {
-            lockedBrights.push(hexBrightness(lineColor.value));
-          }
-          if (colorLocks.second) {
-            lockedBrights.push(hexBrightness(secondColor.value));
-          }
-          if (colorLocks.bg) {
-            lockedBrights.push(hexBrightness(bgColor.value));
-          }
-          function rollTonePlan() {
-            if (tone === "dark") {
-              var patternBrights = [randInt(32, 42), randInt(47, 57)];
-              if (chance(0.5)) patternBrights.reverse();
-              return {
-                first: { sat: randInt(32, 55), bright: patternBrights[0] },
-                second: { sat: randInt(32, 55), bright: patternBrights[1] },
-                bg: { sat: randInt(26, 42), bright: randInt(14, 22) }
-              };
-            }
-            if (tone === "vivid") {
-              var vividBrights = [randInt(62, 72), randInt(78, 88)];
-              if (chance(0.5)) vividBrights.reverse();
-              function vividSat(bright) {
-                return bright <= 72 ? randInt(72, 90) : randInt(66, 86);
+        // 跳色 on a known near-white base: 第一色 must
+        // not be drawn from 25-195 degrees. The both-
+        // locked search above already rules that stretch
+        // out; every other path that landed in it is
+        // settled here. When the theme was derived back
+        // from one locked chromatic colour, first try
+        // mirroring / re-rolling the scheme offsets, so
+        // the scheme relation to the locked colour
+        // survives; failing that (and for the plain
+        // random roll, e.g. 第二色 and 背景色 both locked
+        // white, which anchor no hue), draw the theme
+        // hue from outside the stretch instead. The
+        // unlocked colours are then generated from that
+        // hue by the scheme offsets as usual, and the
+        // locked near-white pair stays untouched.
+        if (popWhite && popHueForcesDark(themeHue)) {
+          var derivedFromHue = lockedFirstHue === null &&
+            ((lockedSecondHue !== null) !== (lockedBgHue !== null));
+          var settled = false;
+          if (derivedFromHue &&
+              (scheme === "analogous" || scheme === "contrast")) {
+            for (var attempt = 0; attempt < 24 && !settled; attempt++) {
+              var tryDirection = attempt === 0 ? -direction :
+                (chance(0.5) ? 1 : -1);
+              var trySecondOffset;
+              var tryBgOffset;
+              if (scheme === "contrast") {
+                trySecondOffset = 120 * tryDirection;
+                tryBgOffset = -120 * tryDirection;
+              } else {
+                trySecondOffset = randInt(30, 50) * tryDirection;
+                tryBgOffset = -randInt(30, 50) * tryDirection;
               }
-              return {
-                first: {
-                  sat: vividSat(vividBrights[0]), bright: vividBrights[0]
-                },
-                second: {
-                  sat: vividSat(vividBrights[1]), bright: vividBrights[1]
-                },
-                bg: { sat: randInt(32, 50), bright: randInt(94, 100) }
-              };
+              // 跳色 (popWhite only ever holds there):
+              // 第二色 keeps 第一色's hue, so only the
+              // background offset can mirror the theme out
+              // of 25-195 degrees; a theme derived from a
+              // locked 第二色 in that stretch cannot settle
+              // here and falls through to the outside draw
+              // below, keeping the white-base ban.
+              trySecondOffset = 0;
+              var tryThemeHue = lockedSecondHue !== null
+                ? wheelToHsv(
+                    hsvToWheel(lockedSecondHue) - trySecondOffset
+                  )
+                : wheelToHsv(hsvToWheel(lockedBgHue) - tryBgOffset);
+              if (!popHueForcesDark(tryThemeHue)) {
+                direction = tryDirection;
+                secondOffset = trySecondOffset;
+                bgOffset = tryBgOffset;
+                themeHue = tryThemeHue;
+                settled = true;
+              }
             }
-            var brights = [randInt(18, 34), randInt(46, 62), randInt(74, 92)];
-            for (var i = brights.length - 1; i > 0; i--) {
-              var j = randInt(0, i);
-              var tmp = brights[i];
-              brights[i] = brights[j];
-              brights[j] = tmp;
-            }
+          }
+          if (!settled) {
+            themeHue = rollHueOutsidePopDarkRange(
+              hexHue(lineColor.value)
+            );
+          }
+        }
+        var themeWheel = hsvToWheel(themeHue);
+        // 跳色's 第二色 is 第一色's hue exactly, not a
+        // wheel round-trip of offset 0.
+        var secondHue = tone === "pop"
+          ? themeHue
+          : wheelToHsv(themeWheel + secondOffset);
+        var bgHue = wheelToHsv(themeWheel + bgOffset);
+        // The 明暗 plan: one saturation / brightness pair per
+        // position. 淺色 fixes brightness at the maximum for
+        // every position — 100, except a yellow-green to cyan
+        // hue, green above all, which sits one step deeper
+        // (brightnessCapForHue) — and deals three saturation
+        // tiers at random among 第一色, 第二色 and 背景色:
+        // palest (13-17), middle (20-24) and richest (28-30),
+        // so no position is fixed as the palest and the
+        // background can land in any tier, while saturation
+        // stays capped at 30 with no grey or black mixed in.
+        // Under 同色 the tiers carry brightness layers with
+        // them — palest at the cap, middle 6 under it,
+        // richest 12 under — dealt as pairs, so the richest
+        // tone is also the deepest, as tones of one hue read;
+        // under 互補 第二色 and 背景色 (same hue) sit
+        // exactly 10 points apart in brightness — the
+        // background 10 under 第二色, or 10 from the
+        // locked one of the pair when either is locked
+        // (see complementaryPairBrights) — whatever
+        // saturation tiers they drew.
+        // 深色 fixes the background
+        // at brightness 10 and rolls the pattern colours
+        // brighter inside 20-40, in two sub-tiers (20-28 and
+        // 31-40, dealt either way round; under 同色, where
+        // all three share one hue, 20-26 and 33-40 instead,
+        // at least 7 points apart) so 第一色 and 第二色
+        // also read apart, all three at a saturation of
+        // 30-60 — dark, but clearly tinted, never grey.
+        // 鮮豔 fixes brightness at the cap (100, green one
+        // step deeper) for all three and layers by saturation
+        // inside one unified
+        // 50-70 range: three saturation tiers (50-54, 58-62
+        // and 66-70) dealt at random among 第一色, 第二色
+        // and 背景色, so the background is not fixed as the
+        // palest and all three stay at their full capped
+        // brightness with
+        // a clear saturation step between each pair. Under
+        // 同色 the tiers carry brightness layers instead —
+        // palest at the cap, middle 9 under it, richest 18
+        // under — dealt as pairs, so one hue still reads as
+        // three tones; under 互補 第二色 and 背景色
+        // (same hue) sit exactly 10 points apart, 10 from
+        // the locked one of the pair when either is
+        // locked, whatever saturation tiers they drew.
+        // 跳色
+        // pins 第一色 at saturation 90, brightness 100
+        // (green one step deeper), and
+        // 第二色 / 背景色 on the near-black side at
+        // saturation 70, brightness 17 (25 outside 25-195, 30 at 220-275)
+        // and saturation 20,
+        // brightness 10, or on the near-white side a
+        // background at
+        // saturation 3, brightness 90 behind 第二色 at
+        // saturation 10, brightness 90, 第二色 at 第一色's
+        // hue on either side (see rollTonePlan).
+        // A
+        // locked colour keeps its own brightness, so in 深色
+        // — and in 同色 under 淺色 / 鮮豔, whose brightness
+        // layers the deal can shuffle — the plan is re-rolled
+        // a few times and the deal whose unlocked
+        // brightnesses sit furthest from every locked one
+        // wins, keeping the layering around the lock too; in
+        // the other 淺色 / 鮮豔 schemes brightness is fixed
+        // per position （互補's pair always exactly 10
+        // apart, set from the lock when one is locked)
+        // and 跳色 pins every value, so the first
+        // deal stands
+        // and the separation check below widens the
+        // saturation gap around a lock instead.
+        var tonePlan = null;
+        var lockedBrights = [];
+        if (colorLocks.first) {
+          lockedBrights.push(hexBrightness(lineColor.value));
+        }
+        if (colorLocks.second) {
+          lockedBrights.push(hexBrightness(secondColor.value));
+        }
+        if (colorLocks.bg) {
+          lockedBrights.push(hexBrightness(bgColor.value));
+        }
+        // 互補 in 淺色 / 鮮豔: 第二色 and 背景色 share a
+        // hue, so their brightnesses always sit exactly
+        // 10 points apart. Unlocked, 第二色 takes the
+        // hue's cap and the background 10 under it. When
+        // one of the pair is locked, the free one is set
+        // 10 points from the locked colour's own
+        // brightness instead — the background 10 under a
+        // locked 第二色, 第二色 10 over a locked
+        // background — so a lock can never leave the pair
+        // at (nearly) one brightness. Only when that
+        // would leave the 0-100 range does the free
+        // colour take the other side of the lock, still
+        // exactly 10 away. Both locked: both are kept
+        // as locked and the plan values go unused.
+        function complementaryPairBrights() {
+          if (colorLocks.second && !colorLocks.bg) {
+            var lockedSecond = hexBrightness(secondColor.value);
             return {
-              first: { sat: randInt(24, 92), bright: brights[0] },
-              second: { sat: randInt(24, 92), bright: brights[1] },
-              bg: { sat: randInt(24, 92), bright: brights[2] }
+              second: lockedSecond,
+              bg: lockedSecond >= 10
+                ? lockedSecond - 10 : lockedSecond + 10
             };
           }
-          var toneRoles = ["first", "second", "bg"];
-          var bestPlan = null;
-          var bestGap = -1;
-          for (var attempt = 0; attempt < 40; attempt++) {
-            var plan = rollTonePlan();
-            var gap = Infinity;
-            for (var r = 0; r < toneRoles.length; r++) {
-              if (colorLocks[toneRoles[r]]) continue;
-              for (var k = 0; k < lockedBrights.length; k++) {
-                gap = Math.min(
-                  gap,
-                  Math.abs(plan[toneRoles[r]].bright - lockedBrights[k])
-                );
-              }
-            }
-            if (gap === Infinity) { bestPlan = plan; break; }
-            if (gap > bestGap) { bestGap = gap; bestPlan = plan; }
-            if (bestGap >= 14) break;
+          if (colorLocks.bg && !colorLocks.second) {
+            var lockedBg = hexBrightness(bgColor.value);
+            return {
+              second: lockedBg <= 90
+                ? lockedBg + 10 : lockedBg - 10,
+              bg: lockedBg
+            };
           }
-          tonePlan = bestPlan;
+          return {
+            second: brightnessCapForHue(secondHue),
+            bg: brightnessCapForHue(bgHue) - 10
+          };
         }
+        function rollTonePlan() {
+          if (tone === "light") {
+            // Brightness fixed at the top for each hue (the
+            // green stretch one step deeper); the three
+            // saturation tiers are shuffled among the three
+            // positions: who is palest and who is richest is
+            // rolled every press, the background included.
+            // Under 同色 each tier also carries a brightness
+            // layer — palest at the cap, middle 6 under it,
+            // richest 12 under — and the pairs shuffle
+            // together, so the one hue reads as three tones
+            // instead of one tint at three saturations.
+            // Under 互補 第二色 and 背景色 share a hue, so
+            // they sit exactly 10 points apart in
+            // brightness (complementaryPairBrights: at the
+            // cap and 10 under it, or 10 from the locked
+            // one of the pair) whatever tiers they drew.
+            var monoLight = scheme === "mono";
+            var compLight = scheme === "complementary";
+            var compBrightsLight = compLight
+              ? complementaryPairBrights() : null;
+            var tiers = [
+              { sat: randInt(13, 17), drop: 0 },
+              { sat: randInt(20, 24), drop: monoLight ? 6 : 0 },
+              { sat: randInt(28, 30), drop: monoLight ? 12 : 0 }
+            ];
+            for (var i = tiers.length - 1; i > 0; i--) {
+              var j = randInt(0, i);
+              var tmp = tiers[i];
+              tiers[i] = tiers[j];
+              tiers[j] = tmp;
+            }
+            return {
+              first: {
+                sat: tiers[0].sat,
+                bright: brightnessCapForHue(themeHue) - tiers[0].drop
+              },
+              second: {
+                sat: tiers[1].sat,
+                bright: compBrightsLight
+                  ? compBrightsLight.second
+                  : brightnessCapForHue(secondHue) - tiers[1].drop
+              },
+              bg: {
+                sat: tiers[2].sat,
+                bright: compBrightsLight
+                  ? compBrightsLight.bg
+                  : brightnessCapForHue(bgHue) - tiers[2].drop
+              }
+            };
+          }
+          if (tone === "dark") {
+            // Background brightness fixed at 10; the pattern
+            // colours roll inside 20-40 in two sub-tiers so
+            // they also read apart from each other, and all
+            // three roll saturation inside one 30-60 range.
+            // Under 同色 all three share one hue, so the
+            // sub-tiers pull further apart — 20-26 and
+            // 33-40, at least 7 points between the pattern
+            // colours instead of 3 — where the other
+            // schemes keep 20-28 and 31-40 and let the hue
+            // spread do more of the separating.
+            var patternBrights = scheme === "mono"
+              ? [randInt(20, 26), randInt(33, 40)]
+              : [randInt(20, 28), randInt(31, 40)];
+            if (chance(0.5)) patternBrights.reverse();
+            return {
+              first: { sat: randInt(30, 60), bright: patternBrights[0] },
+              second: { sat: randInt(30, 60), bright: patternBrights[1] },
+              bg: { sat: randInt(30, 60), bright: 10 }
+            };
+          }
+          if (tone === "vivid") {
+            // Brightness at the cap for all three (100, the
+            // green stretch one step deeper); the
+            // three saturation tiers inside the unified
+            // 50-70 range are shuffled among the three
+            // positions, so who is palest and who is richest
+            // is rolled every press, the background included.
+            // Under 同色 each tier also carries a brightness
+            // layer — palest at the cap, middle 9 under it,
+            // richest 18 under — and the pairs shuffle
+            // together, so the one hue reads as three tones
+            // instead of one vivid colour barely tinted
+            // apart. Under 互補 第二色 and 背景色 share a
+            // hue, so they sit exactly 10 points apart in
+            // brightness (complementaryPairBrights: at the
+            // cap and 10 under it, or 10 from the locked
+            // one of the pair) whatever tiers they drew.
+            var monoVivid = scheme === "mono";
+            var compVivid = scheme === "complementary";
+            var compBrightsVivid = compVivid
+              ? complementaryPairBrights() : null;
+            var vividTiers = [
+              { sat: randInt(50, 54), drop: 0 },
+              { sat: randInt(58, 62), drop: monoVivid ? 9 : 0 },
+              { sat: randInt(66, 70), drop: monoVivid ? 18 : 0 }
+            ];
+            for (var i = vividTiers.length - 1; i > 0; i--) {
+              var j = randInt(0, i);
+              var tmp = vividTiers[i];
+              vividTiers[i] = vividTiers[j];
+              vividTiers[j] = tmp;
+            }
+            return {
+              first: {
+                sat: vividTiers[0].sat,
+                bright: brightnessCapForHue(themeHue) - vividTiers[0].drop
+              },
+              second: {
+                sat: vividTiers[1].sat,
+                bright: compBrightsVivid
+                  ? compBrightsVivid.second
+                  : brightnessCapForHue(secondHue) -
+                    vividTiers[1].drop
+              },
+              bg: {
+                sat: vividTiers[2].sat,
+                bright: compBrightsVivid
+                  ? compBrightsVivid.bg
+                  : brightnessCapForHue(bgHue) -
+                    vividTiers[2].drop
+              }
+            };
+          }
+          // 跳色： 第一色 pops at saturation 90, brightness
+          // 100 — the green stretch one step deeper
+          // (brightnessCapForHue, the all-mode cap); 第二色
+          // follows 第一色 at the same hue (set above) and
+          // sits back with 背景色 as neutrals: on the
+          // near-black side 第二色 at saturation 70,
+          // brightness 17 (25 outside 25-195, 30 at
+          // 220-275 degrees) behind a background at
+          // saturation 20, brightness 10, or on the
+          // near-white side a background at saturation 3,
+          // brightness 90 behind 第二色 at saturation 10,
+          // brightness 90, the side rolled once per press
+          // — except a 第一色 hue of 25-195 degrees, which
+          // always takes the near-black side. The
+          // background is always the quieter of the two —
+          // deeper and paler on the near-black side
+          // (brightness 10, saturation 20 against 17
+          // (25 outside 25-195, 30 at 220-275) and
+          // 70), and on the near-white side both sit at
+          // brightness 90 with the background paler in
+          // saturation (3 against 10) — so the two
+          // neutrals still read apart. A locked
+          // 第二色 / 背景色 picks the side its own
+          // brightness sits on; the free one takes its
+          // fixed value on either side regardless.
+          var popDark;
+          if (colorLocks.bg && !colorLocks.second) {
+            popDark = hexBrightness(bgColor.value) < 50;
+          } else if (colorLocks.second && !colorLocks.bg) {
+            popDark = hexBrightness(secondColor.value) < 50;
+          } else if (popHueForcesDark(themeHue)) {
+            popDark = true;
+          } else {
+            popDark = chance(0.5);
+          }
+          var popBgBright = popDark ? 10 : 90;
+          // Outside 25-195 degrees 第二色 sits brighter
+          // on the near-black side: 25, not 17 (30 at
+          // 220-275 degrees).
+          var popSecondBright = popSecondBrightness(popDark, themeHue);
+          return {
+            first: { sat: 90, bright: brightnessCapForHue(themeHue) },
+            second: {
+              sat: popDark ? 70 : 10, bright: popSecondBright
+            },
+            // Near-black side: saturation 20 at
+            // brightness 10; near-white side: saturation
+            // 3 at brightness 90 — either way at the
+            // background's scheme hue (第二色 above keeps
+            // 第一色's hue).
+            bg: { sat: popDark ? 20 : 3, bright: popBgBright }
+          };
+        }
+        var toneRoles = ["first", "second", "bg"];
+        var bestPlan = null;
+        var bestGap = -1;
+        for (var attempt = 0; attempt < 40; attempt++) {
+          var plan = rollTonePlan();
+          var gap = Infinity;
+          for (var r = 0; r < toneRoles.length; r++) {
+            if (colorLocks[toneRoles[r]]) continue;
+            for (var k = 0; k < lockedBrights.length; k++) {
+              gap = Math.min(
+                gap,
+                Math.abs(plan[toneRoles[r]].bright - lockedBrights[k])
+              );
+            }
+          }
+          if (gap === Infinity) { bestPlan = plan; break; }
+          if (gap > bestGap) { bestGap = gap; bestPlan = plan; }
+          // 淺色 / 鮮豔 brightness is fixed per position
+          // （互補's background always 10 under 第二色） and
+          // 跳色 pins every value, so re-rolling cannot move
+          // them away from a locked colour: the first deal
+          // stands. 同色 under 淺色 / 鮮豔 is the exception
+          // — its brightness layers shuffle with the deal,
+          // so it re-rolls around a lock like 深色 does.
+          if (
+            tone === "pop" ||
+            ((tone === "light" || tone === "vivid") &&
+              scheme !== "mono")
+          ) break;
+          if (bestGap >= 14) break;
+        }
+        tonePlan = bestPlan;
         var bgHex = colorLocks.bg
           ? bgColor.value
-          : tonePlan
-            ? hsbToHex(bgHue, tonePlan.bg.sat, tonePlan.bg.bright)
-            : hsbToHex(bgHue, randInt(16, 22), randInt(98, 100));
+          : hsbToHex(bgHue, tonePlan.bg.sat, tonePlan.bg.bright);
         // The background hue the pattern colours must separate
         // from: the locked one when there is one, else the
         // generated one.
@@ -12088,56 +12788,127 @@
         function offsetFromBg(wheel) {
           return ((wheel - actualBgWheel + 540) % 360) - 180;
         }
-        // A pattern colour (theme or second) at the given hue.
-        // In 淺色 it is a clean pale tint a step deeper than
-        // the background, saturation capped at 30 and
-        // brightness kept high so no grey or black creeps in;
-        // in 深色 / 鮮豔 / 全域 it takes its saturation / brightness
-        // from the 明暗 plan for its position. Either way it is
-        // moved just enough — by saturation and brightness
-        // alone — only when its hue sits close to the
-        // background's, where hue alone cannot separate it:
-        // 淺色 deepens (saturation first, still capped at 30,
-        // then brightness down to a bright floor), while 深色 /
-        // 鮮豔 / 全域 step brightness away from the background's
+        // A pattern colour (theme or second) at the given hue,
+        // taking its saturation / brightness from the 明暗 plan
+        // for its position — in 淺色 whichever saturation tier
+        // the shuffle dealt it, at the hue's fixed top
+        // brightness, and in 鮮豔 at the hue's cap (100,
+        // green one step deeper); under 同色 the tier's
+        // brightness layer comes with it, and under 互補
+        // 第二色 and 背景色 sit exactly 10 points apart
+        // (from the lock when one of the pair is locked).
+        // It is moved just enough only when its
+        // hue sits close to the background's, where hue
+        // alone cannot separate it: in 淺色 / 鮮豔 brightness
+        // otherwise never moves, so the saturation gap from
+        // the background's is widened — away from the
+        // background's saturation, inside the tone's own
+        // limits （淺色 12-30, 鮮豔 50-70) — and only while
+        // that gap is still under 6 points, which the dealt
+        // tiers usually already clear; the contrast target
+        // is gentler in 淺色, so a pastel is never darkened
+        // or washed out chasing luminance. Under 同色 the
+        // pattern's brightness steps away from the
+        // background's first, at most 4 points from its
+        // planned layer (and never above the cap), so the
+        // layers keep their order; under 互補 brightness
+        // never steps, keeping 第二色 and 背景色 exactly
+        // 10 points apart, and the saturation gap is the
+        // only move, as it is whenever brightness cannot
+        // move. 深色
+        // steps brightness away from the background's
         // (brighter when already the brighter of the two,
-        // darker when the darker), raising saturation a little
-        // along the way, inside the tone's own limits.
+        // darker when the darker), raising saturation a
+        // little along the way, inside the tone's own
+        // limits — under 同色 inside its dealt sub-tier
+        // (20-26 or 33-40), so the pattern colours keep
+        // their 7-point minimum gap. 跳色 returns its
+        // pinned values untouched.
         // offsetFromBgValue is its painter's-wheel distance
         // from the background hue.
         function patternTint(hue, offsetFromBgValue, role) {
-          var sat;
-          var bright;
-          if (tonePlan) {
-            sat = tonePlan[role].sat;
-            bright = tonePlan[role].bright;
-          } else {
-            sat = randInt(25, 30);
-            bright = randInt(86, 93);
-          }
+          var sat = tonePlan[role].sat;
+          var bright = tonePlan[role].bright;
           var hex = hsbToHex(hue, sat, bright);
+          // 跳色 pins saturation and brightness exactly
+          // （第一色 90 / 100, green one step deeper;
+          // 第二色 10 at brightness 90 on the
+          // near-white side, 70 at brightness 17 (25 outside 25-195,
+          // 30 at 220-275) on the near-black side), so
+          // the separation
+          // check never moves them: the pop
+          // against the neutrals is the
+          // separation.
+          if (tone === "pop") {
+            return { hex: hex, sat: sat, bright: bright };
+          }
           var hueSeparation = Math.abs(offsetFromBgValue) % 360;
           hueSeparation = Math.min(hueSeparation, 360 - hueSeparation);
+          var bgSat = hexSaturation(bgHex);
           var guard = 0;
           while (
             hueSeparation < 45 &&
-            contrastRatio(bgHex, hex) < (tone === "vivid" ? 1.4 : 1.3) &&
+            contrastRatio(bgHex, hex) <
+              (tone === "vivid" ? 1.4 :
+                tone === "light" ? 1.22 : 1.3) &&
             guard < 24
           ) {
-            if (!tonePlan) {
-              if (sat < 30) sat++;
-              else if (bright > 82) bright--;
-              else break;
+            if (tone === "light" || tone === "vivid") {
+              var layerMoved = false;
+              if (scheme === "mono") {
+                // 同色 layers its same-hue colours by
+                // brightness, so separate by brightness
+                // first: step away from the background's
+                // brightness (darker when the two sit level),
+                // at most 4 points from the planned layer and
+                // never above the hue's cap, so the layers
+                // keep their order. 互補 never steps here:
+                // 第二色 and 背景色 sit exactly 10 points
+                // apart by plan (see complementaryPairBrights)
+                // and that fixed gap is kept, so only the
+                // saturation gap below may widen.
+                var plannedBright = tonePlan[role].bright;
+                var brightStep =
+                  bright > hexBrightness(bgHex) ? 1 : -1;
+                if (
+                  (brightStep > 0 &&
+                    bright < Math.min(
+                      brightnessCapForHue(hue), plannedBright + 4
+                    )) ||
+                  (brightStep < 0 && bright > plannedBright - 4)
+                ) {
+                  bright += brightStep;
+                  layerMoved = true;
+                }
+              }
+              if (!layerMoved) {
+                if (Math.abs(sat - bgSat) >= 6) break;
+                var satFloor = tone === "light" ? 12 : 50;
+                var satCap = tone === "light" ? 30 : 70;
+                var satStep = sat >= bgSat ? 1 : -1;
+                if (
+                  (satStep > 0 && sat >= satCap) ||
+                  (satStep < 0 && sat <= satFloor)
+                ) {
+                  break;
+                }
+                sat += satStep;
+              }
             } else {
-              var satCap = tone === "dark" ? 55 :
-                tone === "vivid" ? 92 : 95;
-              var brightFloor = tone === "dark" ? 26 :
-                tone === "vivid" ? 54 : 14;
-              var brightCeil = tone === "dark" ? 64 :
-                tone === "vivid" ? 94 : 96;
+              var darkSatCap = 60;
+              var brightFloor = 20;
+              var brightCeil = 40;
+              if (scheme === "mono") {
+                // 深色 + 同色: stay inside the dealt
+                // sub-tier (20-26 or 33-40), so separating
+                // from the background never closes the
+                // pattern colours' 7-point minimum gap.
+                if (tonePlan[role].bright <= 26) brightCeil = 26;
+                else brightFloor = 33;
+              }
               var step = bright >= hexBrightness(bgHex) ? 1 : -1;
               var moved = false;
-              if (guard % 2 === 0 && sat < satCap) {
+              if (guard % 2 === 0 && sat < darkSatCap) {
                 sat++;
                 moved = true;
               }
@@ -12147,7 +12918,7 @@
               ) {
                 bright += step;
                 moved = true;
-              } else if (sat < satCap) {
+              } else if (sat < darkSatCap) {
                 sat++;
                 moved = true;
               }
@@ -12159,44 +12930,26 @@
           return { hex: hex, sat: sat, bright: bright };
         }
         if (!colorLocks.bg) bgColor.value = bgHex;
-        var theme = null;
         if (!colorLocks.first) {
-          theme = patternTint(themeHue, offsetFromBg(themeWheel), "first");
-          lineColor.value = theme.hex;
+          var firstTint = patternTint(
+            themeHue, offsetFromBg(themeWheel), "first"
+          );
+          lineColor.value = firstTint.hex;
         }
         if (!colorLocks.second) {
-          // A same-hue second colour （同色， offset 0) in 淺色
-          // takes a clear brightness step deeper than the
-          // theme, so the alternation still reads as two tones
-          // of one hue instead of one colour twice; being deeper
-          // than the theme, it needs no extra separation from
-          // the lightest background. With 第一色 locked there is
-          // no generated theme tint to step down from, so its
-          // own tint is deepened the same step instead. In
-          // 深色 / 鮮豔 / 全域 the 明暗 plan already deals 第一色 and
-          // 第二色 separated brightness tiers, so the second
-          // colour simply takes its planned tint like any other
-          // second colour.
-          var secondHex;
-          if (secondOffset === 0 && !tonePlan && theme) {
-            secondHex = hsbToHex(
-              secondHue, theme.sat, Math.max(76, theme.bright - 6)
-            );
-          } else if (
-            secondOffset === 0 && !tonePlan && lockedFirstHue !== null
-          ) {
-            var own = patternTint(
-              secondHue, offsetFromBg(themeWheel + secondOffset), "second"
-            );
-            secondHex = hsbToHex(
-              secondHue, own.sat, Math.max(76, own.bright - 6)
-            );
-          } else {
-            secondHex = patternTint(
-              secondHue, offsetFromBg(themeWheel + secondOffset), "second"
-            ).hex;
-          }
-          secondColor.value = secondHex;
+          // The 明暗 plan deals 第一色, 第二色 and 背景色
+          // separated layers in every tone — in 淺色 the three
+          // saturation tiers shuffled among them, at the fixed
+          // top brightness, under 同色 with their brightness
+          // layers paired in, and under 互補 with the
+          // background 10 under 第二色 in 淺色 / 鮮豔 — so
+          // even a same-hue second colour （同色 offset 0, or
+          // 互補 sharing the background's hue) reads as its
+          // own tone of the hue, whichever tier it drew, and
+          // simply takes its planned tint.
+          secondColor.value = patternTint(
+            secondHue, offsetFromBg(themeWheel + secondOffset), "second"
+          ).hex;
         }
         render();
         pickerSyncExternal();
@@ -12464,7 +13217,7 @@
         }
         render();
       }
-      // 節慶 / 四季配色： the palette buttons on the
+      // 風格 / 節慶 / 四季配色： the palette buttons on the
       // 顏色設定 page. Each palette is a few tones rotating
       // through the 第一色 / 第二色 / 背景色 roles. A press applies one
       // of its combinations — [第一色, 第二色, 背景色] as
@@ -12474,34 +13227,99 @@
       // The hues keep the palette's identity (聖誕節 stays
       // red / green / gold / cream, 夏季 keeps its five
       // tropical hues), but saturation and brightness
-      // follow the 明暗 picker exactly as 顏色隨機 does:
-      // 淺色 rolls clean pale macaron tints (saturation
-      // never above 30, no grey or black, the background
-      // lightest and the pattern colours a step deeper,
-      // the deeper-homed of the two pattern tones deeper
-      // still); 深色 rolls all three dark, the background
-      // darkest and the pattern colours a clear step
-      // brighter in two sub-tiers, at moderate saturation;
-      // 鮮豔 rolls bright and saturated, the background a
-      // clear bright tint and the pattern colours vivid in
-      // two brightness sub-tiers a step deeper, so the
-      // layers stay apart without turning neon;
-      // 全域 deals the three positions separated low / mid /
-      // high brightness tiers with saturation rolled wide,
-      // so the layers never mush together. Near-neutral
-      // tones (white, cream, bone, rice white, silver)
-      // keep a low saturation in every mode so they stay
-      // neutral members of their palette, tinted just
-      // enough not to read as grey, and a chromatic tone's
-      // saturation ceiling follows its home saturation,
-      // so a soft tone never turns neon. A final
-      // separation pass then nudges brightness only, a
-      // step at a time and inside the mode's own bounds,
-      // until each pattern colour reads clearly against
-      // the background (and the two pattern colours
-      // against each other), asking less luminance
-      // contrast when the hues already stand far apart,
-      // and less again in 淺色, where the layering is
+      // follow the 明暗 picker exactly as 顏色隨機 does —
+      // except 復古 and 莫蘭迪， 風格色票 carrying their own
+      // muted plans (fixedTone below), which ignore the
+      // 明暗 picker:
+      // 淺色 rolls clean pale macaron tints at the maximum
+      // brightness (100, the green stretch one step deeper;
+      // saturation never above 30, no grey or black — 萬聖節's
+      // black excepted, anchored per mode below — its
+      // three saturation tiers dealt at random among
+      // 第一色, 第二色 and 背景色, so the background is not
+      // fixed as the palest); 深色 rolls all three dark, the
+      // background fixed at brightness 10 and the pattern
+      // colours brighter inside 20-40 in two sub-tiers, all
+      // at a saturation of 30-60 （萬聖節's black excepted
+      // again); 復古 rolls each tone inside its own rich
+      // home range （橘 / 黃 / 綠 / 藍 / 紅 / 奶油 from the
+      // reference palettes, near colours merged), 綠 and
+      // 藍 bent by hue so avocado eases to sage and navy
+      // to mustang blue, whatever 明暗 is picked; 莫蘭迪
+      // deals the reference chart's three depth steps
+      // (44-56, 62-74, 80-92) shuffled among the roles,
+      // each family's saturation read off its home range
+      // at the step it drew — deeper richer, paler
+      // quieter — whatever 明暗 is picked; 鮮豔 fixes
+      // brightness at the cap
+      // (100, green one step deeper) for all three （萬聖節's
+      // black excepted) and layers
+      // by saturation inside
+      // one unified 50-70 range, its three tiers dealt at
+      // random among the roles so the background is not
+      // fixed as the palest, and the layers stay apart
+      // without darkening out of vivid; 跳色 pins 第一色
+      // at saturation 90, brightness 100 (green one step
+      // deeper, as in 淺色）, gives 第二色 第一色's own
+      // hue, and sits 第二色 / 背景色 back as neutrals:
+      // on the near-black side 第二色 at saturation 70,
+      // brightness 17 (25 outside 25-195, 30 at
+      // 220-275 degrees) behind a background at saturation
+      // 20, brightness 10, or on the near-white side a
+      // background at saturation 3,
+      // brightness 90 behind 第二色 at saturation 10,
+      // brightness 90, exactly as 顏色隨機 does —
+      // a 第一色 hue of 25-195 degrees always taking
+      // the near-black side, and 第一色 drawn only
+      // from outside that stretch when a locked
+      // neutral already fixes the near-white side,
+      // included.
+      // 萬聖節's black tone is the one exception to the
+      // 明暗 brightness plan, anchored per mode so a press
+      // can always roll black with the orange and purple
+      // instead of washing it out to a pastel or a vivid
+      // lavender: in 淺色 a grey-black at brightness 30-40,
+      // saturation 10-22, soft against the pastels where a
+      // true black would sit too deep; in 深色 a true
+      // black — as the background at the mode's fixed
+      // brightness 10 with its home saturation 12-28
+      // instead of the chromatic 30-60, and as a pattern
+      // colour rolled at brightness 17-22, saturation
+      // 14-24 (separation may lift it to 24 to read
+      // against the brightness-10 background, where a true
+      // black would vanish into it), still the darkest,
+      // least saturated pattern colour; in 鮮豔 a bright
+      // black at brightness 30-40 taking the mode's vivid
+      // saturation 50-70, a deep violet-black against the
+      // capped orange and purple; in 跳色 no exception at
+      // all, the pinned 跳色 values win exactly as for
+      // every other tone. The other 萬聖節 tones follow
+      // 明暗 as usual, and the one combination without
+      // black （骨白 / 橘 / 紫） rolls as before.
+      // Near-neutral tones (white, cream, bone, rice
+      // white, silver) keep a low saturation in 淺色 /
+      // 深色 / 復古 / 莫蘭迪 / 鮮豔 so they stay neutral members
+      // of their palette, tinted just enough not to read
+      // as grey;
+      // in 跳色 the pinned saturations win, neutral
+      // 第一色 included, and the hues keep the
+      // palette's identity except 第二色, which follows
+      // 第一色's hue instead of its tone's — and except
+      // that on a known
+      // near-white base 第一色 still never draws
+      // 25-195 degrees, even if no tone of the palette
+      // reaches outside that stretch.
+      // A final
+      // separation pass then nudges a step at a time inside
+      // the mode's own bounds — brightness in 深色, 復古
+      // and 莫蘭迪, saturation only in 淺色 / 鮮豔, whose
+      // brightness is already fixed (at its top, or at
+      // 萬聖節 black's anchored roll), and
+      // nothing at all in 跳色, whose values are pinned
+      // — until each pattern colour reads clearly against the background (and the two
+      // pattern colours against each other), asking less
+      // luminance contrast when the hues already stand far
+      // apart, and less again in 淺色, where the layering is
       // meant to stay a soft pastel step. Locked
       // positions are left alone, exactly as with
       // 顏色隨機， and the unlocked colours separate
@@ -12517,6 +13335,9 @@
       // 情人節 alongside both in February). Every palette, current ones
       // included, also sits in the folded 其他配色 grid,
       // so any of them can be used any time of year.
+      // 復古 and 莫蘭迪 have no months at all: they are
+      // never current, and live only in that grid, under
+      // 風格.
       // 冬季 runs December to
       // February, so after 聖誕節 ends on 25 December it
       // stays current on its own through the month's end.
@@ -12533,6 +13354,61 @@
       // bright green, red / deep red) behind its four
       // dots.
       var PALETTES = [
+        {
+          // 復古色票： 橘 / 黃 / 綠 / 藍 / 紅 / 奶油， from
+          // the reference palettes with near colours merged
+          // into one tone each — burnt sienna with burnt
+          // orange, harvest gold with the paler yellow,
+          // avocado with sage, deep navy with slate and
+          // mustang blue, the natural beige with the two
+          // creams. fixedTone carries its own plan (the
+          // retro branch of paletteRolePlans), so a press
+          // always lands rich and warm whatever 明暗 is
+          // picked; months is empty, so it is never a
+          // current palette and sits only in the folded
+          // 其他配色 grid.
+          id: "retro", name: "復古", group: "風格", months: [],
+          fixedTone: "retro",
+          tones: [
+            [14, 23, 66, 84, 72, 85],
+            [35, 45, 60, 78, 88, 97],
+            [70, 150, 20, 58, 50, 68],
+            [194, 209, 50, 95, 28, 58],
+            [-8, 1, 62, 80, 56, 70],
+            [34, 44, 20, 34, 88, 97]
+          ],
+          dots: ["#d76735", "#f5b84c", "#7a8c3f", "#2d758d",
+            "#a72a32", "#f2d8b3"],
+          combos: [[0, 1, 5], [3, 0, 5], [2, 1, 5], [4, 1, 5],
+            [0, 3, 5], [4, 3, 5], [1, 3, 4], [5, 0, 3],
+            [5, 1, 4], [1, 0, 2], [5, 4, 2], [0, 5, 3],
+            [3, 1, 5], [2, 0, 5]]
+        },
+        {
+          // 莫蘭迪色票： 灰粉 / 灰藍 / 灰綠 / 灰紫 / 暖灰，
+          // from the reference colour chart: each family
+          // runs pale to deep （灰粉 from dusty rose down to
+          // burgundy, the others greyed much quieter), and
+          // the morandi branch of paletteRolePlans deals
+          // the chart's depth steps across the roles.
+          // fixedTone carries its own greyed plan, so a
+          // press always lands soft and greyed whatever
+          // 明暗 is picked; months is empty, so it is
+          // never a current palette and sits only in the
+          // folded 其他配色 grid.
+          id: "morandi", name: "莫蘭迪", group: "風格", months: [],
+          fixedTone: "morandi",
+          tones: [
+            [-8, 14, 26, 56, 42, 84],
+            [198, 212, 8, 20, 52, 84],
+            [88, 128, 9, 18, 54, 80],
+            [248, 268, 7, 15, 56, 84],
+            [34, 48, 5, 13, 50, 94]
+          ],
+          dots: ["#c17e76", "#94a2ab", "#a0a998", "#a09db0", "#e1d9ce"],
+          combos: [[0, 1, 4], [1, 2, 4], [3, 0, 4], [2, 3, 4],
+            [4, 0, 1], [4, 2, 3], [0, 2, 1], [1, 3, 2]]
+        },
         {
           id: "newyear", name: "新年", group: "節慶", months: [1, 2],
           // 紅 / 金 / 奶油 / 白
@@ -12619,7 +13495,13 @@
         },
         {
           id: "halloween", name: "萬聖節", group: "節慶", months: [10],
-          // 黑 / 橘 / 紫 / 骨白
+          // 黑 / 橘 / 紫 / 骨白. blackTone marks the black
+          // tone: paletteRolePlans anchors it per 明暗 mode
+          // （淺色 grey-black, 深色 true black, 鮮豔 bright
+          // black, 跳色 unchanged) instead of letting the
+          // mode's brightness plan wash it out to a pastel
+          // or a vivid lavender.
+          blackTone: 0,
           tones: [
             [255, 280, 12, 28, 9, 17],
             [22, 32, 78, 94, 80, 94],
@@ -12706,262 +13588,506 @@
       function clampPalette(value, min, max) {
         return Math.max(min, Math.min(max, value));
       }
-      // HSB saturation of a hex colour, on the same 0-100
-      // scale hsbToHex rolls in; used to tell whether a
-      // locked colour's hue is strong enough to separate
-      // by hue alone.
-      function hexSaturation(hex) {
-        var r = parseInt(hex.slice(1, 3), 16);
-        var g = parseInt(hex.slice(3, 5), 16);
-        var b = parseInt(hex.slice(5, 7), 16);
-        var max = Math.max(r, g, b);
-        var min = Math.min(r, g, b);
-        return max === 0 ? 0 : (max - min) / max * 100;
-      }
       // A tone whose home saturation is low (white, cream,
       // bone, rice white, silver) is a neutral member of
-      // its palette: it keeps a low saturation under every
-      // 明暗 mode instead of taking the chromatic ranges.
+      // its palette: it keeps a low saturation in 淺色 /
+      // 深色 / 復古 / 莫蘭迪 / 鮮豔 instead of taking the
+      // chromatic ranges
+      // （跳色 pins its saturations regardless).
       function paletteToneNeutral(range) {
         return (range[2] + range[3]) / 2 <= 16;
       }
       // The 明暗 plan for one palette press: a brightness
       // range, a saturation range and the separation
       // bounds for each role, mirroring the ranges
-      // 顏色隨機 rolls in the same mode. 淺色 puts the
-      // background lightest (brightness 98-100, saturation
-      // 16-22) and the pattern colours deeper (88-93 for
-      // the lighter-homed tone, 80-86 for the deeper one,
-      // saturation up to the 30 cap); 深色 puts the
-      // background darkest (14-22) and the pattern colours
-      // in the 32-42 and 47-57 sub-tiers at saturation
-      // 32-55; 鮮豔 puts the background at brightness
-      // 95-100 with saturation 30-46 and the pattern colours
-      // in the 62-72 and 78-88 sub-tiers at high saturation
-      // capped near each tone's home saturation, neutral
-      // tones staying bright and near-white instead of
-      // greying into a sub-tier; 全域 shuffles the low (18-34), mid (46-62)
-      // and high (74-92) tiers across the three roles —
-      // re-dealt a few times around a locked colour so the
-      // unlocked tiers sit away from its brightness, as
-      // 顏色隨機 does — with saturation rolled wide,
-      // richer in the low tier and paler in the high one.
-      // Neutral tones take the low saturation ranges in
-      // each branch, and every chromatic saturation range
-      // is capped near the tone's home saturation, so the
-      // palette's soft / vivid character survives the mode.
-      function paletteRolePlans(palette, combo, toneMode, locks, inputs) {
+      // 顏色隨機 rolls in the same mode （復古 / 莫蘭迪： the
+      // 色票's own plan) — except 萬聖節's black tone
+      // (palette.blackTone), anchored per mode in the map
+      // below: 淺色 grey-black at brightness 30-40,
+      // saturation 10-22; 深色 true black, brightness 10
+      // and saturation 12-28 as the background, rolled at
+      // brightness 17-22 and saturation 14-24 as a pattern
+      // colour; 鮮豔 bright black at brightness 30-40,
+      // saturation 50-70; 跳色 pinned as usual. 淺色 fixes
+      // brightness at the maximum for every other role (100, the
+      // green stretch one step deeper once the hue is
+      // rolled) and shuffles its three saturation tiers —
+      // palest (13-17), middle (20-24) and richest (28-30)
+      // — across the three roles, so who is palest and who
+      // is richest is rolled every press, the background
+      // included; 深色 fixes the background at brightness
+      // 10 and rolls the pattern colours inside 20-40, in
+      // the 20-28 and 31-40 sub-tiers, all at saturation
+      // 30-60 （萬聖節 black excepted, above); 復古 rolls
+      // each tone inside its own rich home range （橘 /
+      // 黃 / 綠 / 藍 / 紅 / 奶油）, 綠 and 藍 bent by hue in
+      // rollPaletteTone so their merged members stay
+      // paired (avocado to sage, navy to mustang blue);
+      // 莫蘭迪 deals the reference chart's three depth
+      // steps (44-56, 62-74, 80-92) shuffled among the
+      // roles, each family's saturation read off its
+      // home range at the step it drew — deeper richer,
+      // paler quieter, 灰粉 down to burgundy and 暖灰
+      // staying near-neutral; 鮮豔
+      // fixes brightness at the
+      // cap (100, green one step deeper) for every other role
+      // and shuffles its three saturation tiers inside one unified 50-70 range — 50-54, 58-62
+      // and 66-70 — across the three roles, so the
+      // background is not fixed as the palest, while neutral
+      // tones stay near-white instead of taking a tier;
+      // 跳色 pins 第一色 at saturation 90, brightness 100
+      // (green one step deeper), and 第二色 / 背景色 at
+      // saturation 70, brightness 17 (25 outside 25-195, 30 at 220-275)
+      // and saturation 20,
+      // brightness 10 on the near-black side, or on the
+      // near-white side a background at saturation 3,
+      // brightness
+      // 90 behind 第二色 at saturation 10, brightness
+      // 90, as 顏色隨機 does (第二色's hue follows
+      // 第一色 there, in applyPaletteColors). In 淺色 /
+      // 鮮豔 brightness is fixed, so the separation pass
+      // widens the saturation gap around a lock instead;
+      // 跳色's pinned values never move. Neutral tones
+      // take the low saturation ranges in 淺色 / 深色 /
+      // 鮮豔 （復古 and 莫蘭迪 read saturation from the
+      // tone's own home range, so their quiet members
+      // stay quiet on their own); in 跳色 the pinned
+      // saturations win.
+      function paletteRolePlans(palette, combo, toneMode, locks, inputs, firstHue) {
         var ranges = combo.map(function (toneIndex) {
           return palette.tones[toneIndex];
         });
         var brightRanges = [null, null, null];
-        if (toneMode === "global") {
-          var lockedBrights = [];
-          locks.forEach(function (locked, i) {
-            if (locked) lockedBrights.push(hexBrightness(inputs[i].value));
-          });
-          var bestTiers = null;
-          var bestGap = -1;
-          for (var attempt = 0; attempt < 40; attempt++) {
-            var tiers = [[18, 34], [46, 62], [74, 92]];
-            for (var t = tiers.length - 1; t > 0; t--) {
-              var j = randInt(0, t);
-              var tmp = tiers[t];
-              tiers[t] = tiers[j];
-              tiers[j] = tmp;
-            }
-            var gap = Infinity;
-            tiers.forEach(function (tier, i) {
-              if (locks[i]) return;
-              lockedBrights.forEach(function (lockedBright) {
-                gap = Math.min(
-                  gap,
-                  Math.abs((tier[0] + tier[1]) / 2 - lockedBright)
-                );
-              });
-            });
-            if (gap === Infinity) { bestTiers = tiers; break; }
-            if (gap > bestGap) { bestGap = gap; bestTiers = tiers; }
-            if (bestGap >= 20) break;
+        var popSatRanges = null;
+        var popWhiteSide = false;
+        var lightSatTiers = null;
+        var vividSatTiers = null;
+        var morandiTiers = null;
+        if (toneMode === "light") {
+          // Brightness is pinned per hue when the tone rolls
+          // (100, green one step deeper; 萬聖節 black's
+          // anchored 30-40 range replaces it in the map
+          // below); what shuffles across
+          // the roles is the saturation tier, so no role is
+          // fixed as the palest.
+          brightRanges = [[100, 100], [100, 100], [100, 100]];
+          lightSatTiers = [[13, 17], [20, 24], [28, 30]];
+          for (var t = lightSatTiers.length - 1; t > 0; t--) {
+            var j = randInt(0, t);
+            var tmp = lightSatTiers[t];
+            lightSatTiers[t] = lightSatTiers[j];
+            lightSatTiers[j] = tmp;
           }
-          brightRanges = bestTiers;
+        } else if (toneMode === "retro") {
+          // Each tone rolls inside its own home range, so
+          // the families keep their reference depths —
+          // cream and yellow bright, blue deep, the rest
+          // between — instead of a dealt layer washing
+          // them to one level. 綠 and 藍 are bent by hue
+          // when they roll (rollPaletteTone).
+          brightRanges = ranges.map(function (range) {
+            return [range[4], range[5]];
+          });
+        } else if (toneMode === "morandi") {
+          // The reference chart's three depth steps dealt
+          // shuffled among the roles, so the background is
+          // not fixed as the palest and the trio always
+          // spans pale to deep like one chart column.
+          // Saturation is read off each family's home
+          // range at the step it drew, in the map below.
+          morandiTiers = [[44, 56], [62, 74], [80, 92]];
+          for (var t = morandiTiers.length - 1; t > 0; t--) {
+            var j = randInt(0, t);
+            var tmp = morandiTiers[t];
+            morandiTiers[t] = morandiTiers[j];
+            morandiTiers[j] = tmp;
+          }
+          brightRanges = morandiTiers;
+        } else if (toneMode === "pop") {
+          // 跳色 pins 第一色 at brightness 100 (the green
+          // dip is applied when its hue rolls, below) and puts
+          // 第二色 / 背景色 on the near-black side at
+          // saturation 70, brightness 17 (25 outside 25-195, 30 at
+          // 220-275 degrees) and saturation
+          // 20, brightness 10, or on the near-white side
+          // a background at saturation 3, brightness 90
+          // behind 第二色 at saturation 10, brightness
+          // 90, the side rolled once per press — except a
+          // 第一色 hue of 25-195 degrees, which always
+          // takes the near-black side. The background is
+          // always the quieter of the two — deeper and
+          // paler on the near-black side (brightness 10,
+          // saturation 20 against 17 (25 outside 25-195, 30 at 220-275)
+          // and 70), and on the
+          // near-white side both at brightness 90 with
+          // the background paler in saturation (3 against
+          // 10) — exactly as 顏色隨機 rolls it. A locked
+          // 第二色 / 背景色 picks the side its own
+          // brightness sits on; the free one takes its
+          // fixed value on either side.
+          // Each brightness is pinned here as a one-point
+          // range, so the separation pass cannot move it.
+          var popDark;
+          if (locks[2] && !locks[1]) {
+            popDark = hexBrightness(inputs[2].value) < 50;
+          } else if (locks[1] && !locks[2]) {
+            popDark = hexBrightness(inputs[1].value) < 50;
+          } else if (popHueForcesDark(firstHue)) {
+            popDark = true;
+          } else {
+            popDark = chance(0.5);
+          }
+          popWhiteSide = !popDark;
+          var popBgBright = popDark ? 10 : 90;
+          // Outside 25-195 degrees 第二色 sits brighter
+          // on the near-black side: 25, not 17 (30 at
+          // 220-275 degrees), exactly as 顏色隨機 does.
+          var popSecondBright = popSecondBrightness(popDark, firstHue);
+          brightRanges = [
+            [100, 100],
+            [popSecondBright, popSecondBright],
+            [popBgBright, popBgBright]
+          ];
+          // Near-white side: background at saturation 3,
+          // 第二色 at saturation 10 (both at brightness 90);
+          // on the near-black side 第二色 sits at
+          // saturation 70, the background at saturation 20.
+          popSatRanges = [
+            [90, 90],
+            popDark ? [70, 70] : [10, 10],
+            popDark ? [20, 20] : [3, 3]
+          ];
         } else {
           // The deeper-homed pattern tone takes the deeper
-          // tier, so the palette's own light / dark order
-          // survives inside the mode's ranges.
+          // tier in 深色, so the palette's own light / dark
+          // order survives inside the mode's ranges.
           var patternOrder = [0, 1].sort(function (a, b) {
             return ((ranges[a][4] + ranges[a][5]) / 2) -
               ((ranges[b][4] + ranges[b][5]) / 2);
           });
           if (toneMode === "dark") {
-            brightRanges[2] = [14, 22];
-            brightRanges[patternOrder[0]] = [32, 42];
-            brightRanges[patternOrder[1]] = [47, 57];
-          } else if (toneMode === "vivid") {
-            brightRanges[2] = [95, 100];
-            brightRanges[patternOrder[0]] = [62, 72];
-            brightRanges[patternOrder[1]] = [78, 88];
+            brightRanges[2] = [10, 10];
+            brightRanges[patternOrder[0]] = [20, 28];
+            brightRanges[patternOrder[1]] = [31, 40];
           } else {
-            brightRanges[2] = [98, 100];
-            brightRanges[patternOrder[0]] = [80, 86];
-            brightRanges[patternOrder[1]] = [88, 93];
+            // 鮮豔: brightness at the cap for all three
+            // (100, green one step deeper, applied when the
+            // hue rolls in rollPaletteTone; 萬聖節 black's
+            // anchored 30-40 range replaces it in the map
+            // below),
+            // and the three saturation tiers inside the
+            // unified 50-70 range shuffled across the roles,
+            // so no role is fixed as the palest.
+            brightRanges = [[100, 100], [100, 100], [100, 100]];
+            vividSatTiers = [[50, 54], [58, 62], [66, 70]];
+            for (var t = vividSatTiers.length - 1; t > 0; t--) {
+              var j = randInt(0, t);
+              var tmp = vividSatTiers[t];
+              vividSatTiers[t] = vividSatTiers[j];
+              vividSatTiers[j] = tmp;
+            }
           }
         }
         return ranges.map(function (range, i) {
           var neutral = paletteToneNeutral(range);
+          // 萬聖節's black tone (palette.blackTone) is
+          // anchored per mode below instead of taking the
+          // mode's brightness plan; 跳色 keeps its pinned
+          // values, black included, so it never anchors.
+          var blackAnchor = palette.blackTone === combo[i] &&
+            toneMode !== "pop";
+          var brightRange = brightRanges[i];
           var satRange;
           var floorB;
           var ceilB;
           var satFloor;
           var satCeil;
           if (toneMode === "light") {
-            if (i === 2) {
-              satRange = neutral ? [8, 15] : [16, 22];
-              // The bounds keep the background the
-              // lightest of the three even after the
-              // separation pass: it never deepens to the
-              // pattern ceiling below.
-              floorB = 96;
-              ceilB = 100;
-              satFloor = 6;
-              satCeil = 26;
+            if (blackAnchor) {
+              // 萬聖節 black in 淺色： a grey-black anchored
+              // at brightness 30-40, saturation 10-22, soft
+              // against the pastels where a true black
+              // would sit too deep. fixedBright pins the
+              // bounds to the rolled brightness, so
+              // separation can only move saturation inside
+              // 8-24 and never lift it out of grey-black.
+              brightRange = [30, 40];
+              satRange = [10, 22];
+              floorB = 30;
+              ceilB = 40;
+              satFloor = 8;
+              satCeil = 24;
             } else {
-              var deeper = brightRanges[i][1] <= 86;
-              satRange = neutral ? [16, 24] :
-                deeper ? [28, 30] : [26, 30];
-              floorB = 80;
-              ceilB = 93;
-              satFloor = neutral ? 10 : 18;
-              satCeil = 30;
+              // The saturation tier this role drew, whichever
+              // role that is; a neutral tone keeps its low
+              // saturation instead of taking the tier. The
+              // brightness bounds are pinned to the rolled
+              // hue's fixed top brightness in rollPaletteTone,
+              // so separation can only move saturation.
+              satRange = neutral ? [5, 12] : lightSatTiers[i];
+              floorB = 100;
+              ceilB = 100;
+              satFloor = neutral ? 3 : 12;
+              satCeil = neutral ? 16 : 30;
             }
           } else if (toneMode === "dark") {
-            var darkCap = Math.min(55, range[3] + 16);
-            if (i === 2) {
-              satRange = neutral ? [10, 20] :
-                [26, Math.min(42, darkCap)];
+            if (blackAnchor && i === 2) {
+              // 萬聖節 black as the 深色 background: a true
+              // black at the mode's fixed brightness 10,
+              // keeping its home saturation 12-28 instead
+              // of the chromatic 30-60, so it reads black
+              // rather than deep purple. The bounds pin it
+              // at 10 like every 深色 background, so
+              // separation widens its saturation gap as the
+              // fallback once a pattern colour is at its
+              // own bound.
+              satRange = [12, 28];
               floorB = 10;
-              ceilB = 26;
-              satFloor = 8;
-              satCeil = neutral ? 24 : 46;
+              ceilB = 10;
+              satFloor = 10;
+              satCeil = 30;
+            } else if (blackAnchor) {
+              // 萬聖節 black as a 深色 pattern colour: rolled
+              // at brightness 17-22, saturation 14-24, the
+              // darkest and least saturated pattern colour
+              // against the brightness-10 background, where
+              // a true black at 9-17 would vanish into it.
+              // Separation may lift it to 24 to read
+              // against that background, never into the
+              // other pattern colour's 31-40 tier; the
+              // saturation floor of 14 keeps its hue
+              // counting toward the contrast need.
+              brightRange = [17, 22];
+              satRange = [14, 24];
+              floorB = 17;
+              ceilB = 24;
+              satFloor = 14;
+              satCeil = 26;
+            } else if (i === 2) {
+              // Background brightness fixed at 10, so its
+              // separation bounds pin it there (nudgePaletteTone
+              // then widens its saturation gap instead, as a
+              // fallback once the pattern colour is at its
+              // own bound); saturation rolls inside 30-60,
+              // neutral tones keeping their low saturation.
+              satRange = neutral ? [10, 20] : [30, 60];
+              floorB = 10;
+              ceilB = 10;
+              satFloor = neutral ? 8 : 30;
+              satCeil = neutral ? 24 : 60;
             } else {
-              satRange = neutral ? [14, 24] : [32, darkCap];
-              // Separation stays near the dealt sub-tier,
-              // so the two pattern colours keep their
-              // step and neither sinks to the background.
-              floorB = brightRanges[i][0] - 4;
-              ceilB = brightRanges[i][1] + 4;
-              satFloor = neutral ? 10 : 24;
-              satCeil = neutral ? 28 : 55;
+              satRange = neutral ? [14, 24] : [30, 60];
+              // Separation may move a pattern colour across
+              // the whole 20-40 range, but never down to the
+              // background's fixed 10 or up out of the dark.
+              floorB = 20;
+              ceilB = 40;
+              satFloor = neutral ? 10 : 30;
+              satCeil = neutral ? 28 : 60;
             }
             if (satRange[1] < satRange[0]) {
               satRange[0] = Math.max(satFloor, satRange[1] - 6);
             }
+          } else if (toneMode === "retro") {
+            // The tone's own home saturation and brightness,
+            // whichever role it drew — the background
+            // included. rollPaletteTone bends 綠 and 藍 by
+            // hue and sets the final bounds; the bounds
+            // here are the same home range widened a
+            // little, so separation can deepen yellow
+            // toward harvest gold or cream toward natural
+            // beige without leaving the family.
+            satRange = [range[2], range[3]];
+            satFloor = Math.max(14, range[2] - 10);
+            satCeil = Math.min(92, range[3] + 8);
+            floorB = range[4] - 5;
+            ceilB = Math.min(98, range[5] + 2);
+          } else if (toneMode === "morandi") {
+            // The depth step this role drew, whichever role
+            // that is — the background included. Saturation
+            // is read off the family's home range at that
+            // step: the home range runs pale-quiet to
+            // deep-rich, so the step's midpoint picks the
+            // centre （灰粉 pale dusty rose to deep
+            // burgundy, 暖灰 near-neutral at every step)
+            // and the roll jitters around it. Separation
+            // may move brightness a little past the step,
+            // never across into the next one.
+            var layerMid = (brightRange[0] + brightRange[1]) / 2;
+            var depthT = clampPalette(
+              (layerMid - range[4]) / (range[5] - range[4]), 0, 1
+            );
+            var satCenter = Math.round(
+              range[3] + (range[2] - range[3]) * depthT
+            );
+            satRange = [Math.max(3, satCenter - 4), satCenter + 4];
+            satFloor = Math.max(3, satCenter - 9);
+            satCeil = satCenter + 9;
+            floorB = brightRange[0] - 4;
+            ceilB = Math.min(96, brightRange[1] + 4);
           } else if (toneMode === "vivid") {
-            if (neutral) {
+            if (blackAnchor) {
+              // 萬聖節 black in 鮮豔： a bright black anchored
+              // at brightness 30-40, taking the mode's vivid
+              // saturation 50-70 — a deep violet-black
+              // against the capped orange and purple,
+              // instead of washing out to a vivid lavender
+              // at brightness 100. fixedBright pins the
+              // bounds to the rolled brightness, so
+              // separation can only move saturation inside
+              // 50-70.
+              brightRange = [30, 40];
+              satRange = [50, 70];
+              floorB = 30;
+              ceilB = 40;
+              satFloor = 50;
+              satCeil = 70;
+            } else if (neutral) {
               // White / cream / bone / rice white / silver
-              // stay bright and near-neutral in 鮮豔: forcing
-              // them into a vivid sub-tier would grey them,
-              // so they sit at the top and the tinted or
-              // vivid colours around them carry the layer
-              // step (the bounds still let one deepen a
-              // little when two neutrals meet).
-              brightRanges[i] = i === 2 ? [96, 100] : [93, 99];
+              // stay near-neutral in 鮮豔 at the same capped
+              // brightness as everything else: forcing a
+              // vivid saturation on them would tint them out
+              // of the palette, so the vivid colours around
+              // them carry the layer step by saturation.
               satRange = [4, 14];
-              floorB = i === 2 ? 90 : 88;
+              floorB = 100;
               ceilB = 100;
               satFloor = 2;
               satCeil = 18;
-            } else if (i === 2) {
-              var vividBgCap = Math.min(46, range[3] + 14);
-              satRange = [Math.min(30, vividBgCap), vividBgCap];
-              // The background may deepen a little in the
-              // separation pass so a near-white pattern
-              // colour still reads against it, but it stays
-              // the bright tint of the trio.
-              floorB = 86;
-              ceilB = 100;
-              satFloor = 20;
-              satCeil = 58;
             } else {
-              var vividCap = Math.min(90, range[3] + 26);
-              var deeperTier = brightRanges[i][1] <= 72;
-              satRange = deeperTier
-                ? [Math.max(52, vividCap - 20), vividCap]
-                : [Math.max(46, vividCap - 28),
-                   Math.max(50, vividCap - 6)];
-              if (satRange[1] < satRange[0]) {
-                satRange[0] = Math.max(40, satRange[1] - 8);
-              }
-              // Separation stays near the dealt sub-tier,
-              // so the two vivid pattern colours keep
-              // their brightness step and neither sinks
-              // toward the dark or washes into the
-              // background tint.
-              floorB = brightRanges[i][0] - 8;
-              ceilB = brightRanges[i][1] + 4;
-              satFloor = 40;
-              satCeil = Math.min(94, vividCap + 4);
+              // The saturation tier this role drew inside
+              // the unified 50-70 range, whichever role that
+              // is — the background included, so it is not
+              // fixed as the palest. Brightness stays at
+              // the cap, and separation can only move
+              // saturation inside 50-70.
+              satRange = vividSatTiers[i];
+              floorB = 100;
+              ceilB = 100;
+              satFloor = 50;
+              satCeil = 70;
             }
           } else {
-            var tierFloor = brightRanges[i][0];
-            if (neutral) {
-              satRange = tierFloor >= 74 ? [4, 16] :
-                tierFloor >= 46 ? [14, 26] : [18, 30];
-              satFloor = 4;
-              satCeil = 32;
-            } else {
-              var globalCap = Math.min(92, range[3] + 20);
-              if (tierFloor >= 74) {
-                satRange = [24, Math.min(globalCap, 70)];
-              } else if (tierFloor >= 46) {
-                satRange = [30, globalCap];
-              } else {
-                satRange = [38, globalCap];
-              }
-              if (satRange[1] < satRange[0]) {
-                satRange = [Math.max(20, satRange[1] - 14), satRange[1]];
-              }
-              satFloor = 20;
-              satCeil = Math.min(95, globalCap + 4);
-            }
-            // Separation stays near the dealt tier, so
-            // the low / mid / high layering survives it.
-            floorB = Math.max(16, brightRanges[i][0] - 4);
-            ceilB = Math.min(96, brightRanges[i][1] + 4);
+            // 跳色 pins saturation exactly — 第一色 90 at
+            // brightness 100 (green one step deeper),
+            // 第二色 70 and 背景色 20 on the near-black
+            // side or 10 and 3 on the near-white side —
+            // whatever the tone's home saturation,
+            // neutral tones included: the palette keeps
+            // its hues, and the pop against the two
+            // neutrals is the layering. The bounds pin
+            // every value, so separation moves nothing.
+            satRange = popSatRanges[i];
+            floorB = brightRanges[i][0];
+            ceilB = brightRanges[i][1];
+            satFloor = satRange[0];
+            satCeil = satRange[1];
           }
           return {
-            brightRange: brightRanges[i],
+            brightRange: brightRange,
             satRange: satRange,
             floorB: floorB,
             ceilB: ceilB,
             satFloor: satFloor,
-            satCeil: satCeil
+            satCeil: satCeil,
+            // 淺色 / 鮮豔 brightness is fixed (at its top, or
+            // at 萬聖節 black's anchored 30-40 roll) and
+            // 跳色 pins every value, so rollPaletteTone pins
+            // the separation bounds to the exact rolled
+            // brightness.
+            fixedBright: toneMode === "light" ||
+              toneMode === "vivid" || toneMode === "pop",
+            // 跳色's near-white neutrals pin exactly —
+            // 背景色 saturation 3 at brightness 90,
+            // 第二色 saturation 10 at brightness 90 — so
+            // rollPaletteTone must not let the green hue
+            // cap pull them below those values; the
+            // near-black side pins at brightness 17 (25 outside 25-195,
+            // 30 at 220-275) and 10, already below the cap.
+            popWhiteNeutral: toneMode === "pop" && i !== 0 &&
+              popWhiteSide,
+            // 復古 tones roll through retroToneForHue in
+            // rollPaletteTone, which bends 綠 and 藍 by hue
+            // and sets the separation bounds.
+            retro: toneMode === "retro",
+            neutral: neutral,
+            // No per-mode green flag: rollPaletteTone caps
+            // every role's brightness at the hue's cap, in
+            // every mode.
           };
         });
       }
       // One tone rolled under its role's 明暗 plan: the hue
       // stays inside the tone's home range, so the palette
       // stays recognisable, while saturation and
-      // brightness come from the plan. The separation pass
-      // may push brightness and saturation a little past
-      // the rolled ranges, never past the plan's bounds,
-      // so a 淺色 press can never deepen into a dark
-      // colour, a 深色 press can never lighten out of
-      // the dark, and a 鮮豔 press stays bright.
-      function rollPaletteTone(palette, toneIndex, plan) {
+      // brightness come from the plan, capped at the hue's
+      // cap in every mode (100, green one step deeper):
+      // 淺色 / 鮮豔 / 跳色 第一色 roll at the top and sit
+      // exactly at the cap （萬聖節 black rolls inside its
+      // anchored 30-40 range in 淺色 / 鮮豔 instead), 深色, 復古 (each
+      // tone's rich home range, 綠 and 藍 bent by hue),
+      // 莫蘭迪 (the chart's depth steps, greyed) and
+      // 跳色's near-black
+      // neutrals sit below it already, and 跳色's
+      // near-white neutrals pin at their fixed values,
+      // cap or not （背景色 saturation 3 at brightness
+      // 90, 第二色 saturation 10 at brightness 90, so no
+      // fluorescent green).
+      // The separation pass may push
+      // brightness and saturation a little past the rolled
+      // ranges, never past the plan's bounds, so a 深色
+      // press can never lighten out of the dark, and in
+      // 淺色 / 鮮豔 the bounds are pinned to the exact
+      // rolled brightness, so separation moves saturation
+      // only and never darkens the colour; in 跳色 every
+      // bound is pinned, so separation moves nothing.
+      function rollPaletteTone(palette, toneIndex, plan, hueOverride) {
         var range = palette.tones[toneIndex];
-        var hue = randInt(range[0], range[1]);
-        var bright = randInt(plan.brightRange[0], plan.brightRange[1]);
+        var hue = hueOverride === null || hueOverride === undefined
+          ? randInt(range[0], range[1])
+          : hueOverride;
+        var bright = plan.popWhiteNeutral
+          ? plan.brightRange[0]
+          : Math.min(
+              randInt(plan.brightRange[0], plan.brightRange[1]),
+              brightnessCapForHue(hue)
+            );
         var sat = randInt(plan.satRange[0], plan.satRange[1]);
+        var floorB = plan.fixedBright ? bright : plan.floorB;
+        var ceilB = plan.fixedBright ? bright : plan.ceilB;
+        var satFloor = plan.satFloor;
+        var satCeil = plan.satCeil;
+        if (plan.retro) {
+          // Rolled as the 復古色票 rolls it: 綠 and 藍
+          // bent by hue so their merged members stay
+          // paired, the rest straight from their home
+          // range, with the family box as the separation
+          // bounds.
+          var retro = retroToneForHue(
+            hue, plan.satRange, plan.brightRange
+          );
+          sat = retro.sat;
+          bright = retro.bright;
+          floorB = retro.floorB;
+          ceilB = retro.ceilB;
+          satFloor = retro.satFloor;
+          satCeil = retro.satCeil;
+        }
         return {
           hue: hue,
           sat: sat,
           bright: bright,
           hex: hsbToHex(hue, sat, bright),
-          floorB: plan.floorB,
-          ceilB: plan.ceilB,
-          satFloor: plan.satFloor,
-          satCeil: plan.satCeil,
+          floorB: floorB,
+          ceilB: ceilB,
+          satFloor: satFloor,
+          satCeil: satCeil,
+          // 淺色 / 鮮豔 pin brightness (at its top, or at
+          // 萬聖節 black's anchored roll) and 跳色
+          // pins every value; a 深色 background is fixed at
+          // 10 too, but there separation must still chase
+          // real contrast.
+          fixedBright: plan.fixedBright,
           locked: false
         };
       }
@@ -12986,15 +14112,31 @@
         if (gap >= 60) return Math.min(base, far + 0.18);
         return base;
       }
-      // One separation step: move the tone's brightness
-      // away from the other colour's luminance (brighter
-      // when already the lighter, deeper when the darker),
-      // saturation following a point the same way. A
-      // locked tone never moves; a tone already at its
-      // bound reports false so the other member of the
-      // pair can move instead.
+      // One separation step. In 深色, 復古 and 莫蘭迪, move
+      // the
+      // tone's brightness away from the other colour's
+      // luminance
+      // (brighter when already the lighter, deeper when the
+      // darker), saturation following a point the same way.
+      // In 淺色 / 鮮豔 / 跳色 the bounds pin brightness
+      // (floor and ceiling equal), so instead widen the
+      // saturation gap from the other colour, two points at
+      // a time, never darkening the colour. A locked tone
+      // never moves; a tone already at its bound reports
+      // false so the other member of the pair can move
+      // instead.
       function nudgePaletteTone(tone, other) {
         if (tone.locked) return false;
+        if (tone.floorB === tone.ceilB) {
+          var satStep = tone.sat >= other.sat ? 2 : -2;
+          var sat = clampPalette(
+            tone.sat + satStep, tone.satFloor, tone.satCeil
+          );
+          if (sat === tone.sat) return false;
+          tone.sat = sat;
+          tone.hex = hsbToHex(tone.hue, tone.sat, tone.bright);
+          return true;
+        }
         var step = luminance(tone.hex) >= luminance(other.hex) ? 2 : -2;
         var bright = clampPalette(
           tone.bright + step, tone.floorB, tone.ceilB
@@ -13012,30 +14154,111 @@
       // member (the pattern colour, when the pair is
       // pattern against background) and falling back to
       // the second when the first is locked or at its
-      // bound.
+      // bound. When either member's brightness is pinned
+      // （淺色 / 鮮豔 / 跳色), luminance contrast alone is
+      // the wrong target — a pale or vivid yellow can never
+      // reach it without darkening — so the pair also counts
+      // as separated once the hues stand far apart (unless
+      // both are near-neutral, where hue barely reads) or
+      // the saturation gap reaches 6 points, which the dealt
+      // tiers usually already clear.
       function separatePaletteTones(a, b, base, far) {
         var need = paletteContrastNeed(a, b, base, far);
+        var fixedBright =
+          (!a.locked && a.fixedBright) ||
+          (!b.locked && b.fixedBright);
         var guard = 0;
         while (contrastRatio(a.hex, b.hex) < need && guard < 48) {
+          if (fixedBright) {
+            if (Math.abs(a.sat - b.sat) >= 6) break;
+            var hueGap = 0;
+            if (a.hue !== null && b.hue !== null) {
+              hueGap = Math.abs(a.hue - b.hue) % 360;
+              hueGap = Math.min(hueGap, 360 - hueGap);
+            }
+            if (hueGap >= 60 && !(a.sat < 14 && b.sat < 14)) break;
+          }
           if (!nudgePaletteTone(a, b) && !nudgePaletteTone(b, a)) break;
           guard++;
         }
       }
       function applyPaletteColors(palette) {
         if (colorLocks.first && colorLocks.second && colorLocks.bg) return;
-        var toneMode = document.querySelector(
+        // A palette with a fixedTone （復古 / 莫蘭迪色票）
+        // rolls its
+        // own plan whatever 明暗 is picked; every other
+        // palette follows the 明暗 picker.
+        var toneMode = palette.fixedTone || document.querySelector(
           'input[name="colorTone"]:checked'
         ).value;
+        var inputs = [lineColor, secondColor, bgColor];
+        var locks = [colorLocks.first, colorLocks.second, colorLocks.bg];
+        // 跳色 on a base already known to be near-white
+        // (a locked 背景色 / 第二色 on the light side):
+        // 第一色 is then not drawn from 25-195 degrees at
+        // all, exactly as 顏色隨機 does. A locked 第一色
+        // is not drawn, so it is left as locked; other
+        // 明暗 modes never set this.
+        var popWhite = toneMode === "pop" && !locks[0] &&
+          popWhiteBase(locks[2], inputs[2].value, locks[1], inputs[1].value);
         var comboIndex = randInt(0, palette.combos.length - 1);
         if (comboIndex === lastPaletteCombo[palette.id]) {
           comboIndex = (comboIndex + randInt(1, palette.combos.length - 1)) %
             palette.combos.length;
         }
+        if (popWhite) {
+          // Prefer a combination whose 第一色 tone can
+          // land outside 25-195 degrees, so the palette
+          // keeps its identity on the white base; only a
+          // palette with no such combination (every tone
+          // inside the stretch) falls through to drawing
+          // 第一色 outside its tone's range below.
+          var eligible = [];
+          palette.combos.forEach(function (candidate, index) {
+            if (hueRangeOutsidePopDarkRange(
+              palette.tones[candidate[0]]
+            ).length) {
+              eligible.push(index);
+            }
+          });
+          if (eligible.length &&
+              eligible.indexOf(comboIndex) === -1) {
+            var fresh = eligible.filter(function (index) {
+              return index !== lastPaletteCombo[palette.id];
+            });
+            var pool = fresh.length ? fresh : eligible;
+            comboIndex = pool[randInt(0, pool.length - 1)];
+          }
+        }
         lastPaletteCombo[palette.id] = comboIndex;
         var combo = palette.combos[comboIndex];
-        var inputs = [lineColor, secondColor, bgColor];
-        var locks = [colorLocks.first, colorLocks.second, colorLocks.bg];
-        var plans = paletteRolePlans(palette, combo, toneMode, locks, inputs);
+        // 第一色's hue is settled before the 明暗 plan, so
+        // 跳色 can force its neutral pair to the near-black
+        // side when that hue lands in 25-195 degrees
+        // (popHueForcesDark), exactly as 顏色隨機 does; a
+        // locked 第一色 contributes its own hue. On a
+        // known near-white base the hue instead rolls
+        // only from the part of its tone's range outside
+        // 25-195 degrees — or, when the tone has no such
+        // part, from outside the stretch altogether, so
+        // 第一色 still never lands in it on white.
+        var firstRange = palette.tones[combo[0]];
+        var firstHue;
+        if (locks[0]) {
+          firstHue = hexHue(inputs[0].value);
+        } else if (popWhite) {
+          firstHue = rollHueInRangeOutsidePopDarkRange(firstRange);
+          if (firstHue === null) {
+            firstHue = rollHueOutsidePopDarkRange(
+              hexHue(inputs[0].value)
+            );
+          }
+        } else {
+          firstHue = randInt(firstRange[0], firstRange[1]);
+        }
+        var plans = paletteRolePlans(
+          palette, combo, toneMode, locks, inputs, firstHue
+        );
         var tones = combo.map(function (toneIndex, i) {
           if (locks[i]) {
             return {
@@ -13045,7 +14268,17 @@
               locked: true
             };
           }
-          return rollPaletteTone(palette, toneIndex, plans[i]);
+          // 跳色's 第二色 follows 第一色 at the same hue
+          // instead of rolling its tone's hue, exactly as
+          // 顏色隨機 does; the background keeps its
+          // palette tone's hue. A locked achromatic
+          // 第一色 has no hue to follow (firstHue null),
+          // so 第二色 then keeps its tone's hue.
+          var hueOverride = i === 0 ? firstHue :
+            toneMode === "pop" && i === 1 ? firstHue : null;
+          return rollPaletteTone(
+            palette, toneIndex, plans[i], hueOverride
+          );
         });
         // Keep the layers apart at whatever the 明暗 plan
         // rolled: the two pattern colours against each
@@ -13055,15 +14288,26 @@
         // pair can never leave the second colour sitting on
         // the background: the background pairs always have
         // the last word. 淺色 asks for a gentler step than
-        // 深色 / 全域, so the pastel layering stays soft
-        // instead of deepening toward a mid tone; 鮮豔 asks
-        // for a clear step too, a touch gentler than
-        // 深色 / 全域 so a vivid yellow deepens toward gold
-        // rather than mustard.
+        // 深色, so the pastel layering stays soft;
+        // 復古 and 莫蘭迪 ask for a step just above 淺色 —
+        // 復古's yellow on cream and 莫蘭迪's greyed
+        // neighbours separate by saturation and hue more
+        // than luminance, and a harder step would only
+        // drag them out of their families;
+        // in 跳色 every value is pinned, so nothing moves;
+        // in 淺色 and 鮮豔 the step is saturation only, at
+        // the fixed brightness, so a pastel never
+        // deepens toward a mid tone, a vivid yellow stays
+        // yellow instead of darkening toward gold, and
+        // 萬聖節 black stays inside its anchored roll.
         var bgNeed = toneMode === "light" ? [1.32, 1.14] :
-          toneMode === "vivid" ? [1.5, 1.22] : [1.62, 1.3];
+          toneMode === "vivid" ? [1.5, 1.22] :
+          toneMode === "retro" ? [1.36, 1.15] :
+          toneMode === "morandi" ? [1.38, 1.16] : [1.62, 1.3];
         var pairNeed = toneMode === "light" ? [1.28, 1.1] :
-          toneMode === "vivid" ? [1.38, 1.1] : [1.45, 1.1];
+          toneMode === "vivid" ? [1.38, 1.1] :
+          toneMode === "retro" ? [1.3, 1.08] :
+          toneMode === "morandi" ? [1.3, 1.1] : [1.45, 1.1];
         for (var round = 0; round < 6; round++) {
           separatePaletteTones(tones[1], tones[0], pairNeed[0], pairNeed[1]);
           separatePaletteTones(tones[0], tones[2], bgNeed[0], bgNeed[1]);
@@ -13099,8 +14343,11 @@
         button.className = "palette-button";
         button.setAttribute(
           "aria-label",
-          palette.name + "配色：依目前明暗隨機套用一組" + palette.name +
-            "配色到未鎖定的第一色、第二色與背景色"
+          palette.fixedTone
+            ? palette.name + "配色：隨機套用一組" + palette.name +
+              "配色到未鎖定的第一色、第二色與背景色"
+            : palette.name + "配色：依目前明暗隨機套用一組" + palette.name +
+              "配色到未鎖定的第一色、第二色與背景色"
         );
         var dots = document.createElement("span");
         dots.className = "palette-dots";
@@ -14952,7 +16199,8 @@
           'input[name="colorTone"]:checked'
         ).value;
         var toneLabel = {
-          light: "淺色", dark: "深色", vivid: "鮮豔", global: "全域"
+          light: "淺色", dark: "深色",
+          vivid: "鮮豔", pop: "跳色"
         }[tone] || tone;
         var viewLabel = colorView
           ? "顏色設定"
